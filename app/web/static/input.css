@@ -28,9 +28,7 @@
   .social-instagram { background: linear-gradient(45deg, #c2410c, #c71f6b 45%, #6d28d9); }
   .social-telegram { background: linear-gradient(45deg, #11699c, #1c82bd); }
   .social-dot { @apply flex size-10 shrink-0 items-center justify-center rounded-full text-white transition hover:brightness-115; }
-  .social-card { @apply flex items-center gap-4 rounded-3xl p-6 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-xl; }
-  .demo-chip { @apply ml-1 rounded border border-white/70 px-1.5 align-middle text-xs font-semibold; }
-  .nav-link { @apply py-2 font-semibold text-muted transition hover:text-accent; }
+  .social-card { @apply flex items-center gap-4 rounded-3xl p-6 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-xl; }  .nav-link { @apply py-2 font-semibold text-muted transition hover:text-accent; }
   .hero { @apply relative overflow-hidden; }
   .hero-photo { @apply relative mx-auto mb-14 aspect-square w-4/5 max-w-sm md:absolute md:-right-20 md:top-1/2 md:mb-0 md:w-[26rem] md:-translate-y-1/2 lg:right-[4%]; }
   .stamp { @apply absolute -bottom-4 -left-4 size-28 -rotate-12 text-accent drop-shadow-lg; }

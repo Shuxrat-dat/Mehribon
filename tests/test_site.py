@@ -64,13 +64,11 @@ async def test_without_bot_the_page_offers_phone(client, session_maker, monkeypa
     assert "?start=p_" not in page and "tel:+998870878282" in page
 
 
-async def test_social_links_are_marked_demo_until_replaced(client, monkeypatch):
-    page = (await client.get("/contacts")).text
-    assert 'href="https://www.instagram.com/"' in page and "demo-chip" in page
-    monkeypatch.setattr(business, "INSTAGRAM_URL", "https://www.instagram.com/demo_test/")
-    monkeypatch.setattr(business, "TELEGRAM_CHANNEL_URL", "https://t.me/demo_test")
-    page = (await client.get("/contacts")).text
-    assert 'href="https://t.me/demo_test"' in page and "demo-chip" not in page
+@pytest.mark.parametrize("path", ["/", "/contacts"])
+async def test_social_links_lead_to_the_cafe(client, path):
+    page = (await client.get(path)).text
+    assert f'href="{business.INSTAGRAM_URL}"' in page
+    assert f'href="{business.TELEGRAM_CHANNEL_URL}"' in page
 
 
 @pytest.mark.parametrize("key", ["off", "in_hidden", None])

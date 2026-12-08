@@ -10,11 +10,8 @@ ADDRESS = "Pastdarg‘om tumani, Juma shahri"
 # точной точки кафе пока нет: ссылка открывает поиск по городу
 MAP_URL = "https://www.google.com/maps/search/?api=1&query=Juma+shahri+Pastdargom+tumani"
 
-# DEMO: заменить на адреса страницы и канала кафе. Пока адрес из DEMO_LINKS,
-# сайт показывает рядом пометку DEMO.
-INSTAGRAM_URL = "https://www.instagram.com/"
-TELEGRAM_CHANNEL_URL = "https://t.me/"
-DEMO_LINKS = ("https://www.instagram.com/", "https://t.me/")
+INSTAGRAM_URL = "https://www.instagram.com/mehribon_boutique_cafe/"
+TELEGRAM_CHANNEL_URL = "https://t.me/MehribonShirinliklari"
 
 OPEN_HOUR = 11
 CLOSE_HOUR = 23
