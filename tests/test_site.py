@@ -89,3 +89,12 @@ async def test_home_shows_hits_cards_with_webp(client, session_maker, monkeypatc
     assert f'href="/product/{products["cake"].slug}"' in page
     assert "demo-sayt" in page and "DEMO</span>" in page
     assert (await client.get("/static/img/hero.webp")).status_code == 200
+
+
+async def test_search_filters_catalog(client, session_maker):
+    products = await seed(session_maker)
+    link = f'href="/product/{products["cake"].slug}"'
+    found = (await client.get("/menu", params={"q": products["cake"].name.upper()})).text
+    assert link in found
+    empty = (await client.get("/menu", params={"q": "<yo'q>"})).text
+    assert "hech narsa topilmadi" in empty and "<yo'q>" not in empty and link not in empty

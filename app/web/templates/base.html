@@ -9,27 +9,38 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+{% set links = [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/#yetkazish", "Yetkazib berish"), ("/contacts", "Aloqa")] %}
 <header class="site-header">
-  <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
-    <a href="/" class="logo">Mehribon</a>
-    <a class="call md:order-last" href="tel:{{ cafe.PHONE }}" aria-label="Qo‘ng‘iroq qilish: {{ cafe.PHONE_TEXT }}">✆</a>
-    <nav class="order-last flex w-full justify-between gap-4 text-sm md:order-none md:w-auto md:justify-start md:gap-6">
-      {% for href, label in [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/contacts", "Aloqa")] %}
+  <div class="wrap flex flex-wrap items-center gap-x-3 gap-y-1 py-2 lg:gap-x-6">
+    <a href="/" class="logo mr-auto lg:mr-0">Mehribon<small>boutique cafe</small></a>
+    <nav class="order-last flex w-full justify-between gap-3 text-sm lg:order-none lg:mx-auto lg:w-auto lg:gap-7" aria-label="Bo‘limlar">
+      {% for href, label in links %}
       <a href="{{ href }}" class="nav-link"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
-    <span class="hidden text-sm font-semibold text-muted lg:block">Har kuni {{ cafe.HOURS_TEXT }}</span>
+    <span class="hidden text-xs font-semibold text-muted xl:block">Har kuni<br>{{ cafe.HOURS_TEXT }}</span>
+    <a class="icon-link" href="/menu#qidiruv" aria-label="Qidirish">
+      <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    </a>
+    <a class="call" href="tel:{{ cafe.PHONE }}" aria-label="Qo‘ng‘iroq qilish: {{ cafe.PHONE_TEXT }}">
+      <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1z"/></svg>
+    </a>
   </div>
 </header>
 <p class="demo-note">Bu demo-sayt: rasmlar va narxlar taxminiy.</p>
 <main{% if path != "/" %} class="pt-8"{% endif %}>
 {% block content %}{% endblock %}
 </main>
-<footer class="band mt-16 pb-24 text-sm text-muted">
+<footer class="footer scallop">
   <div class="wrap">
-    <p class="logo">Mehribon</p>
-    <p class="mt-2">Mehribon Boutique Cafe, {{ cafe.ADDRESS }}</p>
-    <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="font-semibold text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+    <p class="logo">Mehribon<small>boutique cafe</small></p>
+    <nav class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-semibold" aria-label="Pastki bo‘limlar">
+      {% for href, label in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+    </nav>
+    <div class="mt-6 border-t border-white/15 pt-6">
+      <p>{{ cafe.ADDRESS }}</p>
+      <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="font-bold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+    </div>
   </div>
 </footer>
 {# на самой странице корзины кнопка закрывала бы форму #}
@@ -42,5 +53,6 @@
 </a>
 <script src="/static/cart.js"></script>
 {% endif %}
+<script src="/static/site.js"></script>
 </body>
 </html>

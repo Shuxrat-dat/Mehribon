@@ -8,6 +8,7 @@
   --color-muted: #6f6866;
   --color-accent: #a4161a;
   --color-line: #e7e2df;
+  --color-night: #2b2a35;
   --font-sans: "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
 }
@@ -19,10 +20,31 @@
 
 @layer components {
   .wrap { @apply mx-auto w-full max-w-5xl px-5; }
-  .site-header { @apply sticky top-0 z-20 border-b border-line bg-page; }
-  .logo { @apply text-2xl font-bold italic text-accent; }
-  .call { @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-xl text-white; }
+  .site-header { @apply sticky top-0 z-20 bg-page shadow-sm; }
+  .logo { @apply text-2xl font-bold italic leading-none text-accent; }
+  .logo small { @apply block text-[0.6rem] font-semibold uppercase not-italic tracking-[0.2em] text-muted; }
+  .call { @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-white; }
+  .icon-link { @apply flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:text-accent; }
   .nav-link { @apply py-2 font-semibold text-muted transition hover:text-accent; }
+  .hero { @apply relative overflow-hidden; }
+  .hero-photo { @apply relative mx-auto mb-14 aspect-square w-4/5 max-w-sm md:absolute md:-right-20 md:top-1/2 md:mb-0 md:w-[26rem] md:-translate-y-1/2 lg:right-[4%]; }
+  .stamp { @apply absolute -bottom-4 -left-4 size-28 -rotate-12 text-accent drop-shadow-lg; }
+  /* волнистый край, как кондитерская глазурь: цвет берётся из фона блока */
+  .scallop { @apply relative; --edge: var(--color-soft); }
+  .scallop::before { content: ""; position: absolute; inset: -14px 0 auto; height: 15px; background: radial-gradient(circle, var(--edge) 13.5px, transparent 14.5px) center top / 30px 30px repeat-x; }
+  .footer { @apply mt-20 bg-night pb-28 pt-10 text-sm text-white/80; --edge: var(--color-night); }
+  .footer .logo, .footer .logo small { @apply text-white; }
+  .footer a:hover { @apply text-white underline; }
+  .step-number { @apply mx-auto flex size-16 items-center justify-center rounded-full border-2 border-dashed border-accent bg-page text-2xl font-bold text-accent; }
+  .search { @apply min-h-12 min-w-0 flex-1 rounded-full border border-line bg-page px-5 text-base scheme-light focus:border-accent focus:outline-none; }
+  .chips { @apply sticky z-[15] mt-4 border-y border-line bg-page; top: 6rem; }
+  .chips ul { scrollbar-width: none; }
+  .chip { @apply flex items-center gap-2 whitespace-nowrap rounded-full border border-line py-1 pl-1 pr-4 text-sm font-bold; }
+  .chip[aria-current] { @apply border-accent bg-accent text-white; }
+  .slider { @apply flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 md:gap-5; scrollbar-width: none; }
+  .slider > li { @apply w-[70%] shrink-0 snap-start sm:w-[45%] md:w-[calc((100%-2.5rem)/3)]; }
+  .arrow { @apply absolute top-1/3 z-10 flex size-11 items-center justify-center rounded-full bg-page text-3xl leading-none text-accent shadow-lg; }
+  .arrow[hidden] { display: none; }
   .nav-link[aria-current="page"] { @apply text-accent underline decoration-2 underline-offset-8; }
   .section-title { @apply text-2xl font-bold md:text-3xl; }
   .btn { @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white transition hover:brightness-115; }
@@ -55,11 +77,17 @@
 
 h1, h2, h3, .font-display { font-weight: 700; }
 
+html { scroll-behavior: smooth; }
+
+@media (min-width: 64rem) {
+  .chips { top: 3.75rem; }
+}
+
 @media (hover: hover) {
   .card:hover { box-shadow: 0 10px 30px rgb(0 0 0 / 0.09); }
   .card:hover .card-photo, .circle:hover .card-photo { transform: scale(1.04); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; scroll-behavior: auto !important; }
 }

@@ -1,65 +1,86 @@
 {% extends "base.html" %}
-{% from "_macros.html" import circles, cards %}
+{% from "_macros.html" import circles, cards, slider, photo %}
 {% block content %}
-<section class="wrap grid items-center gap-6 py-10 md:grid-cols-[3fr_2fr] md:py-16">
-  <div class="text-center">
-    <h1 class="text-3xl uppercase leading-tight text-balance text-accent md:text-4xl lg:text-5xl">Jumada tortlar va shirinliklar</h1>
-    <p class="mt-4 text-lg text-muted">Bayramingizga atab pishiramiz. Onlayn buyurtma bering.</p>
-    <div class="mt-6 flex flex-wrap justify-center gap-3">
-      <a class="btn" href="/menu">Katalogni ko‘rish</a>
+<section class="hero">
+  <div class="wrap relative z-10 py-10 text-center md:py-24 md:text-left">
+    <h1 class="mx-auto max-w-xl text-4xl uppercase leading-tight text-balance text-accent md:mx-0 md:text-5xl">Jumada tortlar va shirinliklar</h1>
+    <p class="mt-4 text-lg">Bayramingizga atab pishiramiz. Onlayn buyurtma bering.</p>
+    <div class="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
+      <a class="btn" href="/menu">Buyurtma berish</a>
       <a class="btn-quiet" href="tel:{{ cafe.PHONE }}">Qo‘ng‘iroq qilish</a>
     </div>
   </div>
-  <img src="/static/img/hero.webp" alt="Rezavorlar bilan bezatilgan shokoladli tort" fetchpriority="high"
-       class="mx-auto aspect-square w-full max-w-sm rounded-full object-cover shadow-xl">
+  <div class="hero-photo">
+    <img src="/static/img/hero.webp" alt="Rezavorlar bilan bezatilgan shokoladli tort" fetchpriority="high" class="size-full rounded-full object-cover shadow-xl">
+    <svg class="stamp" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="58" fill="#fff"/>
+      <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <path id="ring" d="M60 60m-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0" fill="none"/>
+      <text font-size="11" font-weight="700" fill="currentColor"><textPath href="#ring" textLength="248">BOUTIQUE CAFE • JUMA SHAHRI •</textPath></text>
+      <text x="60" y="66" text-anchor="middle" font-size="17" font-style="italic" font-weight="700" fill="currentColor">Mehribon</text>
+    </svg>
+  </div>
 </section>
 
 {% if featured %}
-<section class="band">
+<section class="band scallop">
   <div class="wrap">
     <h2 class="section-title">Kategoriyalar</h2>
     {{ circles(covers) }}
   </div>
 </section>
 
+{% if hits %}
 <section class="wrap block-gap">
-  <h2 class="section-title">{{ "Xitlar" if hits else "Menyudan" }}</h2>
-  <div class="mt-6">{{ cards(hits or featured) }}</div>
-  <div class="mt-8 text-center"><a class="btn-quiet" href="/menu">Barcha mahsulotlar</a></div>
+  <h2 class="section-title">Xitlar 🔥</h2>
+  {{ slider(hits) }}
 </section>
 {% endif %}
 
-<section class="band block-gap">
+<section class="wrap block-gap">
+  <h2 class="section-title">Yangi mahsulotlar</h2>
+  <div class="mt-6">{{ cards(featured) }}</div>
+  <div class="mt-8 text-center"><a class="btn-quiet" href="/menu">Butun katalog</a></div>
+</section>
+{% endif %}
+
+<section class="band scallop block-gap">
   <div class="wrap">
     <h2 class="section-title">Qanday buyurtma beriladi</h2>
-    <ol class="mt-6 grid gap-4 md:grid-cols-3">
+    <ol class="mt-8 grid gap-8 md:grid-cols-3">
       {% for title, text in [
         ("Tanlang", "Shirinliklarni savatga qo‘shing: saytda yoki Telegram botda."),
         ("Rasmiylashtiring", "Filial, kun, vaqt va telefon raqamingizni yozing."),
         ("Tasdiqni kuting", "Operator buyurtmani tasdiqlaydi."),
       ] %}
-      <li class="panel">
-        <span class="text-3xl font-bold text-accent">{{ loop.index }}</span>
-        <h3 class="mt-2 text-lg">{{ title }}</h3>
-        <p class="mt-1 text-muted">{{ text }}</p>
+      <li class="text-center">
+        <span class="step-number">{{ loop.index }}</span>
+        <h3 class="mt-3 text-lg">{{ title }}</h3>
+        <p class="mx-auto mt-1 max-w-xs text-muted">{{ text }}</p>
       </li>
       {% endfor %}
     </ol>
   </div>
 </section>
 
-<section class="wrap block-gap grid gap-4 md:grid-cols-2">
-  <div class="panel">
+<section id="yetkazish" class="wrap block-gap grid scroll-mt-32 items-center gap-8 md:grid-cols-2">
+  <div>
     <h2 class="section-title">Yetkazib berish</h2>
-    <p class="mt-3 text-muted">O‘zingiz olib keting yoki xaritada manzilni belgilang: narx darhol ko‘rinadi.</p>
+    <p class="mt-4 text-lg">O‘zingiz olib keting yoki xaritada manzilni belgilang: narx darhol ko‘rinadi.</p>
     <p class="mt-3 text-muted"><span class="badge">DEMO</span> {{ cafe.DELIVERY_BASE_FEE | money }} dan, {{ cafe.DELIVERY_MAX_M // 1000 }} km gacha.</p>
+    <a class="btn mt-6" href="/menu">Buyurtma berish</a>
   </div>
-  <div class="panel">
-    <h2 class="section-title">Aloqa</h2>
-    <p class="mt-3"><a class="text-2xl font-bold text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+  {% set picture = (hits or featured) | selectattr("image_path") | list %}
+  {% if picture %}<div class="aspect-4/3 overflow-hidden rounded-3xl shadow-xl">{{ photo(picture[-1], "size-full") }}</div>{% endif %}
+</section>
+
+<section class="wrap block-gap">
+  <div class="panel text-center">
+    <h2 class="section-title">Savolingiz bormi?</h2>
+    <p class="mt-3"><a class="text-3xl font-bold text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
     <p class="mt-2">{{ cafe.ADDRESS }}</p>
     <p class="text-muted">Har kuni {{ cafe.HOURS_TEXT }}</p>
-    <a class="btn-quiet mt-4" href="{{ cafe.MAP_URL }}" target="_blank" rel="noopener">Xaritada ochish</a>
+    <a class="btn-quiet mt-5" href="{{ cafe.MAP_URL }}" target="_blank" rel="noopener">Xaritada ochish</a>
   </div>
 </section>
 {% endblock %}

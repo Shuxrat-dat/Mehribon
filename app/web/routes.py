@@ -55,12 +55,22 @@ async def index(request: Request):
         (category, next((item for item in items if item.image_path), None))
         for category, items in menu
     ]
-    return render(request, "index.html", hits=hits, featured=products[:4], covers=covers)
+    newest = sorted(products, key=lambda product: product.id, reverse=True)[:6]
+    return render(request, "index.html", hits=hits, featured=newest, covers=covers)
 
 
 @router.get("/menu")
-async def menu_page(request: Request):
-    return render(request, "menu.html", menu=await _menu(request))
+async def menu_page(request: Request, q: str = ""):
+    menu = await _menu(request)
+    q = q.strip()[:50]
+    if q:
+        needle = q.casefold()
+        found = (
+            (category, [item for item in items if needle in item.name.casefold()])
+            for category, items in menu
+        )
+        menu = [(category, items) for category, items in found if items]
+    return render(request, "menu.html", menu=menu, q=q)
 
 
 @router.get("/product/{slug}")
