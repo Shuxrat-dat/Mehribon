@@ -2,36 +2,37 @@
 {% from "_macros.html" import cards, photo %}
 {% block title %}Katalog | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
-<div class="wrap">
+<div class="wrap max-w-6xl">
   <h1 class="text-3xl md:text-4xl">Katalog</h1>
   <form id="qidiruv" class="mt-4 flex scroll-mt-32 gap-2" action="/menu" role="search">
     <input class="search" type="search" name="q" value="{{ q }}" maxlength="50" placeholder="Masalan: tort" aria-label="Mahsulot qidirish">
     <button class="btn">Qidirish</button>
   </form>
-</div>
-{% if menu %}
-<nav class="chips" aria-label="Kategoriyalar">
-  <ul class="wrap flex gap-2 overflow-x-auto py-2">
-    {% for category, products in menu %}
-    <li>
-      <a class="chip" href="#{{ category.slug }}">
-        {{ photo((products | selectattr("image_path") | list or products)[0], "size-9 shrink-0 rounded-full text-[0px]") }}
-        {{ category.name }}
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
-</nav>
-{% endif %}
-<div class="wrap">
   {% if not menu %}
   <p class="mt-6 text-muted">{% if q %}“{{ q }}” bo‘yicha hech narsa topilmadi. <a class="font-semibold text-accent" href="/menu">Butun katalog</a>{% else %}Menyu tez orada qo‘shiladi.{% endif %}</p>
+  {% else %}
+  <div class="catalog">
+    <nav class="chips" aria-label="Kategoriyalar">
+      <ul>
+        {% for category, products in menu %}
+        <li>
+          <a class="chip" href="#{{ category.slug }}">
+            {{ photo((products | selectattr("image_path") | list or products)[0], "chip-photo") }}
+            {{ category.name }}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <div class="min-w-0">
+      {% for category, products in menu %}
+      <section id="{{ category.slug }}" class="mt-8 scroll-mt-48 lg:scroll-mt-24 lg:first:mt-0">
+        <h2 class="section-title">{{ category.name }}</h2>
+        <div class="mt-5">{{ cards(products) }}</div>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
   {% endif %}
-  {% for category, products in menu %}
-  <section id="{{ category.slug }}" class="mt-10 scroll-mt-48">
-    <h2 class="section-title">{{ category.name }}</h2>
-    <div class="mt-5">{{ cards(products) }}</div>
-  </section>
-  {% endfor %}
 </div>
 {% endblock %}

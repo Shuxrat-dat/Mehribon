@@ -8,6 +8,7 @@
     event.preventDefault();
     const button = form.querySelector("button");
     button.disabled = true;
+    const label = (button.dataset.label ??= button.textContent);
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -19,7 +20,7 @@
       badge.hidden = false;
       badge.parentElement.setAttribute("aria-label", `Savat: ${count}`);
       button.textContent = "Qo‘shildi ✓";
-      setTimeout(() => { button.textContent = "Savatga"; }, 1000);
+      setTimeout(() => { button.textContent = label; }, 1000);
     } catch {
       form.submit(); // ошибку покажет обычная страница
     }

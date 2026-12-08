@@ -28,6 +28,8 @@
       const section = document.getElementById(chip.hash.slice(1));
       if (section.getBoundingClientRect().top < innerHeight / 2) current = chip;
     }
+    // последняя короткая категория может не дойти до середины экрана
+    if (scrollY > 0 && innerHeight + scrollY >= document.body.scrollHeight - 2) current = chips.at(-1);
     if (current === marked) return;
     marked = current;
     for (const chip of chips) chip.toggleAttribute("aria-current", chip === current);

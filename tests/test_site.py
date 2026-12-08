@@ -100,6 +100,21 @@ async def test_home_shows_hits_cards_with_webp(client, session_maker, monkeypatc
     assert (await client.get("/static/img/hero.webp")).status_code == 200
 
 
+async def test_every_card_can_go_to_the_cart(client, session_maker):
+    cake = (await seed(session_maker))["cake"]
+    async with session_maker() as session:
+        (await session.get(Product, cake.id)).unit = Unit.KG
+        await session.commit()
+    page = (await client.get("/menu")).text
+    assert "Savatga · 1 kg" in page and "Tanlash" not in page
+    response = await client.post(
+        "/cart/add",
+        data={"product_id": cake.id, "quantity": "1"},
+        headers={"Origin": str(client.base_url).rstrip("/"), "Accept": "application/json"},
+    )
+    assert response.json() == {"count": 1}
+
+
 async def test_search_filters_catalog(client, session_maker):
     products = await seed(session_maker)
     link = f'href="/product/{products["cake"].slug}"'
