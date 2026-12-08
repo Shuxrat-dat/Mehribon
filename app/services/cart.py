@@ -52,6 +52,12 @@ def add(items: list[dict], product: Product, quantity: int, inscription: str | N
     return [*result, line]
 
 
+def count(items: list[dict]) -> int:
+    """Число на значке корзины: порции, а торт на вес считается за один."""
+    # q это штуки (не больше MAX_PIECES) или граммы (не меньше MIN_GRAMS)
+    return sum(1 if item["q"] >= business.MIN_GRAMS else item["q"] for item in items)
+
+
 def remove(items: list[dict], number: str) -> list[dict]:
     return [item for item in items if item["n"] != number]
 

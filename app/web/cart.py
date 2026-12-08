@@ -45,7 +45,7 @@ async def _cart_page(request: Request, values: dict, error: str = "", status_cod
         key=uuid.uuid4(),
         min_day=orders.available_dates(orders.now(), count=1)[0],
         max_day=today + timedelta(days=business.MAX_DAYS_AHEAD),
-        count=len(items),
+        count=cart.count(items),
     )
     # новые цены и пропавшие товары запоминаются: клиент их уже увидел
     write_cart(response, {**data, "items": items})
@@ -76,7 +76,11 @@ async def add(request: Request):
         items = cart.add(data["items"], product, quantity, inscription)
     except orders.InputError as error:
         return product_response(request, product, str(error), status_code=400)
-    response = _redirect("/cart")
+    # скрипту карточек нужно только новое число; без JavaScript открывается корзина
+    if request.headers.get("accept") == "application/json":
+        response = JSONResponse({"count": cart.count(items)})
+    else:
+        response = _redirect("/cart")
     write_cart(response, {"items": items})
     return response
 

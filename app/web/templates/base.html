@@ -17,7 +17,6 @@
       {% for href, label in [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/contacts", "Aloqa")] %}
       <a href="{{ href }}" class="nav-link"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
-      <a href="/cart" class="nav-link"{% if path == "/cart" %} aria-current="page"{% endif %}>Savat{% if count %} ({{ count }}){% endif %}</a>
     </nav>
     <span class="hidden text-sm font-semibold text-muted lg:block">Har kuni {{ cafe.HOURS_TEXT }}</span>
   </div>
@@ -26,12 +25,22 @@
 <main{% if path != "/" %} class="pt-8"{% endif %}>
 {% block content %}{% endblock %}
 </main>
-<footer class="band mt-16 text-sm text-muted">
+<footer class="band mt-16 pb-24 text-sm text-muted">
   <div class="wrap">
     <p class="logo">Mehribon</p>
     <p class="mt-2">Mehribon Boutique Cafe, {{ cafe.ADDRESS }}</p>
     <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="font-semibold text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
   </div>
 </footer>
+{# на самой странице корзины кнопка закрывала бы форму #}
+{% if path != "/cart" %}
+<a href="/cart" class="cart-button" aria-label="Savat: {{ count }}">
+  <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 3h3l2.6 12.4h11L21 7H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>
+  </svg>
+  <span id="cart-count" class="cart-count"{% if not count %} hidden{% endif %}>{{ count }}</span>
+</a>
+<script src="/static/cart.js"></script>
+{% endif %}
 </body>
 </html>

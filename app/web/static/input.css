@@ -35,6 +35,9 @@
   button { @apply cursor-pointer; }
   .map { @apply isolate h-72 w-full rounded-lg border border-line; }
   .band { @apply bg-soft py-10 md:py-14; }
+  .cart-button { @apply fixed right-4 z-30 flex size-16 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-black/25; bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .cart-count { @apply absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-accent bg-page px-1 text-xs font-bold text-accent; }
+  .cart-count[hidden] { display: none; }
   .block-gap { @apply mt-12 md:mt-16; }
   /* белая рамка вокруг квадратного фото */
   .card { @apply relative flex h-full min-w-0 flex-col rounded-xl border border-line bg-page p-2 transition duration-300; }

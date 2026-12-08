@@ -32,7 +32,7 @@
     </a>
     <div class="mt-auto px-1 pb-1 pt-3">
       {% if product.unit == "piece" and not product.allows_inscription %}
-      <form method="post" action="/cart/add">
+      <form method="post" action="/cart/add" data-quick>
         <input type="hidden" name="product_id" value="{{ product.id }}">
         <input type="hidden" name="quantity" value="1">
         <button class="btn w-full">Savatga</button>

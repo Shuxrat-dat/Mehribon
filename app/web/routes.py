@@ -8,6 +8,7 @@ from app import business
 from app.admin.images import webp_path
 from app.config import get_settings
 from app.services.cart import active_branches
+from app.services.cart import count as cart_count
 from app.services.menu import get_menu, get_product
 from app.services.orders import amount_text
 from app.web.cookie import read_cart
@@ -32,7 +33,7 @@ templates.env.globals["amount"] = amount_text
 
 
 def render(request: Request, name: str, status_code: int = 200, **context):
-    context.setdefault("count", len(read_cart(request)["items"]))
+    context.setdefault("count", cart_count(read_cart(request)["items"]))
     return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 

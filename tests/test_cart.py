@@ -75,7 +75,9 @@ async def stop(session_maker, *product_ids: int) -> None:
 
 async def test_cart_order_with_several_products(client, sweets, session_maker):
     page = await fill_cart(client, *sweets)
-    assert "Savat (2)" in page and "234 000 so‘m" in page  # 180 000 + 3 × 18 000
+    assert "234 000 so‘m" in page  # 180 000 + 3 × 18 000
+    # торт считается за один, три булочки за три
+    assert ">4</span>" in (await client.get("/menu")).text
     form = checkout_form(page)
 
     cart_cookie = client.cookies["cart"]
@@ -125,7 +127,13 @@ async def test_remove_forged_cookie_and_foreign_site(client, sweets):
     page = await fill_cart(client, *sweets)
     number = re.search(r'name="number" value="([0-9a-f]+)"', page)[1]
     await client.post("/cart/remove", data={"number": number})
-    assert "Savat (1)" in (await client.get("/cart")).text
+    assert (await client.get("/cart")).text.count('name="number"') == 1
+    quick = await client.post(
+        "/cart/add",
+        data={"product_id": sweets[1], "quantity": "1"},
+        headers={"Accept": "application/json"},
+    )
+    assert quick.status_code == 200 and quick.json()["count"] >= 1
 
     foreign = await client.post(
         "/cart/add",

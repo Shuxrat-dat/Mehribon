@@ -1,0 +1,28 @@
+// Добавление в корзину без перехода со страницы. Без JavaScript формы работают как обычно.
+(() => {
+  const badge = document.getElementById("cart-count");
+  document.addEventListener("submit", async (event) => {
+    const form = event.target;
+    // только кнопки на карточках: со страницы товара клиент идёт в корзину
+    if (!form.matches("form[data-quick]")) return;
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(new FormData(form)),
+      });
+      const { count } = await response.json();
+      badge.textContent = count;
+      badge.hidden = false;
+      badge.parentElement.setAttribute("aria-label", `Savat: ${count}`);
+      button.textContent = "Qo‘shildi ✓";
+      setTimeout(() => { button.textContent = "Savatga"; }, 1000);
+    } catch {
+      form.submit(); // ошибку покажет обычная страница
+    }
+    button.disabled = false;
+  });
+})();
