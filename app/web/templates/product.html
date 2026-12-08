@@ -7,7 +7,7 @@
   <div class="min-w-0">
     <a class="text-sm text-muted underline" href="/menu#{{ product.category.slug }}">{{ product.category.name }}</a>
     <h1 class="mt-2 break-words font-display text-4xl">{{ product.name }}</h1>
-    <p class="mt-3 text-2xl text-gold">{{ product.price | money }} <span class="text-muted">/ {{ unit_label(product.unit) }}</span></p>
+    <p class="mt-3 text-2xl text-accent">{{ product.price | money }} <span class="text-muted">/ {{ unit_label(product.unit) }}</span></p>
     {% if product.description %}<p class="mt-4 max-w-prose whitespace-pre-line break-words">{{ product.description }}</p>{% endif %}
     <p class="mt-2 text-muted">
       {% if product.unit == "kg" %}Og‘irligi {{ "%g" | format(cafe.MIN_GRAMS / 1000) }} kg dan, {{ ("%g" | format(cafe.STEP_GRAMS / 1000)).replace(".", ",") }} kg qadam bilan.{% else %}Donalab sotiladi.{% endif %}
@@ -34,7 +34,7 @@
     {% if url %}
     <a class="btn-quiet mt-3 w-full max-w-sm" href="{{ url }}" rel="noopener">Telegramda buyurtma berish</a>
     {% else %}
-    <p class="mt-4 text-muted">Yoki qo‘ng‘iroq qiling: <a class="text-gold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+    <p class="mt-4 text-muted">Yoki qo‘ng‘iroq qiling: <a class="text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
     {% endif %}
     <p class="mt-3 text-sm text-muted">Yetkazib berish narxini operator aniqlaydi.</p>
   </div>

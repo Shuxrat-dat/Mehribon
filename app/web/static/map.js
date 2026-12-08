@@ -28,7 +28,7 @@
     lat.value = point.lat.toFixed(6);
     lon.value = point.lng.toFixed(6);
     if (marker) marker.setLatLng(point);
-    else marker = L.circleMarker(point, { radius: 10, color: "#1c110e", fillColor: "#d4ac52", fillOpacity: 1 }).addTo(map);
+    else marker = L.circleMarker(point, { radius: 10, color: "#ffffff", fillColor: "#a4161a", fillOpacity: 1 }).addTo(map);
     quote();
   }
 

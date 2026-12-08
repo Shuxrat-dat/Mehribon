@@ -1,15 +1,17 @@
 {% extends "base.html" %}
-{% from "_macros.html" import cards %}
-{% block title %}Menyu | Mehribon Boutique Cafe{% endblock %}
+{% from "_macros.html" import circles, cards %}
+{% block title %}Katalog | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
 <div class="wrap">
-  <h1 class="font-display text-4xl">Menyu</h1>
+  <h1 class="text-3xl md:text-4xl">Katalog</h1>
   {% if not menu %}<p class="mt-4 text-muted">Menyu tez orada qo‘shiladi.</p>{% endif %}
-  <div class="mt-4 flex flex-wrap gap-2">
-    {% for category, _ in menu %}<a class="chip" href="#{{ category.slug }}">{{ category.name }}</a>{% endfor %}
-  </div>
+  {% set covers = [] %}
   {% for category, products in menu %}
-  <section id="{{ category.slug }}" class="mt-14 scroll-mt-4">
+    {% set _ = covers.append((category, (products | selectattr("image_path") | list or products)[0])) %}
+  {% endfor %}
+  {{ circles(covers, "") }}
+  {% for category, products in menu %}
+  <section id="{{ category.slug }}" class="mt-12 scroll-mt-32">
     <h2 class="section-title">{{ category.name }}</h2>
     <div class="mt-5">{{ cards(products) }}</div>
   </section>

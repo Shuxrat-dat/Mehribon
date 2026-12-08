@@ -4,27 +4,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1c110e">
+<meta name="theme-color" content="#ffffff">
 <title>{% block title %}Mehribon Boutique Cafe{% endblock %}</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
-  <a href="/" class="font-display text-2xl text-gold">Mehribon</a>
-  <nav class="flex gap-5 text-sm">
-    {% for href, label in [("/", "Bosh sahifa"), ("/menu", "Menyu"), ("/contacts", "Aloqa")] %}
-    <a href="{{ href }}" class="nav-link"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-    <a href="/cart" class="nav-link"{% if path == "/cart" %} aria-current="page"{% endif %}>Savat{% if count %} ({{ count }}){% endif %}</a>
-  </nav>
+<header class="site-header">
+  <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
+    <a href="/" class="logo">Mehribon</a>
+    <a class="call md:order-last" href="tel:{{ cafe.PHONE }}" aria-label="Qo‘ng‘iroq qilish: {{ cafe.PHONE_TEXT }}">✆</a>
+    <nav class="order-last flex w-full justify-between gap-4 text-sm md:order-none md:w-auto md:justify-start md:gap-6">
+      {% for href, label in [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/contacts", "Aloqa")] %}
+      <a href="{{ href }}" class="nav-link"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      <a href="/cart" class="nav-link"{% if path == "/cart" %} aria-current="page"{% endif %}>Savat{% if count %} ({{ count }}){% endif %}</a>
+    </nav>
+    <span class="hidden text-sm font-semibold text-muted lg:block">Har kuni {{ cafe.HOURS_TEXT }}</span>
+  </div>
 </header>
 <p class="demo-note">Bu demo-sayt: rasmlar va narxlar taxminiy.</p>
 <main{% if path != "/" %} class="pt-8"{% endif %}>
 {% block content %}{% endblock %}
 </main>
-<footer class="wrap mt-20 border-t border-line py-8 text-sm text-muted">
-  <p>Mehribon Boutique Cafe, {{ cafe.ADDRESS }}</p>
-  <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="text-gold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+<footer class="band mt-16 text-sm text-muted">
+  <div class="wrap">
+    <p class="logo">Mehribon</p>
+    <p class="mt-2">Mehribon Boutique Cafe, {{ cafe.ADDRESS }}</p>
+    <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="font-semibold text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+  </div>
 </footer>
 </body>
 </html>
