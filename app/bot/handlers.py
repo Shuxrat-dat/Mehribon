@@ -26,11 +26,11 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app import business
-from app.bot import ui
+from app.bot import courier, ui
 from app.bot.cards import show_categories, show_category, show_product
 from app.business import money
 from app.db.models import Branch, DeliveryType, Order, OrderStatus, Unit
-from app.services import cart, delivery, orders
+from app.services import cart, delivery, orders, status
 from app.services.menu import get_product
 
 logger = logging.getLogger(__name__)
@@ -543,7 +543,7 @@ async def notify_admins(
     """Если отправить не вышло, admin_message_id остаётся пустым и бот повторит позже."""
     try:
         sent = await bot.send_message(
-            admin_group_id, ui.admin_text(order), reply_markup=ui.admin_keyboard(order.id)
+            admin_group_id, ui.admin_text(order), reply_markup=ui.admin_keyboard(order)
         )
     except TelegramAPIError as error:
         logger.error("Заказ %s не отправлен в группу админов: %s", order.id, type(error).__name__)
@@ -555,7 +555,11 @@ async def notify_admins(
         await session.commit()
 
 
-@admins.callback_query(F.data.regexp(r"^o:[ar]:[0-9]{1,9}$"))
+DECISIONS = {"a": OrderStatus.ACCEPTED, "r": OrderStatus.REJECTED}
+STEPS = {"p": OrderStatus.PREPARING, "g": OrderStatus.READY, "d": OrderStatus.DONE}
+
+
+@admins.callback_query(F.data.regexp(r"^o:[arpgd]:[0-9]{1,9}$"))
 async def decide(
     callback: CallbackQuery,
     bot: Bot,
@@ -570,28 +574,31 @@ async def decide(
         return
 
     _, action, order_id = callback.data.split(":")
-    status = OrderStatus.ACCEPTED if action == "a" else OrderStatus.REJECTED
     async with session_maker() as session:
-        order = await orders.decide_order(session, int(order_id), status, callback.from_user.id)
+        if action in DECISIONS:
+            order = await orders.decide_order(
+                session, int(order_id), DECISIONS[action], callback.from_user.id
+            )
+        else:
+            order = await status.set_status(session, int(order_id), STEPS[action])
     if order is None:
-        await callback.answer("Решение по заказу уже принято", show_alert=True)
+        await callback.answer("Статус заказа уже изменён", show_alert=True)
         return
 
     await callback.answer("Готово")
-    verdict = "✅ Принят" if status == OrderStatus.ACCEPTED else "❌ Отклонён"
-    verdict += f" ({callback.from_user.full_name})"
-    if order.tg_user_id is None:
-        verdict += f"\n📞 Заказ с сайта, сообщите клиенту по телефону: {order.phone}"
-    else:
-        try:
-            await bot.send_message(order.tg_user_id, ui.client_status(order))
-        except TelegramAPIError as error:
-            logger.error("Клиент заказа %s не уведомлён: %s", order.id, type(error).__name__)
-            verdict += f"\n⚠️ Клиенту не доставлено, позвоните: {order.phone}"
+    note = f" ({callback.from_user.full_name})"
+    note += await courier.tell_client(bot, order)
     try:
-        await callback.message.edit_text(f"{ui.admin_text(order)}\n\n{verdict}")
+        await callback.message.edit_text(
+            ui.group_text(order) + note, reply_markup=ui.admin_keyboard(order)
+        )
     except TelegramAPIError as error:
         logger.error("Сообщение о заказе %s не обновлено: %s", order.id, type(error).__name__)
+    ready_to_deliver = order.status == OrderStatus.READY and (
+        order.delivery_type == DeliveryType.DELIVERY
+    )
+    if ready_to_deliver:
+        await courier.offer(bot, session_maker, order)
 
 
 # --- ошибки ---

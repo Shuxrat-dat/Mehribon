@@ -7,7 +7,13 @@ from sqladmin import Admin
 
 from app.admin.auth import AdminAuth
 from app.admin.security import AdminGuardMiddleware, LoginLimiter
-from app.admin.views import BranchAdmin, CategoryAdmin, OrderAdmin, ProductAdmin
+from app.admin.views import (
+    BranchAdmin,
+    CategoryAdmin,
+    CourierAdmin,
+    OrderAdmin,
+    ProductAdmin,
+)
 from app.config import get_settings
 from app.db.base import make_engine, make_session_maker
 from app.web.cart import router as cart_router
@@ -47,7 +53,7 @@ def create_app() -> FastAPI:
         title="Mehribon",
         authentication_backend=AdminAuth(settings),
     )
-    for view in (CategoryAdmin, ProductAdmin, BranchAdmin, OrderAdmin):
+    for view in (CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin):
         admin.add_view(view)
 
     return app

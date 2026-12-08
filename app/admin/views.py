@@ -9,7 +9,7 @@ from wtforms.validators import NumberRange, Optional
 from app.admin.images import MAX_BYTES, save_product_image
 from app.business import TASHKENT
 from app.config import get_settings
-from app.db.models import Branch, Category, Order, Product
+from app.db.models import Branch, Category, Courier, Order, Product
 
 
 def _local_time(model, name: str) -> str:
@@ -25,6 +25,10 @@ UZ = {
     "new": "Yangi",
     "accepted": "Qabul qilindi",
     "rejected": "Rad etildi",
+    "preparing": "Tayyorlanmoqda",
+    "ready": "Tayyor",
+    "delivering": "Yo‘lda",
+    "done": "Bajarildi",
 }
 
 
@@ -164,6 +168,23 @@ class BranchAdmin(ModelView, model=Branch):
     }
 
 
+class CourierAdmin(ModelView, model=Courier):
+    name = "Kuryer"
+    name_plural = "Kuryerlar"
+    can_export = False
+    can_import = False
+    column_list = [Courier.name, Courier.tg_user_id, Courier.branch, Courier.is_active]
+    form_columns = [Courier.name, Courier.tg_user_id, Courier.branch, Courier.is_active]
+    column_details_list = form_columns
+    column_labels = {
+        Courier.name: "Ismi",
+        Courier.tg_user_id: "Telegram ID (botga /kuryer yozing)",
+        Courier.branch: "Filial (bo‘sh: hammasi)",
+        Courier.is_active: "Faol",
+    }
+    form_args = {"tg_user_id": {"validators": [NumberRange(min=1)]}}
+
+
 class OrderAdmin(ModelView, model=Order):
     """Только просмотр: статус заказа меняется кнопками в Telegram."""
 
@@ -198,7 +219,9 @@ class OrderAdmin(ModelView, model=Order):
         Order.due_at,
         Order.items,
         Order.total_price,
+        Order.courier,
         Order.decided_at,
+        Order.done_at,
     ]
     column_labels = {
         Order.id: "№",
@@ -215,6 +238,8 @@ class OrderAdmin(ModelView, model=Order):
         Order.delivery_fee: "Yetkazish narxi (so‘m)",
         Order.distance_m: "Masofa (m)",
         Order.decided_at: "Qaror vaqti",
+        Order.courier: "Kuryer",
+        Order.done_at: "Bajarilgan vaqti",
     }
     column_formatters = {
         Order.created_at: _local_time,
@@ -225,6 +250,7 @@ class OrderAdmin(ModelView, model=Order):
         Order.created_at: _local_time,
         Order.due_at: _local_time,
         Order.decided_at: _local_time,
+        Order.done_at: _local_time,
         Order.status: _uz,
         Order.delivery_type: _uz,
     }

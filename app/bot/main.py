@@ -11,7 +11,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm import selectinload
 
-from app.bot import handlers
+from app.bot import courier, handlers
 from app.config import get_settings
 from app.db.base import make_engine, make_session_maker
 from app.db.models import Order, OrderStatus
@@ -29,7 +29,8 @@ def build_dispatcher() -> Dispatcher:
     dispatcher = Dispatcher(storage=MemoryStorage(), events_isolation=SimpleEventIsolation())
     dispatcher.errors.register(handlers.on_input_error, ExceptionTypeFilter(InputError))
     dispatcher.errors.register(handlers.on_error)
-    dispatcher.include_routers(handlers.admins, handlers.customer)
+    # курьер раньше клиента: у клиента есть обработчик «всё остальное»
+    dispatcher.include_routers(handlers.admins, courier.router, handlers.customer)
     return dispatcher
 
 

@@ -98,11 +98,92 @@ def admin_text(order: Order) -> str:
     )
 
 
-def admin_keyboard(order_id: int) -> InlineKeyboardMarkup:
-    return inline([[("✅ Принять", f"o:a:{order_id}"), ("❌ Отклонить", f"o:r:{order_id}")]])
+STATUS_LABELS = {
+    OrderStatus.ACCEPTED: "✅ Принят",
+    OrderStatus.REJECTED: "❌ Отклонён",
+    OrderStatus.PREPARING: "👨‍🍳 Готовится",
+    OrderStatus.READY: "📦 Готов",
+    OrderStatus.DELIVERING: "🚚 В пути",
+    OrderStatus.DONE: "🏁 Выполнен",
+}
+
+
+def group_text(order: Order) -> str:
+    text = f"{admin_text(order)}\n\n{STATUS_LABELS[order.status]}"
+    if order.courier:
+        text += f"\nКурьер: {order.courier.name}"
+    return text
+
+
+def admin_keyboard(order: Order) -> InlineKeyboardMarkup | None:
+    """Только следующий возможный шаг."""
+    if order.status == OrderStatus.NEW:
+        return inline([[("✅ Принять", f"o:a:{order.id}"), ("❌ Отклонить", f"o:r:{order.id}")]])
+    if order.status == OrderStatus.ACCEPTED:
+        return inline([[("👨‍🍳 Готовится", f"o:p:{order.id}")]])
+    if order.status == OrderStatus.PREPARING:
+        return inline([[("📦 Готов", f"o:g:{order.id}")]])
+    if order.status in (OrderStatus.READY, OrderStatus.DELIVERING):
+        pickup = order.delivery_type == DeliveryType.PICKUP
+        return inline([[("🏁 Выдан" if pickup else "🏁 Доставлен", f"o:d:{order.id}")]])
+    return None
 
 
 def client_status(order: Order) -> str:
-    if order.status == OrderStatus.ACCEPTED:
-        return f"✅ №{order.id} buyurtmangiz qabul qilindi."
-    return f"❌ №{order.id} buyurtmangiz rad etildi. Savollar uchun: {business.PHONE_TEXT}"
+    number = f"№{order.id} buyurtmangiz"
+    if order.status == OrderStatus.REJECTED:
+        return f"❌ {number} rad etildi. Savollar uchun: {business.PHONE_TEXT}"
+    if order.status == OrderStatus.READY:
+        pickup = order.delivery_type == DeliveryType.PICKUP
+        tail = "olib ketishingiz mumkin" if pickup else "kuryerga beriladi"
+        return f"📦 {number} tayyor, {tail}."
+    texts = {
+        OrderStatus.ACCEPTED: f"✅ {number} qabul qilindi.",
+        OrderStatus.PREPARING: f"👨‍🍳 {number} tayyorlanmoqda.",
+        OrderStatus.DELIVERING: f"🚚 {number} yo‘lda.",
+        OrderStatus.DONE: f"🏁 {number} topshirildi. Rahmat!",
+    }
+    return texts[order.status]
+
+
+def _where(order: Order) -> list[str]:
+    lines = [
+        f"Filial: {order.branch_name}",
+        f"Vaqti: {order.due_at.astimezone(TASHKENT):%d.%m.%Y %H:%M}",
+        f"Manzil: {order.address}",
+    ]
+    if order.lat is not None:
+        lines.append(f"Xarita: https://maps.google.com/?q={order.lat},{order.lon}")
+    return lines
+
+
+def _cash(order: Order) -> str:
+    extra = " + yetkazish narxi (operatordan so‘rang)" if order.delivery_fee is None else ""
+    return f"Olinadigan pul: {money(order.total_price)}{extra}"
+
+
+def offer_text(order: Order) -> str:
+    """До того как курьер взял заказ: без имени и телефона клиента."""
+    return "\n".join([f"📦 №{order.id} buyurtma tayyor", *_where(order), _cash(order)])
+
+
+def courier_text(order: Order) -> str:
+    head = {
+        OrderStatus.READY: "Siz oldingiz",
+        OrderStatus.DELIVERING: "Yo‘ldasiz",
+        OrderStatus.DONE: "Yetkazildi",
+    }[order.status]
+    lines = [f"№{order.id}: {head}"]
+    if order.status != OrderStatus.DONE:
+        lines += _where(order)
+        lines += [f"Mijoz: {order.customer_name}", f"Telefon: {order.phone}"]
+        lines += [
+            f"• {item.product_name}: {amount_text(item.quantity, item.unit)}"
+            for item in order.items
+        ]
+        lines.append(_cash(order))
+    return "\n".join(lines)
+
+
+def not_courier(tg_user_id: int) -> str:
+    return f"Siz kuryer sifatida qo‘shilmagansiz. Rahbarga ushbu ID raqamni bering: {tg_user_id}"

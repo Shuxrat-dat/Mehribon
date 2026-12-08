@@ -59,7 +59,7 @@ async def session_maker(database):
     async with engine.begin() as connection:
         await connection.execute(
             text(
-                "TRUNCATE order_items, orders, branches, products, categories "
+                "TRUNCATE order_items, orders, couriers, branches, products, categories "
                 "RESTART IDENTITY CASCADE"
             )
         )

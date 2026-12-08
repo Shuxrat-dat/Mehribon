@@ -35,6 +35,10 @@ class OrderStatus(StrEnum):
     NEW = "new"
     ACCEPTED = "accepted"
     REJECTED = "rejected"
+    PREPARING = "preparing"
+    READY = "ready"
+    DELIVERING = "delivering"
+    DONE = "done"
 
 
 def _enum(cls: type[StrEnum], name: str) -> Enum:
@@ -156,6 +160,22 @@ class Branch(Base):
         return self.name
 
 
+class Courier(Base):
+    __tablename__ = "couriers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    tg_user_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    # пусто: курьер возит из всех филиалов
+    branch_id: Mapped[int | None] = mapped_column(ForeignKey("branches.id", ondelete="SET NULL"))
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    branch: Mapped[Branch | None] = relationship()
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
@@ -189,6 +209,11 @@ class Order(Base):
     decided_by: Mapped[int | None] = mapped_column(BigInteger)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     admin_message_id: Mapped[int | None] = mapped_column(BigInteger)
+    courier_id: Mapped[int | None] = mapped_column(
+        ForeignKey("couriers.id", ondelete="SET NULL"), index=True
+    )
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    courier: Mapped[Courier | None] = relationship(lazy="selectin")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     items: Mapped[list["OrderItem"]] = relationship(

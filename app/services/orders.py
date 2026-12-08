@@ -221,6 +221,7 @@ async def create_order(
         lat=point[0] if point else None,
         lon=point[1] if point else None,
         distance_m=meters,
+        courier=None,
         delivery_fee=delivery_fee,
         tg_user_id=draft.tg_user_id,
         branch_id=branch.id,
