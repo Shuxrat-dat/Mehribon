@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import social_cards %}
 {% block title %}Aloqa | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
 <div class="wrap max-w-2xl">
@@ -13,5 +14,7 @@
     {% endfor %}
   </dl>
   <a class="btn mt-6" href="{{ cafe.MAP_URL }}" target="_blank" rel="noopener">Xaritada ochish</a>
+  <h2 class="section-title mt-10">Ijtimoiy tarmoqlar</h2>
+  {{ social_cards() }}
 </div>
 {% endblock %}

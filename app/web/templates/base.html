@@ -1,4 +1,6 @@
+{% from "_macros.html" import social_icon %}
 {% set path = request.url.path %}
+{% set social = [("instagram", cafe.INSTAGRAM_URL, "Instagram"), ("telegram", cafe.TELEGRAM_CHANNEL_URL, "Telegram kanal")] %}
 <!doctype html>
 <html lang="uz">
 <head>
@@ -19,6 +21,9 @@
       {% endfor %}
     </nav>
     <span class="hidden text-xs font-semibold text-muted xl:block">Har kuni<br>{{ cafe.HOURS_TEXT }}</span>
+    {% for name, url, label in social %}
+    <a class="social-dot social-{{ name }}" href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ label }}">{{ social_icon(name) }}</a>
+    {% endfor %}
     <a class="icon-link" href="/menu#qidiruv" aria-label="Qidirish">
       <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     </a>
@@ -37,6 +42,11 @@
     <nav class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-semibold" aria-label="Pastki bo‘limlar">
       {% for href, label in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
     </nav>
+    <div class="mt-6 flex gap-3">
+      {% for name, url, label in social %}
+      <a class="social-dot social-{{ name }}" href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ label }}">{{ social_icon(name) }}</a>
+      {% endfor %}
+    </div>
     <div class="mt-6 border-t border-white/15 pt-6">
       <p>{{ cafe.ADDRESS }}</p>
       <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="font-bold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>

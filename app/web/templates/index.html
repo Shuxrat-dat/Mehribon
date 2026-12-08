@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import circles, cards, slider, photo %}
+{% from "_macros.html" import circles, cards, slider, photo, social_cards %}
 {% block content %}
 <section class="hero">
   <div class="wrap relative z-10 py-10 text-center md:py-24 md:text-left">
@@ -72,6 +72,11 @@
   </div>
   {% set picture = (hits or featured) | selectattr("image_path") | list %}
   {% if picture %}<div class="aspect-4/3 overflow-hidden rounded-3xl shadow-xl">{{ photo(picture[-1], "size-full") }}</div>{% endif %}
+</section>
+
+<section class="wrap block-gap">
+  <h2 class="section-title">Bizni kuzatib boring</h2>
+  {{ social_cards() }}
 </section>
 
 <section class="wrap block-gap">

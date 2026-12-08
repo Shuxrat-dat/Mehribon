@@ -1,6 +1,7 @@
 import httpx
 import pytest
 
+from app import business
 from app.config import get_settings
 from app.db.models import Category, Product, Unit
 from app.web.main import create_app
@@ -59,7 +60,17 @@ async def test_without_bot_the_page_offers_phone(client, session_maker, monkeypa
     cake = (await seed(session_maker))["cake"]
     monkeypatch.setattr(get_settings(), "bot_username", "")
     page = (await client.get(f"/product/{cake.slug}")).text
-    assert "t.me/" not in page and "tel:+998870878282" in page
+    # ссылка на канал в шапке есть всегда, а ссылки на бота быть не должно
+    assert "?start=p_" not in page and "tel:+998870878282" in page
+
+
+async def test_social_links_are_marked_demo_until_replaced(client, monkeypatch):
+    page = (await client.get("/contacts")).text
+    assert 'href="https://www.instagram.com/"' in page and "demo-chip" in page
+    monkeypatch.setattr(business, "INSTAGRAM_URL", "https://www.instagram.com/demo_test/")
+    monkeypatch.setattr(business, "TELEGRAM_CHANNEL_URL", "https://t.me/demo_test")
+    page = (await client.get("/contacts")).text
+    assert 'href="https://t.me/demo_test"' in page and "demo-chip" not in page
 
 
 @pytest.mark.parametrize("key", ["off", "in_hidden", None])
