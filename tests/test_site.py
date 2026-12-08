@@ -71,7 +71,8 @@ async def test_hidden_or_unknown_product_is_404(client, session_maker, key):
 
 
 async def test_static_pages(client):
-    assert "11:00–23:00" in (await client.get("/contacts")).text
+    page = (await client.get("/contacts")).text
+    assert "11:00–23:00" in page and "DEMO manzil" in page
     assert (await client.get("/menu")).status_code == 200
     assert (await client.get("/static/style.css")).status_code == 200
 
@@ -85,6 +86,6 @@ async def test_home_shows_hits_cards_with_webp(client, session_maker, monkeypatc
         await session.commit()
     page = (await client.get("/")).text
     assert "Xitlar" in page and 'src="/media/products/a.webp"' in page
-    assert f"?start=p_{products['cake'].id}" in page
+    assert f'href="/product/{products["cake"].slug}"' in page
     assert "demo-sayt" in page and "DEMO</span>" in page
     assert (await client.get("/static/img/hero.webp")).status_code == 200

@@ -19,7 +19,7 @@ from sqlalchemy import select, update
 
 from app.bot import ui
 from app.bot.main import build_dispatcher, resend_pending
-from app.db.models import Category, Order, OrderStatus, Product, Unit
+from app.db.models import Branch, Category, Order, OrderStatus, Product, Unit
 from app.services import orders
 
 GROUP, ADMIN, CLIENT, STRANGER = -100500, 111, 222, 333
@@ -152,7 +152,10 @@ def a_day() -> str:
 async def fill_until_confirm(chat: Chatting, cake: int):
     await chat.say(f"/start p_{cake}")
     await chat.press(f"b:{cake}")
-    for text in ("1,5", "Tabriklaymiz", a_day(), "15:00", ui.DELIVERY):
+    for text in ("1,5", "Tabriklaymiz"):
+        await chat.say(text)
+    await chat.press("co")
+    for text in (a_day(), "15:00", ui.DELIVERY):
         await chat.say(text)
     await chat.say("DEMO ko‘cha 1-uy")
     await chat.say("90 123 45 67")
@@ -243,6 +246,56 @@ async def test_unsent_order_is_resent(chat, cake, session_maker):
     await resend_pending(chat.bot, session_maker, GROUP)
     await resend_pending(chat.bot, session_maker, GROUP)
     assert len(chat.telegram.texts(GROUP)) == 1
+
+
+async def test_cart_keeps_lines_and_asks_branch(chat, cake, session_maker):
+    async with session_maker() as session:
+        bun = Product(name="DEMO bulochka", price=18_000, category=Category(name="DEMO 2"))
+        second = Branch(name="DEMO ikkinchi", address="DEMO", phone="+998000000000")
+        session.add_all([bun, second])
+        await session.commit()
+        bun_id = bun.id
+    await chat.press(f"b:{cake}")
+    await chat.say("2")
+    await chat.say(ui.SKIP)
+    await chat.say("/start")  # корзина переживает /start и отмену
+    await chat.press(f"b:{bun_id}")
+    await chat.say("3")
+    assert "Jami: 294 000 so‘m" in chat.last()
+
+    await chat.press("co")
+    assert chat.last() == "Qaysi filialdan?"
+    for text in ("DEMO ikkinchi", a_day(), "15:00", ui.PICKUP, "90 123 45 67", ui.CONFIRM):
+        await chat.say(text)
+    [order] = await all_orders(session_maker)
+    assert (order.branch_name, order.total_price) == ("DEMO ikkinchi", 294_000)
+
+
+async def test_removed_line_button_pressed_twice(chat, cake):
+    await chat.press(f"b:{cake}")
+    await chat.say("1")
+    await chat.say(ui.SKIP)
+    await chat.press(f"b:{cake}")
+    await chat.say("1")
+    await chat.say("Boshqa yozuv")
+    first = chat.telegram.calls[-1].reply_markup.inline_keyboard[0][0].callback_data
+    await chat.press(first)
+    await chat.press(first)
+    assert "Boshqa yozuv" in chat.last() and "Jami: 120 000 so‘m" in chat.last()
+
+
+async def test_site_order_goes_to_group_at_once(chat, cake, session_maker):
+    order_id = await place_order(chat, cake)
+    async with session_maker() as session:
+        await session.execute(
+            update(Order).where(Order.id == order_id).values(tg_user_id=None, admin_message_id=None)
+        )
+        await session.commit()
+    chat.telegram.calls.clear()
+    await resend_pending(chat.bot, session_maker, GROUP)
+    assert "сайт" in chat.last(GROUP)
+    await chat.press(f"o:a:{order_id}", user_id=ADMIN, chat_id=GROUP)
+    assert "по телефону" in chat.last(GROUP) and chat.telegram.texts(CLIENT) == []
 
 
 async def menu_of_three(session_maker, media_dir, photos: bool = True) -> tuple[int, list[int]]:

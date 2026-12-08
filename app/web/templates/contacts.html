@@ -6,8 +6,11 @@
   <dl class="mt-6 divide-y divide-line border-y border-line">
     <div class="py-4"><dt class="text-muted">Murojaat uchun</dt>
       <dd><a class="font-display text-2xl text-gold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></dd></div>
-    <div class="py-4"><dt class="text-muted">Manzil</dt><dd class="text-xl">{{ cafe.ADDRESS }}</dd></div>
-    <div class="py-4"><dt class="text-muted">Ish vaqti</dt><dd class="text-xl">Har kuni {{ cafe.HOURS_TEXT }}</dd></div>
+    {% for branch in branches %}
+    <div class="py-4"><dt class="text-muted">{{ branch.name }}</dt>
+      <dd class="text-xl">{{ branch.address }}</dd>
+      <dd>Har kuni {{ branch.hours_text }}. <a class="text-gold" href="tel:{{ branch.phone }}">{{ branch.phone }}</a></dd></div>
+    {% endfor %}
   </dl>
   <a class="btn mt-6" href="{{ cafe.MAP_URL }}" target="_blank" rel="noopener">Xaritada ochish</a>
 </div>

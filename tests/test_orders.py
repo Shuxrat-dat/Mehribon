@@ -77,14 +77,14 @@ async def add_cake(session_maker) -> int:
 
 
 def draft(product_id: int, **changes) -> orders.Draft:
+    line = {"n": "000000", "id": product_id, "q": 1500, "p": 120_000, "t": "yozuv"}
+    line["p"] = changes.pop("unit_price", line["p"])
     values = dict(
         key=uuid.uuid4(),
         tg_user_id=5,
         customer_name="DEMO",
-        product_id=product_id,
-        unit_price=120_000,
-        quantity=1500,
-        inscription="yozuv",
+        items=[line],
+        branch_id=1,
         due_at=datetime(2026, 12, 10, 15, 0, tzinfo=TASHKENT),
         delivery_type=DeliveryType.PICKUP,
         address="eski manzil",

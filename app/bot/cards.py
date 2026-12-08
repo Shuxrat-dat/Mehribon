@@ -113,7 +113,7 @@ def _keyboard(products: list[Product], index: int) -> InlineKeyboardMarkup:
                 ("▶️", f"p:{products[(index + 1) % total].id}"),
             ]
         )
-    rows.append([("🛒 Buyurtma berish", f"b:{products[index].id}")])
+    rows.append([("🛒 Savatga qo‘shish", f"b:{products[index].id}")])
     rows.append([(ui.BACK, "m")])
     return ui.inline(rows)
 

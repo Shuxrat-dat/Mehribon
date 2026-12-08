@@ -18,8 +18,15 @@
       </span>
     </a>
     <div class="mt-auto p-5">
-      {% set url = order_url(product) %}
-      <a class="btn w-full" href="{{ url or 'tel:' ~ cafe.PHONE }}" rel="noopener">{{ "Buyurtma berish" if url else "Qo‘ng‘iroq qilish" }}</a>
+      {% if product.unit == "piece" and not product.allows_inscription %}
+      <form method="post" action="/cart/add">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="quantity" value="1">
+        <button class="btn w-full">Savatga</button>
+      </form>
+      {% else %}
+      <a class="btn w-full" href="/product/{{ product.slug }}">Tanlash</a>
+      {% endif %}
     </div>
   </li>
   {% endfor %}

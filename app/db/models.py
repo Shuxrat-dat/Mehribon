@@ -7,11 +7,13 @@ from enum import StrEnum
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Column,
     DateTime,
     Enum,
     ForeignKey,
     MetaData,
     String,
+    Table,
     Text,
     false,
     func,
@@ -115,6 +117,42 @@ class Product(Base):
         return self.name
 
 
+branch_stops = Table(
+    "branch_stops",
+    Base.metadata,
+    Column("branch_id", ForeignKey("branches.id", ondelete="CASCADE"), primary_key=True),
+    Column("product_id", ForeignKey("products.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Branch(Base):
+    __tablename__ = "branches"
+    __table_args__ = (
+        CheckConstraint(
+            "open_hour >= 0 AND close_hour <= 23 AND open_hour < close_hour", name="hours"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    address: Mapped[str] = mapped_column(String(300))
+    phone: Mapped[str] = mapped_column(String(20))
+    open_hour: Mapped[int] = mapped_column(default=11)
+    close_hour: Mapped[int] = mapped_column(default=23)
+    sort_order: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    # стоп-лист: чего в этом филиале сейчас нет
+    stopped: Mapped[list["Product"]] = relationship(secondary=branch_stops)
+
+    @property
+    def hours_text(self) -> str:
+        return f"{self.open_hour}:00–{self.close_hour}:00"
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
@@ -126,7 +164,12 @@ class Order(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     idempotency_key: Mapped[uuid.UUID] = mapped_column(unique=True)
-    tg_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    # пусто у заказов с сайта
+    tg_user_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    branch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("branches.id", ondelete="SET NULL"), index=True
+    )
+    branch_name: Mapped[str | None] = mapped_column(String(100))
     customer_name: Mapped[str] = mapped_column(String(150))
     phone: Mapped[str] = mapped_column(String(20))
     delivery_type: Mapped[DeliveryType] = mapped_column(_enum(DeliveryType, "delivery_type"))

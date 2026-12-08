@@ -22,6 +22,7 @@ STEP_GRAMS = 500
 MAX_GRAMS = 20_000
 MAX_PIECES = 100
 MAX_INSCRIPTION = 100
+MAX_CART_LINES = 10  # больше не поместится в одно сообщение Telegram
 
 
 def money(value: int) -> str:

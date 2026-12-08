@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Savat | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<div class="wrap max-w-2xl">
+  <h1 class="font-display text-4xl">Savat</h1>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+
+  {% if not lines %}
+  <p class="mt-4 text-muted">Savat bo‘sh.</p>
+  <a class="btn mt-6" href="/menu">Menyuga o‘tish</a>
+  {% else %}
+  <ul class="mt-6 divide-y divide-line border-y border-line">
+    {% for line in lines %}
+    <li class="flex items-start justify-between gap-4 py-4">
+      <div class="min-w-0">
+        <p class="break-words font-display text-xl">{{ line.product.name }}</p>
+        <p class="text-muted">{{ amount(line.quantity, line.product.unit) }} × {{ line.product.price | money }}</p>
+        {% if line.inscription %}<p class="break-words text-muted">Yozuv: {{ line.inscription }}</p>{% endif %}
+      </div>
+      <div class="shrink-0 text-right">
+        <p class="text-gold">{{ line.total | money }}</p>
+        <form method="post" action="/cart/remove">
+          <input type="hidden" name="number" value="{{ line.number }}">
+          <button class="mt-2 text-sm text-muted underline">O‘chirish</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="mt-4 text-right text-2xl">Jami: <span class="text-gold">{{ total | money }}</span></p>
+  <a class="mt-2 inline-block text-sm text-muted underline" href="/menu">Yana qo‘shish</a>
+
+  <h2 class="section-title mt-10">Buyurtma berish</h2>
+  <form method="post" action="/checkout" class="mt-5 grid gap-5">
+    <input type="hidden" name="key" value="{{ key }}">
+    <fieldset class="grid gap-2">
+      <legend class="mb-2 text-muted">Filial</legend>
+      {% for branch in branches %}
+      <label class="choice">
+        <input type="radio" name="branch_id" value="{{ branch.id }}" required{% if values.get("branch_id") == branch.id | string or branches | length == 1 %} checked{% endif %}>
+        <span><span class="block">{{ branch.name }}</span><span class="block text-sm text-muted">{{ branch.address }}. {{ branch.hours_text }}</span></span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <div class="grid grid-cols-2 gap-4">
+      <label class="field">Sana
+        <input type="date" name="day" required min="{{ min_day }}" max="{{ max_day }}" value="{{ values.get('day', '') }}"></label>
+      <label class="field">Vaqt
+        <input type="time" name="time" required value="{{ values.get('time', '') }}"></label>
+    </div>
+    <fieldset class="grid gap-2 sm:grid-cols-2">
+      <legend class="mb-2 text-muted">Qabul qilish</legend>
+      <label class="choice"><input type="radio" name="delivery_type" value="pickup" required{% if values.get("delivery_type") != "delivery" %} checked{% endif %}><span>Olib ketaman</span></label>
+      <label class="choice"><input type="radio" name="delivery_type" value="delivery"{% if values.get("delivery_type") == "delivery" %} checked{% endif %}><span>Yetkazib berish</span></label>
+    </fieldset>
+    <label class="field">Manzil (yetkazib berish uchun)
+      <input name="address" maxlength="300" autocomplete="street-address" value="{{ values.get('address', '') }}"></label>
+    <label class="field">Ismingiz
+      <input name="name" required maxlength="150" autocomplete="name" value="{{ values.get('name', '') }}"></label>
+    <label class="field">Telefon
+      <input type="tel" name="phone" required maxlength="20" autocomplete="tel" placeholder="+998 90 123 45 67" value="{{ values.get('phone', '') }}"></label>
+    <p class="text-sm text-muted">To‘lov buyurtmani olganda. Yetkazib berish narxini operator aniqlaydi. Buyurtma kamida {{ cafe.MIN_LEAD_HOURS }} soat oldin qabul qilinadi.</p>
+    <button class="btn">Buyurtmani yuborish</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app import business
 from app.business import TASHKENT
-from app.db.models import DeliveryType, Order, OrderItem, OrderStatus, Unit
+from app.db.models import Branch, DeliveryType, Order, OrderItem, OrderStatus, Unit
 from app.services.menu import get_product
 
 
@@ -21,7 +21,8 @@ class InputError(ValueError):
 
 
 class ProductGone(Exception):
-    pass
+    def __init__(self, name: str = "") -> None:
+        self.name = name
 
 
 class PriceChanged(Exception):
@@ -51,6 +52,12 @@ def parse_quantity(text: str, unit: str) -> int:
     if not re.fullmatch(r"[0-9]{1,3}", text) or not 1 <= int(text) <= business.MAX_PIECES:
         raise InputError(f"Sonini 1 dan {business.MAX_PIECES} gacha yozing")
     return int(text)
+
+
+def check_quantity(quantity: int, unit: str) -> int:
+    """Проверка уже разобранного количества, в том числе после сложения в корзине."""
+    shown = f"{quantity / 1000:g}" if unit == Unit.KG else str(quantity)
+    return parse_quantity(shown, unit)
 
 
 def line_total(unit_price: int, quantity: int, unit: str) -> int:
@@ -85,29 +92,42 @@ def parse_date(text: str, current: datetime) -> date:
     return value
 
 
-def make_due(day: date, text: str, current: datetime) -> datetime:
+def make_due(
+    day: date,
+    text: str,
+    current: datetime,
+    open_hour: int = business.OPEN_HOUR,
+    close_hour: int = business.CLOSE_HOUR,
+) -> datetime:
     match = re.fullmatch(r"\s*([0-9]{1,2})[:.]([0-9]{2})\s*", text)
     if not match or int(match[1]) > 23 or int(match[2]) > 59:
         raise InputError("Vaqtni soat:daqiqa ko‘rinishida yozing, masalan: 15:00")
     due = datetime.combine(day, time(int(match[1]), int(match[2])), TASHKENT)
-    check_due(due, current)
+    check_due(due, current, open_hour, close_hour)
     return due
 
 
-def check_due(due: datetime, current: datetime) -> None:
+def check_due(
+    due: datetime,
+    current: datetime,
+    open_hour: int = business.OPEN_HOUR,
+    close_hour: int = business.CLOSE_HOUR,
+) -> None:
     local = due.astimezone(TASHKENT)
-    if not time(business.OPEN_HOUR) <= local.time() <= time(business.CLOSE_HOUR):
-        raise InputError(f"Ish vaqtimiz {business.HOURS_TEXT}")
+    if not time(open_hour) <= local.time() <= time(close_hour):
+        raise InputError(f"Ish vaqtimiz {open_hour}:00–{close_hour}:00")
     if due < current + timedelta(hours=business.MIN_LEAD_HOURS):
         raise InputError(f"Buyurtma kamida {business.MIN_LEAD_HOURS} soat oldin qabul qilinadi")
     if local.date() > current.date() + timedelta(days=business.MAX_DAYS_AHEAD):
         raise InputError(f"Ko‘pi bilan {business.MAX_DAYS_AHEAD} kun oldin buyurtma bering")
 
 
-def available_dates(current: datetime, count: int = 8) -> list[date]:
+def available_dates(
+    current: datetime, count: int = 8, close_hour: int = business.CLOSE_HOUR
+) -> list[date]:
     earliest = current + timedelta(hours=business.MIN_LEAD_HOURS)
     first = earliest.date()
-    if earliest.time() > time(business.CLOSE_HOUR):
+    if earliest.time() > time(close_hour):
         first += timedelta(days=1)
     return [first + timedelta(days=offset) for offset in range(count)]
 
@@ -131,12 +151,10 @@ def clean_text(text: str, min_length: int, max_length: int) -> str:
 @dataclass
 class Draft:
     key: uuid.UUID
-    tg_user_id: int
+    tg_user_id: int | None  # None у заказа с сайта
     customer_name: str
-    product_id: int
-    unit_price: int  # цена, которую видел клиент
-    quantity: int
-    inscription: str | None
+    items: list[dict]  # строки корзины, см. services/cart.py
+    branch_id: int
     due_at: datetime
     delivery_type: DeliveryType
     address: str | None
@@ -155,34 +173,53 @@ async def create_order(
     if existing:
         return existing, False
 
-    product = await get_product(session, product_id=draft.product_id)
-    if product is None:
-        raise ProductGone
-    if product.price != draft.unit_price:
-        raise PriceChanged(product.price)
-    check_due(draft.due_at, current)
+    if not draft.items:
+        raise InputError("Savat bo‘sh")
+    branch = await session.scalar(
+        select(Branch)
+        .options(selectinload(Branch.stopped))
+        .where(Branch.id == draft.branch_id, Branch.is_active)
+        .execution_options(populate_existing=True)
+    )
+    if branch is None:
+        raise InputError("Bu filial hozir ishlamayapti. Boshqasini tanlang.")
+    stopped = {product.id for product in branch.stopped}
 
-    total = line_total(product.price, draft.quantity, product.unit)
-    order = Order(
-        idempotency_key=draft.key,
-        tg_user_id=draft.tg_user_id,
-        customer_name=draft.customer_name[:150],
-        phone=draft.phone,
-        delivery_type=draft.delivery_type,
-        address=draft.address if draft.delivery_type == DeliveryType.DELIVERY else None,
-        due_at=draft.due_at,
-        total_price=total,
-        items=[
+    items = []
+    for line in draft.items:
+        product = await get_product(session, product_id=line["id"])
+        if product is None:
+            raise ProductGone
+        if product.id in stopped:
+            raise ProductGone(product.name)
+        if product.price != line["p"]:
+            raise PriceChanged(product.price)
+        quantity = check_quantity(line["q"], product.unit)
+        items.append(
             OrderItem(
                 product_id=product.id,
                 product_name=product.name,
                 unit=product.unit,
                 unit_price=product.price,
-                quantity=draft.quantity,
-                inscription=draft.inscription if product.allows_inscription else None,
-                line_total=total,
+                quantity=quantity,
+                inscription=line.get("t") if product.allows_inscription else None,
+                line_total=line_total(product.price, quantity, product.unit),
             )
-        ],
+        )
+    check_due(draft.due_at, current, branch.open_hour, branch.close_hour)
+
+    order = Order(
+        idempotency_key=draft.key,
+        tg_user_id=draft.tg_user_id,
+        branch_id=branch.id,
+        branch_name=branch.name,
+        customer_name=draft.customer_name[:150],
+        phone=draft.phone,
+        delivery_type=draft.delivery_type,
+        address=draft.address if draft.delivery_type == DeliveryType.DELIVERY else None,
+        due_at=draft.due_at,
+        total_price=sum(item.line_total for item in items),
+        items=items,
     )
     session.add(order)
     try:

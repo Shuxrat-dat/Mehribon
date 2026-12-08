@@ -1,6 +1,7 @@
 """Диалог клиента и кнопки админов.
 
 Зависимости (session_maker, media_dir, admin_group_id, admin_ids) кладутся в Dispatcher.
+Корзина лежит в состоянии клиента под ключом cart и переживает отмену и /start.
 """
 
 import logging
@@ -28,8 +29,8 @@ from app import business
 from app.bot import ui
 from app.bot.cards import show_categories, show_category, show_product
 from app.business import money
-from app.db.models import DeliveryType, Order, OrderStatus, Unit
-from app.services import orders
+from app.db.models import Branch, DeliveryType, Order, OrderStatus, Unit
+from app.services import cart, orders
 from app.services.menu import get_product
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ logger = logging.getLogger(__name__)
 class Ordering(StatesGroup):
     quantity = State()
     inscription = State()
+    branch = State()
     date = State()
     time = State()
     delivery = State()
@@ -47,13 +49,23 @@ class Ordering(StatesGroup):
 
 
 def steps(data: dict) -> list[State]:
-    result = [Ordering.quantity]
-    if data.get("allows_inscription"):
-        result.append(Ordering.inscription)
+    """Два коротких диалога: добавить товар в корзину или оформить заказ."""
+    if data.get("flow") == "item":
+        result = [Ordering.quantity]
+        if data.get("allows_inscription"):
+            result.append(Ordering.inscription)
+        return result
+    result = [Ordering.branch] if data.get("choose_branch") else []
     result += [Ordering.date, Ordering.time, Ordering.delivery]
     if data.get("delivery_type") == DeliveryType.DELIVERY:
         result.append(Ordering.address)
     return result + [Ordering.phone, Ordering.confirm]
+
+
+async def reset(state: FSMContext) -> None:
+    items = (await state.get_data()).get("cart", [])
+    await state.clear()
+    await state.update_data(cart=items)
 
 
 customer = Router(name="customer")
@@ -72,7 +84,7 @@ async def start(
     session_maker: async_sessionmaker,
     media_dir: Path,
 ) -> None:
-    await state.clear()
+    await reset(state)
     await message.answer(ui.WELCOME, reply_markup=ui.reply_menu())
     deep_link = re.fullmatch(r"p_([0-9]{1,9})", command.args or "")
     if deep_link:
@@ -83,7 +95,7 @@ async def start(
 
 @customer.message(F.text == ui.CANCEL)
 async def cancel(message: Message, state: FSMContext, session_maker: async_sessionmaker) -> None:
-    await state.clear()
+    await reset(state)
     await message.answer(ui.CANCELLED, reply_markup=ui.reply_menu())
     await show_categories(message, session_maker)
 
@@ -92,7 +104,7 @@ async def cancel(message: Message, state: FSMContext, session_maker: async_sessi
 async def menu_button(
     message: Message, state: FSMContext, session_maker: async_sessionmaker
 ) -> None:
-    await state.clear()
+    await reset(state)
     await show_categories(message, session_maker)
 
 
@@ -125,7 +137,7 @@ async def counter_button(callback: CallbackQuery) -> None:
 
 
 @customer.callback_query(F.data.regexp(r"^b:[0-9]{1,9}$"), F.message.chat.type == "private")
-async def order_button(
+async def add_button(
     callback: CallbackQuery, state: FSMContext, session_maker: async_sessionmaker
 ) -> None:
     await callback.answer()
@@ -134,18 +146,112 @@ async def order_button(
     if product is None:
         await callback.message.answer(ui.GONE)
         return
-    await state.clear()
+    await reset(state)
     await state.update_data(
+        flow="item",
         product_id=product.id,
-        product_name=product.name,
         unit=str(product.unit),
-        unit_price=product.price,
         allows_inscription=product.allows_inscription,
     )
     await ask(callback.message, state, Ordering.quantity)
 
 
-# --- шаги заказа ---
+# --- корзина ---
+
+
+def cart_text(lines: list[cart.Line]) -> list[str]:
+    result = []
+    for index, line in enumerate(lines, 1):
+        amount = orders.amount_text(line.quantity, line.product.unit)
+        result.append(f"{index}. {line.product.name}: {amount} = {money(line.total)}")
+        if line.inscription:
+            result.append(f"   Yozuv: {line.inscription}")
+    result.append(f"Jami: {money(sum(line.total for line in lines))}")
+    return result
+
+
+async def show_cart(message: Message, state: FSMContext, session_maker: async_sessionmaker) -> None:
+    async with session_maker() as session:
+        items, lines = await cart.load(session, (await state.get_data()).get("cart", []))
+    await state.update_data(cart=items)
+    if not lines:
+        await message.answer(ui.EMPTY_CART, reply_markup=ui.inline([[(ui.MENU, "m")]]))
+        return
+    rows = [
+        [(f"❌ {index}. {line.product.name}", f"x:{line.number}")]
+        for index, line in enumerate(lines, 1)
+    ]
+    rows += [[("✅ Buyurtmani rasmiylashtirish", "co")], [(ui.MENU, "m")]]
+    text = "\n".join(["Savatingiz:", *cart_text(lines)])
+    await message.answer(text, reply_markup=ui.inline(rows))
+
+
+@customer.message(F.text == ui.CART)
+async def cart_button(
+    message: Message, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
+    await reset(state)
+    await show_cart(message, state, session_maker)
+
+
+@customer.callback_query(F.data.regexp(r"^x:[0-9a-f]{6}$"), F.message.chat.type == "private")
+async def remove_button(
+    callback: CallbackQuery, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
+    await callback.answer()
+    # по номеру строки: повторное нажатие старой кнопки не удалит соседний товар
+    items = cart.remove((await state.get_data()).get("cart", []), callback.data[2:])
+    await reset(state)
+    await state.update_data(cart=items)
+    await show_cart(callback.message, state, session_maker)
+
+
+@customer.callback_query(F.data == "co", F.message.chat.type == "private")
+async def checkout_button(
+    callback: CallbackQuery, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
+    await callback.answer()
+    await reset(state)
+    async with session_maker() as session:
+        items, lines = await cart.load(session, (await state.get_data()).get("cart", []))
+        branches = await cart.active_branches(session)
+    if not lines or not branches:
+        await show_cart(callback.message, state, session_maker)
+        return
+    await state.update_data(
+        flow="checkout",
+        cart=items,
+        summary=cart_text(lines),
+        choose_branch=len(branches) > 1,
+        branches=[branch.name for branch in branches],
+    )
+    if len(branches) > 1:
+        await ask(callback.message, state, Ordering.branch)
+        return
+    stopped = cart.stopped_names(branches[0], lines)
+    if stopped:
+        await callback.message.answer(stopped_text(stopped))
+        await reset(state)
+        await show_cart(callback.message, state, session_maker)
+        return
+    await state.update_data(**branch_data(branches[0]))
+    await ask(callback.message, state, Ordering.date)
+
+
+def branch_data(branch: Branch) -> dict:
+    return {
+        "branch_id": branch.id,
+        "branch_name": branch.name,
+        "open_hour": branch.open_hour,
+        "close_hour": branch.close_hour,
+    }
+
+
+def stopped_text(names: list[str]) -> str:
+    return f"Bu filialda hozir yo‘q: {', '.join(names)}"
+
+
+# --- шаги ---
 
 
 async def ask(message: Message, state: FSMContext, step: State) -> None:
@@ -160,13 +266,19 @@ async def ask(message: Message, state: FSMContext, step: State) -> None:
     elif step == Ordering.inscription:
         text = f"Tortga qanday yozuv yozamiz? (ko‘pi bilan {business.MAX_INSCRIPTION} belgi)"
         keyboard = ui.reply([ui.SKIP])
+    elif step == Ordering.branch:
+        text = "Qaysi filialdan?"
+        keyboard = ui.reply(*[[name] for name in data["branches"]])
     elif step == Ordering.date:
         text = "Qaysi kunga? (kun.oy)"
-        days = [f"{day:%d.%m}" for day in orders.available_dates(orders.now())]
+        dates = orders.available_dates(orders.now(), close_hour=data["close_hour"])
+        days = [f"{day:%d.%m}" for day in dates]
         keyboard = ui.reply(days[:4], days[4:])
     elif step == Ordering.time:
-        text = f"Soat nechada? ({business.HOURS_TEXT})"
-        keyboard = ui.reply(["11:00", "13:00", "15:00"], ["17:00", "19:00", "21:00"])
+        opens, closes = data["open_hour"], data["close_hour"]
+        text = f"Soat nechada? ({opens}:00–{closes}:00)"
+        hours = [f"{hour}:00" for hour in (9, 11, 13, 15, 17, 19, 21) if opens <= hour <= closes]
+        keyboard = ui.reply(hours[:3], hours[3:])
     elif step == Ordering.delivery:
         text = "Olib ketasizmi yoki yetkazib beraylikmi?"
         keyboard = ui.reply([ui.PICKUP, ui.DELIVERY])
@@ -184,21 +296,15 @@ async def ask(message: Message, state: FSMContext, step: State) -> None:
 
 
 def summary(data: dict) -> str:
-    total = orders.line_total(data["unit_price"], data["quantity"], data["unit"])
     due = datetime.fromisoformat(data["due_at"])
-    lines = [
-        "Buyurtmani tekshiring:",
-        f"{data['product_name']}: {orders.amount_text(data['quantity'], data['unit'])}",
-    ]
-    if data.get("inscription"):
-        lines.append(f"Yozuv: {data['inscription']}")
-    lines.append(f"Vaqti: {due:%d.%m.%Y %H:%M}")
+    lines = ["Buyurtmani tekshiring:", *data["summary"]]
+    lines += [f"Filial: {data['branch_name']}", f"Vaqti: {due:%d.%m.%Y %H:%M}"]
     if data["delivery_type"] == DeliveryType.DELIVERY:
         lines.append(f"Manzil: {data['address']}")
         lines.append("Yetkazib berish narxini operator aniqlaydi.")
     else:
         lines.append("Olib ketish")
-    lines += [f"Telefon: {data['phone']}", f"Jami: {money(total)}"]
+    lines += [f"Telefon: {data['phone']}", "To‘lov buyurtmani olganda."]
     return "\n".join(lines)
 
 
@@ -207,6 +313,23 @@ async def advance(message: Message, state: FSMContext) -> None:
     current = await state.get_state()
     index = [step.state for step in order_of_steps].index(current)
     await ask(message, state, order_of_steps[index + 1])
+
+
+async def finish_item(
+    message: Message, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
+    data = await state.get_data()
+    async with session_maker() as session:
+        product = await get_product(session, product_id=data["product_id"])
+    if product is None:
+        await reset(state)
+        await message.answer(ui.GONE, reply_markup=ui.reply_menu())
+        return
+    items = cart.add(data.get("cart", []), product, data["quantity"], data.get("inscription"))
+    await reset(state)
+    await state.update_data(cart=items)
+    await message.answer("✅ Savatga qo‘shildi.", reply_markup=ui.reply_menu())
+    await show_cart(message, state, session_maker)
 
 
 @customer.message(F.text == ui.BACK)
@@ -221,27 +344,55 @@ async def back(
     names = [step.state for step in steps(data)]
     if current not in names:
         await show_categories(message, session_maker)
-    elif names.index(current) == 0:
-        await state.clear()
-        await message.answer(ui.CANCELLED, reply_markup=ui.reply_menu())
-        await show_product(message, data["product_id"], session_maker, media_dir)
-    else:
+    elif names.index(current) > 0:
         await ask(message, state, steps(data)[names.index(current) - 1])
+    else:
+        await reset(state)
+        await message.answer(ui.CANCELLED, reply_markup=ui.reply_menu())
+        if data["flow"] == "item":
+            await show_product(message, data["product_id"], session_maker, media_dir)
+        else:
+            await show_cart(message, state, session_maker)
 
 
 @customer.message(Ordering.quantity, F.text)
-async def set_quantity(message: Message, state: FSMContext) -> None:
+async def set_quantity(
+    message: Message, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
     data = await state.get_data()
     await state.update_data(quantity=orders.parse_quantity(message.text, data["unit"]))
-    await advance(message, state)
+    if data.get("allows_inscription"):
+        await advance(message, state)
+    else:
+        await finish_item(message, state, session_maker)
 
 
 @customer.message(Ordering.inscription, F.text)
-async def set_inscription(message: Message, state: FSMContext) -> None:
+async def set_inscription(
+    message: Message, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
     text = None
     if message.text != ui.SKIP:
         text = orders.clean_text(message.text, 1, business.MAX_INSCRIPTION)
     await state.update_data(inscription=text)
+    await finish_item(message, state, session_maker)
+
+
+@customer.message(Ordering.branch, F.text)
+async def set_branch(
+    message: Message, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
+    data = await state.get_data()
+    async with session_maker() as session:
+        _, lines = await cart.load(session, data["cart"])
+        branches = {branch.name: branch for branch in await cart.active_branches(session)}
+    branch = branches.get(message.text)
+    if branch is None:
+        raise orders.InputError("Filialni tugmalardan tanlang")
+    stopped = cart.stopped_names(branch, lines)
+    if stopped:
+        raise orders.InputError(stopped_text(stopped))
+    await state.update_data(**branch_data(branch))
     await advance(message, state)
 
 
@@ -253,8 +404,9 @@ async def set_date(message: Message, state: FSMContext) -> None:
 
 @customer.message(Ordering.time, F.text)
 async def set_time(message: Message, state: FSMContext) -> None:
-    day = date.fromisoformat((await state.get_data())["day"])
-    due = orders.make_due(day, message.text, orders.now())
+    data = await state.get_data()
+    day = date.fromisoformat(data["day"])
+    due = orders.make_due(day, message.text, orders.now(), data["open_hour"], data["close_hour"])
     await state.update_data(due_at=due.isoformat())
     await advance(message, state)
 
@@ -299,10 +451,8 @@ async def confirm(
         key=uuid.UUID(data["key"]),
         tg_user_id=message.from_user.id,
         customer_name=message.from_user.full_name,
-        product_id=data["product_id"],
-        unit_price=data["unit_price"],
-        quantity=data["quantity"],
-        inscription=data.get("inscription"),
+        items=data["cart"],
+        branch_id=data["branch_id"],
         due_at=datetime.fromisoformat(data["due_at"]),
         delivery_type=DeliveryType(data["delivery_type"]),
         address=data.get("address"),
@@ -311,12 +461,16 @@ async def confirm(
     try:
         async with session_maker() as session:
             order, created = await orders.create_order(session, draft, orders.now())
-    except orders.ProductGone:
-        await state.clear()
-        await message.answer(ui.GONE, reply_markup=ui.reply_menu())
+    except orders.ProductGone as gone:
+        await reset(state)
+        text = stopped_text([gone.name]) if gone.name else ui.GONE
+        await message.answer(text, reply_markup=ui.reply_menu())
+        await show_cart(message, state, session_maker)
         return
-    except orders.PriceChanged as change:
-        await state.update_data(unit_price=change.price)
+    except orders.PriceChanged:
+        async with session_maker() as session:
+            items, lines = await cart.load(session, data["cart"])
+        await state.update_data(cart=items, summary=cart_text(lines))
         await message.answer("Narx o‘zgardi. Qaytadan tekshiring.")
         await ask(message, state, Ordering.confirm)
         return
@@ -390,11 +544,14 @@ async def decide(
     await callback.answer("Готово")
     verdict = "✅ Принят" if status == OrderStatus.ACCEPTED else "❌ Отклонён"
     verdict += f" ({callback.from_user.full_name})"
-    try:
-        await bot.send_message(order.tg_user_id, ui.client_status(order))
-    except TelegramAPIError as error:
-        logger.error("Клиент заказа %s не уведомлён: %s", order.id, type(error).__name__)
-        verdict += f"\n⚠️ Клиенту не доставлено, позвоните: {order.phone}"
+    if order.tg_user_id is None:
+        verdict += f"\n📞 Заказ с сайта, сообщите клиенту по телефону: {order.phone}"
+    else:
+        try:
+            await bot.send_message(order.tg_user_id, ui.client_status(order))
+        except TelegramAPIError as error:
+            logger.error("Клиент заказа %s не уведомлён: %s", order.id, type(error).__name__)
+            verdict += f"\n⚠️ Клиенту не доставлено, позвоните: {order.phone}"
     try:
         await callback.message.edit_text(f"{ui.admin_text(order)}\n\n{verdict}")
     except TelegramAPIError as error:
@@ -405,7 +562,9 @@ async def decide(
 
 
 async def on_input_error(event: ErrorEvent) -> None:
-    await event.update.message.answer(str(event.exception))
+    update_ = event.update
+    message = update_.message or update_.callback_query.message
+    await message.answer(str(event.exception))
 
 
 async def on_error(event: ErrorEvent) -> None:

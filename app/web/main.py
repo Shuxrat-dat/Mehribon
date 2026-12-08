@@ -6,10 +6,11 @@ from fastapi.staticfiles import StaticFiles
 from sqladmin import Admin
 
 from app.admin.auth import AdminAuth
-from app.admin.security import AdminGuardMiddleware
-from app.admin.views import CategoryAdmin, OrderAdmin, ProductAdmin
+from app.admin.security import AdminGuardMiddleware, LoginLimiter
+from app.admin.views import BranchAdmin, CategoryAdmin, OrderAdmin, ProductAdmin
 from app.config import get_settings
 from app.db.base import make_engine, make_session_maker
+from app.web.cart import router as cart_router
 from app.web.routes import render, router
 
 
@@ -27,6 +28,9 @@ def create_app() -> FastAPI:
     app.state.engine = engine
     app.state.session_maker = make_session_maker(engine)
     app.include_router(router)
+    app.include_router(cart_router)
+    # защита группы админов от потока ложных заказов с одного адреса
+    app.state.order_limiter = LoginLimiter(max_attempts=10, window=60 * 60)
 
     @app.exception_handler(404)
     async def not_found(request: Request, _: Exception):
@@ -43,7 +47,7 @@ def create_app() -> FastAPI:
         title="Mehribon",
         authentication_backend=AdminAuth(settings),
     )
-    for view in (CategoryAdmin, ProductAdmin, OrderAdmin):
+    for view in (CategoryAdmin, ProductAdmin, BranchAdmin, OrderAdmin):
         admin.add_view(view)
 
     return app

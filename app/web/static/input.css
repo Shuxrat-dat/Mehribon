@@ -24,6 +24,12 @@
   .btn { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-gold px-6 font-semibold text-cocoa transition hover:brightness-110; }
   .btn-quiet { @apply inline-flex min-h-12 items-center justify-center rounded-full border border-gold px-6 text-gold transition hover:bg-gold/10; }
   .chip { @apply rounded-full border border-line px-4 py-2 text-sm transition hover:border-gold; }
+  .field { @apply grid min-w-0 gap-1 text-sm text-muted; }
+  .field input { @apply min-h-12 w-full min-w-0 rounded-xl border border-line bg-ganache px-4 text-base text-cream scheme-dark focus:border-gold focus:outline-none; }
+  .choice { @apply flex cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-3 has-checked:border-gold; }
+  .choice input { @apply size-4 shrink-0 accent-gold; }
+  .alert { @apply mt-4 rounded-xl border border-gold px-4 py-3 text-gold; }
+  button { @apply cursor-pointer; }
   .block-gap { @apply mt-16 md:mt-24; }
   .card { @apply flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-ganache transition duration-300; }
   .card-photo { @apply transition-transform duration-500; }

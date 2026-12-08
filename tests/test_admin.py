@@ -4,10 +4,11 @@ import httpx
 import pytest
 from PIL import Image
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from app.admin.images import MAX_BYTES, webp_path
 from app.config import get_settings
-from app.db.models import Category, Product
+from app.db.models import Branch, Category, Product
 from app.seed import add_demo_photos
 from app.web.main import create_app
 from tests.conftest import TEST_PASSWORD
@@ -50,6 +51,32 @@ def product_form(category_id: int, **changes) -> dict:
         "save": "Save",
     }
     return form | changes
+
+
+async def test_admin_saves_branch_stop_list(client, session_maker):
+    category_id = await add_category(session_maker)
+    async with session_maker() as session:
+        product = Product(name="DEMO", price=1000, category_id=category_id)
+        session.add(product)
+        await session.commit()
+        product_id = product.id
+    await login(client)
+    form = {
+        "name": "DEMO filial",
+        "address": "DEMO manzil",
+        "phone": "+998000000000",
+        "open_hour": "9",
+        "close_hour": "20",
+        "stopped": [str(product_id)],
+        "sort_order": "0",
+        "is_active": "y",
+        "save": "Save",
+    }
+    response = await client.post("/admin/branch/edit/1", data=form, headers=ORIGIN)
+    assert response.status_code == 302
+    async with session_maker() as session:
+        branch = await session.get(Branch, 1, options=[selectinload(Branch.stopped)])
+        assert [item.id for item in branch.stopped] == [product_id] and branch.close_hour == 20
 
 
 def png() -> bytes:

@@ -10,14 +10,13 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 class AdminGuardMiddleware:
-    """Защита админки: CSRF по заголовку Origin/Referer и запрет встраивания."""
+    """CSRF по заголовку Origin/Referer и запрет встраивания: админка и формы сайта."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        path = scope.get("path", "")
-        if scope["type"] != "http" or not (path == "/admin" or path.startswith("/admin/")):
+        if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 

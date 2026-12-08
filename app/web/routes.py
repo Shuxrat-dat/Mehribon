@@ -7,7 +7,10 @@ from fastapi.templating import Jinja2Templates
 from app import business
 from app.admin.images import webp_path
 from app.config import get_settings
+from app.services.cart import active_branches
 from app.services.menu import get_menu, get_product
+from app.services.orders import amount_text
+from app.web.cookie import read_cart
 
 router = APIRouter(default_response_class=HTMLResponse)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -25,8 +28,16 @@ def order_url(product) -> str | None:
 templates.env.globals["order_url"] = order_url
 
 
+templates.env.globals["amount"] = amount_text
+
+
 def render(request: Request, name: str, status_code: int = 200, **context):
+    context.setdefault("count", len(read_cart(request)["items"]))
     return templates.TemplateResponse(request, name, context, status_code=status_code)
+
+
+def product_response(request: Request, product, error: str = "", status_code: int = 200):
+    return render(request, "product.html", status_code, product=product, error=error)
 
 
 async def _menu(request: Request):
@@ -57,9 +68,11 @@ async def product_page(request: Request, slug: str):
         product = await get_product(session, slug=slug)
     if product is None:
         raise HTTPException(status_code=404)
-    return render(request, "product.html", product=product)
+    return product_response(request, product)
 
 
 @router.get("/contacts")
 async def contacts(request: Request):
-    return render(request, "contacts.html")
+    async with request.app.state.session_maker() as session:
+        branches = await active_branches(session)
+    return render(request, "contacts.html", branches=branches)

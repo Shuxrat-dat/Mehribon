@@ -9,7 +9,7 @@ from wtforms.validators import NumberRange
 from app.admin.images import MAX_BYTES, save_product_image
 from app.business import TASHKENT
 from app.config import get_settings
-from app.db.models import Category, Order, Product
+from app.db.models import Branch, Category, Order, Product
 
 
 def _local_time(model, name: str) -> str:
@@ -122,6 +122,40 @@ class ProductAdmin(ModelView, model=Product):
             data["image_path"] = None
 
 
+class BranchAdmin(ModelView, model=Branch):
+    name = "Filial"
+    name_plural = "Filiallar"
+    can_export = False
+    can_import = False
+    column_list = [Branch.name, Branch.address, Branch.phone, Branch.is_active]
+    column_default_sort = "sort_order"
+    form_columns = [
+        Branch.name,
+        Branch.address,
+        Branch.phone,
+        Branch.open_hour,
+        Branch.close_hour,
+        Branch.stopped,
+        Branch.sort_order,
+        Branch.is_active,
+    ]
+    column_details_list = form_columns
+    column_labels = {
+        Branch.name: "Nomi",
+        Branch.address: "Manzil",
+        Branch.phone: "Telefon",
+        Branch.open_hour: "Ochilish soati (0–23)",
+        Branch.close_hour: "Yopilish soati (0–23)",
+        Branch.stopped: "Stop-list (hozir yo‘q mahsulotlar)",
+        Branch.sort_order: "Tartib",
+        Branch.is_active: "Faol",
+    }
+    form_args = {
+        "open_hour": {"validators": [NumberRange(min=0, max=23)]},
+        "close_hour": {"validators": [NumberRange(min=0, max=23)]},
+    }
+
+
 class OrderAdmin(ModelView, model=Order):
     """Только просмотр: статус заказа меняется кнопками в Telegram."""
 
@@ -136,6 +170,7 @@ class OrderAdmin(ModelView, model=Order):
         Order.id,
         Order.created_at,
         Order.due_at,
+        Order.branch_name,
         Order.status,
         Order.total_price,
         Order.phone,
@@ -145,6 +180,7 @@ class OrderAdmin(ModelView, model=Order):
         Order.id,
         Order.created_at,
         Order.status,
+        Order.branch_name,
         Order.customer_name,
         Order.phone,
         Order.delivery_type,
@@ -165,6 +201,7 @@ class OrderAdmin(ModelView, model=Order):
         Order.delivery_type: "Olib ketish / yetkazish",
         Order.address: "Manzil",
         Order.items: "Tarkibi",
+        Order.branch_name: "Filial",
         Order.decided_at: "Qaror vaqti",
     }
     column_formatters = {

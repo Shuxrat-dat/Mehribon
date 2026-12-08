@@ -7,7 +7,7 @@ from datetime import timedelta
 from aiogram import Bot, Dispatcher
 from aiogram.filters import ExceptionTypeFilter
 from aiogram.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm import selectinload
 
@@ -20,7 +20,7 @@ from app.services.orders import InputError
 
 logger = logging.getLogger(__name__)
 
-RETRY_SECONDS = 60
+RETRY_SECONDS = 10
 
 
 def build_dispatcher() -> Dispatcher:
@@ -34,7 +34,7 @@ def build_dispatcher() -> Dispatcher:
 
 
 async def resend_pending(bot: Bot, session_maker: async_sessionmaker, admin_group_id: int) -> None:
-    """Досылает заказы, о которых группа админов не узнала."""
+    """Отправляет заказы с сайта и досылает те, о которых группа админов не узнала."""
     async with session_maker() as session:
         pending = await session.scalars(
             select(Order)
@@ -42,8 +42,12 @@ async def resend_pending(bot: Bot, session_maker: async_sessionmaker, admin_grou
             .where(
                 Order.status == OrderStatus.NEW,
                 Order.admin_message_id.is_(None),
-                # свежие заказы ещё отправляет обычный обработчик
-                Order.created_at < func.now() - timedelta(minutes=2),
+                # свежие заказы из бота ещё отправляет обычный обработчик,
+                # заказы с сайта кроме этого цикла отправить некому
+                or_(
+                    Order.tg_user_id.is_(None),
+                    Order.created_at < func.now() - timedelta(minutes=2),
+                ),
             )
             .order_by(Order.id)
             .limit(20)

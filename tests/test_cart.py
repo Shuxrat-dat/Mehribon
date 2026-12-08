@@ -1,0 +1,146 @@
+"""Корзина и заказ с сайта, стоп-лист филиала."""
+
+import re
+
+import httpx
+import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.db.models import Branch, Category, Order, Product, Unit
+from app.services import orders
+from app.web.main import create_app
+
+BASE = "https://testserver"
+
+
+@pytest.fixture
+async def client(session_maker):
+    app = create_app()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport, base_url=BASE, headers={"Origin": BASE}
+    ) as http:
+        yield http
+    await app.state.engine.dispose()
+
+
+@pytest.fixture
+async def sweets(session_maker) -> tuple[int, int]:
+    category = Category(name="DEMO")
+    cake = Product(
+        name="DEMO tort", price=120_000, unit=Unit.KG, allows_inscription=True, category=category
+    )
+    bun = Product(name="DEMO bulochka", price=18_000, category=category)
+    async with session_maker() as session:
+        session.add_all([cake, bun])
+        await session.commit()
+        return cake.id, bun.id
+
+
+async def fill_cart(client, cake: int, bun: int) -> str:
+    await client.post(
+        "/cart/add", data={"product_id": cake, "quantity": "1.5", "inscription": "Tabrik"}
+    )
+    await client.post("/cart/add", data={"product_id": bun, "quantity": "2"})
+    await client.post("/cart/add", data={"product_id": bun, "quantity": "1"})
+    return (await client.get("/cart")).text
+
+
+def checkout_form(page: str, **changes) -> dict:
+    form = {
+        "key": re.search(r'name="key" value="([^"]+)"', page)[1],
+        "branch_id": "1",
+        "day": orders.available_dates(orders.now())[1].isoformat(),
+        "time": "15:00",
+        "delivery_type": "delivery",
+        "address": "DEMO ko‘cha 1-uy",
+        "name": "DEMO mijoz",
+        "phone": "90 123 45 67",
+    }
+    return form | changes
+
+
+async def all_orders(session_maker) -> list[Order]:
+    async with session_maker() as session:
+        return list(await session.scalars(select(Order).options(selectinload(Order.items))))
+
+
+async def stop(session_maker, *product_ids: int) -> None:
+    async with session_maker() as session:
+        branch = await session.scalar(select(Branch).options(selectinload(Branch.stopped)))
+        branch.stopped = [await session.get(Product, item) for item in product_ids]
+        await session.commit()
+
+
+async def test_cart_order_with_several_products(client, sweets, session_maker):
+    page = await fill_cart(client, *sweets)
+    assert "Savat (2)" in page and "234 000 so‘m" in page  # 180 000 + 3 × 18 000
+    form = checkout_form(page)
+
+    cart_cookie = client.cookies["cart"]
+    response = await client.post("/checkout", data=form)
+    assert response.status_code == 303 and response.headers["location"] == "/order/done"
+    assert "buyurtmangiz yuborildi" in (await client.get("/order/done")).text
+    assert "Savat bo‘sh" in (await client.get("/cart")).text
+
+    # двойная отправка той же формы со старой корзиной не создаёт дубль
+    client.cookies.clear()
+    client.cookies.set("cart", cart_cookie)
+    assert (await client.post("/checkout", data=form)).status_code == 303
+
+    [order] = await all_orders(session_maker)
+    assert order.tg_user_id is None and order.branch_name == "DEMO filial"
+    assert order.total_price == 234_000 and order.phone == "+998901234567"
+    assert sorted(item.quantity for item in order.items) == [3, 1500]
+
+
+@pytest.mark.parametrize(
+    "changes", [{"phone": "1"}, {"time": "03:00"}, {"branch_id": "99"}, {"address": ""}]
+)
+async def test_bad_checkout_creates_nothing(client, sweets, session_maker, changes):
+    page = await fill_cart(client, *sweets)
+    response = await client.post("/checkout", data=checkout_form(page, **changes))
+    assert response.status_code == 400 and 'role="alert"' in response.text
+    assert await all_orders(session_maker) == []
+
+
+async def test_stopped_product_and_new_price_block_the_order(client, sweets, session_maker):
+    cake, bun = sweets
+    form = checkout_form(await fill_cart(client, cake, bun))
+    await stop(session_maker, bun)
+    response = await client.post("/checkout", data=form)
+    assert response.status_code == 409 and "DEMO bulochka hozir mavjud emas" in response.text
+
+    await stop(session_maker)
+    async with session_maker() as session:
+        (await session.get(Product, cake)).price = 130_000
+        await session.commit()
+    response = await client.post("/checkout", data=form)
+    assert response.status_code == 409 and "Narx o‘zgardi" in response.text
+    assert await all_orders(session_maker) == []
+
+
+async def test_remove_forged_cookie_and_foreign_site(client, sweets):
+    page = await fill_cart(client, *sweets)
+    number = re.search(r'name="number" value="([0-9a-f]+)"', page)[1]
+    await client.post("/cart/remove", data={"number": number})
+    assert "Savat (1)" in (await client.get("/cart")).text
+
+    foreign = await client.post(
+        "/cart/add",
+        data={"product_id": sweets[1], "quantity": "1"},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert foreign.status_code == 403
+
+    client.cookies.clear()
+    client.cookies.set("cart", "forged.value")
+    assert "Savat bo‘sh" in (await client.get("/cart")).text
+
+
+@pytest.mark.parametrize("quantity", ["0", "101", "abc", ""])
+async def test_bad_quantity_is_not_added(client, sweets, quantity):
+    response = await client.post("/cart/add", data={"product_id": sweets[1], "quantity": quantity})
+    assert response.status_code == 400
+    assert "Savat bo‘sh" in (await client.get("/cart")).text

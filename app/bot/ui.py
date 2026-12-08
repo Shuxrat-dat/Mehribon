@@ -20,6 +20,8 @@ PICKUP = "🏃 Olib ketaman"
 DELIVERY = "🚗 Yetkazib berish"
 SEND_PHONE = "📱 Raqamimni yuborish"
 MENU = "📋 Menyu"
+CART = "🛒 Savat"
+EMPTY_CART = "Savat bo‘sh."
 
 WELCOME = (
     "Mehribon Boutique Cafe botiga xush kelibsiz!\n"
@@ -46,7 +48,8 @@ def reply(*rows: list, back: bool = True) -> ReplyKeyboardMarkup:
 
 
 def reply_menu() -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=MENU)]], resize_keyboard=True)
+    keyboard = [[KeyboardButton(text=MENU), KeyboardButton(text=CART)]]
+    return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True)
 
 
 def inline(rows: list[list[tuple[str, str]]]) -> InlineKeyboardMarkup:
@@ -67,6 +70,8 @@ def order_lines(order: Order) -> str:
         )
         if item.inscription:
             lines.append(f"Yozuv: {item.inscription}")
+    if order.branch_name:
+        lines.append(f"Filial: {order.branch_name}")
     lines.append(f"Vaqti: {order.due_at.astimezone(TASHKENT):%d.%m.%Y %H:%M}")
     if order.delivery_type == DeliveryType.DELIVERY:
         lines.append(f"Yetkazib berish: {order.address}")
@@ -77,8 +82,9 @@ def order_lines(order: Order) -> str:
 
 
 def admin_text(order: Order) -> str:
+    source = " 🌐 сайт" if order.tg_user_id is None else ""
     return (
-        f"🆕 Buyurtma №{order.id}\n{order_lines(order)}\n"
+        f"🆕 Buyurtma №{order.id}{source}\n{order_lines(order)}\n"
         f"Mijoz: {order.customer_name}\nTelefon: {order.phone}\n"
         f"Jami: {money(order.total_price)}"
     )

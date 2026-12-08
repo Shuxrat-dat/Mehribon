@@ -15,6 +15,7 @@
     {% for href, label in [("/", "Bosh sahifa"), ("/menu", "Menyu"), ("/contacts", "Aloqa")] %}
     <a href="{{ href }}" class="nav-link"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
+    <a href="/cart" class="nav-link"{% if path == "/cart" %} aria-current="page"{% endif %}>Savat{% if count %} ({{ count }}){% endif %}</a>
   </nav>
 </header>
 <p class="demo-note">Bu demo-sayt: rasmlar va narxlar taxminiy.</p>

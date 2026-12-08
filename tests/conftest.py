@@ -50,7 +50,18 @@ async def session_maker(database):
     engine = make_engine()
     async with engine.begin() as connection:
         await connection.execute(
-            text("TRUNCATE order_items, orders, products, categories RESTART IDENTITY CASCADE")
+            text(
+                "TRUNCATE order_items, orders, branches, products, categories "
+                "RESTART IDENTITY CASCADE"
+            )
+        )
+        # филиал с id=1 нужен любому заказу
+        await connection.execute(
+            text(
+                "INSERT INTO branches (name, address, phone, open_hour, close_hour, "
+                "sort_order, is_active) VALUES ('DEMO filial', 'DEMO manzil', "
+                "'+998000000000', 11, 23, 0, true)"
+            )
         )
     yield make_session_maker(engine)
     await engine.dispose()
