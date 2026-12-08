@@ -1,0 +1,65 @@
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+
+from app import business
+from app.admin.images import webp_path
+from app.config import get_settings
+from app.services.menu import get_menu, get_product
+
+router = APIRouter(default_response_class=HTMLResponse)
+templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+templates.env.globals["cafe"] = business
+templates.env.globals["unit_label"] = business.unit_label
+templates.env.filters["money"] = business.money
+templates.env.filters["webp"] = webp_path
+
+
+def order_url(product) -> str | None:
+    username = get_settings().bot_username
+    return f"https://t.me/{username}?start=p_{product.id}" if username else None
+
+
+templates.env.globals["order_url"] = order_url
+
+
+def render(request: Request, name: str, status_code: int = 200, **context):
+    return templates.TemplateResponse(request, name, context, status_code=status_code)
+
+
+async def _menu(request: Request):
+    async with request.app.state.session_maker() as session:
+        return await get_menu(session)
+
+
+@router.api_route("/", methods=["GET", "HEAD"])
+async def index(request: Request):
+    menu = await _menu(request)
+    products = [product for _, items in menu for product in items]
+    hits = [product for product in products if product.is_hit]
+    covers = [
+        (category, next((item for item in items if item.image_path), None))
+        for category, items in menu
+    ]
+    return render(request, "index.html", hits=hits, featured=products[:4], covers=covers)
+
+
+@router.get("/menu")
+async def menu_page(request: Request):
+    return render(request, "menu.html", menu=await _menu(request))
+
+
+@router.get("/product/{slug}")
+async def product_page(request: Request, slug: str):
+    async with request.app.state.session_maker() as session:
+        product = await get_product(session, slug=slug)
+    if product is None:
+        raise HTTPException(status_code=404)
+    return render(request, "product.html", product=product)
+
+
+@router.get("/contacts")
+async def contacts(request: Request):
+    return render(request, "contacts.html")

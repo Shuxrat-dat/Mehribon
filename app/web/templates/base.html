@@ -1,0 +1,29 @@
+{% set path = request.url.path %}
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1c110e">
+<title>{% block title %}Mehribon Boutique Cafe{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+  <a href="/" class="font-display text-2xl text-gold">Mehribon</a>
+  <nav class="flex gap-5 text-sm">
+    {% for href, label in [("/", "Bosh sahifa"), ("/menu", "Menyu"), ("/contacts", "Aloqa")] %}
+    <a href="{{ href }}" class="nav-link"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+</header>
+<p class="demo-note">Bu demo-sayt: rasmlar va narxlar taxminiy.</p>
+<main{% if path != "/" %} class="pt-8"{% endif %}>
+{% block content %}{% endblock %}
+</main>
+<footer class="wrap mt-20 border-t border-line py-8 text-sm text-muted">
+  <p>Mehribon Boutique Cafe, {{ cafe.ADDRESS }}</p>
+  <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="text-gold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+</footer>
+</body>
+</html>

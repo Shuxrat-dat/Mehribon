@@ -1,0 +1,43 @@
+@import "tailwindcss" source(none);
+@source "./*.html";
+
+@theme {
+  --color-cocoa: #1c110e;
+  --color-ganache: #2b1b16;
+  --color-cream: #f4eadb;
+  --color-muted: #bba797;
+  --color-gold: #d4ac52;
+  --color-line: #4a332a;
+  --font-display: Georgia, "Noto Serif", "Times New Roman", serif;
+}
+
+@layer base {
+  body { @apply bg-cocoa text-cream font-sans antialiased; }
+  a:focus-visible { @apply outline-2 outline-offset-4 outline-gold; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-5xl px-5; }
+  .demo-bar { @apply bg-gold px-5 py-1 text-center text-xs text-cocoa; }
+  .nav-link { @apply py-2 text-muted; }
+  .nav-link[aria-current="page"] { @apply text-cream underline decoration-gold decoration-2 underline-offset-8; }
+  .section-title { @apply font-display text-2xl; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-gold px-6 font-semibold text-cocoa; }
+  .btn-quiet { @apply inline-flex min-h-12 items-center justify-center rounded-full border border-gold px-6 text-gold; }
+  .chip { @apply rounded-full border border-line px-4 py-2 text-sm; }
+  .row { @apply flex items-center gap-4 border-b border-line py-4; }
+  .leader { @apply min-w-4 flex-1 border-b-2 border-dotted border-line; }
+  .photo {
+    @apply flex items-center justify-center border border-gold/40 text-sm text-muted;
+    background: radial-gradient(circle at 50% 40%, #4a2f25, var(--color-ganache) 70%);
+  }
+  .hero { @apply bg-ganache; }
+  /* doily edge under the hero: the one decorative element */
+  .scallop {
+    height: 14px;
+    background: radial-gradient(circle at 12px 0, var(--color-ganache) 11px, var(--color-gold) 12px, var(--color-gold) 13px, transparent 14px) repeat-x;
+    background-size: 24px 14px;
+  }
+  .bot-note { @apply mt-3 hidden rounded-xl border border-gold p-3 text-sm; }
+  .bot-note:target { @apply block; }
+}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Aloqa | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<div class="wrap max-w-2xl">
+  <h1 class="font-display text-4xl">Aloqa</h1>
+  <dl class="mt-6 divide-y divide-line border-y border-line">
+    <div class="py-4"><dt class="text-muted">Murojaat uchun</dt>
+      <dd><a class="font-display text-2xl text-gold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></dd></div>
+    <div class="py-4"><dt class="text-muted">Manzil</dt><dd class="text-xl">{{ cafe.ADDRESS }}</dd></div>
+    <div class="py-4"><dt class="text-muted">Ish vaqti</dt><dd class="text-xl">Har kuni {{ cafe.HOURS_TEXT }}</dd></div>
+  </dl>
+  <a class="btn mt-6" href="{{ cafe.MAP_URL }}" target="_blank" rel="noopener">Xaritada ochish</a>
+</div>
+{% endblock %}

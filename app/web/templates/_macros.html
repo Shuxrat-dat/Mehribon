@@ -1,0 +1,27 @@
+{% macro photo(product, css) %}
+{% if product and product.image_path %}
+<img src="/media/{{ product.image_path | webp }}" alt="{{ product.name }}" loading="lazy" class="object-cover {{ css }}">
+{% else %}
+<div class="photo {{ css }}" aria-hidden="true">Rasm yo‘q</div>
+{% endif %}
+{% endmacro %}
+
+{% macro cards(products, columns="lg:grid-cols-3") %}
+<ul class="grid gap-6 sm:grid-cols-2 {{ columns }}">
+  {% for product in products %}
+  <li class="card">
+    <a class="block min-w-0" href="/product/{{ product.slug }}">
+      <span class="block overflow-hidden">{{ photo(product, "card-photo aspect-[4/3] w-full") }}</span>
+      <span class="block px-5 pt-4">
+        <span class="block break-words font-display text-xl">{{ product.name }}</span>
+        <span class="mt-1 block text-lg text-gold">{{ product.price | money }} <span class="text-muted">/ {{ unit_label(product.unit) }}</span></span>
+      </span>
+    </a>
+    <div class="mt-auto p-5">
+      {% set url = order_url(product) %}
+      <a class="btn w-full" href="{{ url or 'tel:' ~ cafe.PHONE }}" rel="noopener">{{ "Buyurtma berish" if url else "Qo‘ng‘iroq qilish" }}</a>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}

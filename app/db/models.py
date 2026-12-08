@@ -1,0 +1,175 @@
+import re
+import secrets
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    MetaData,
+    String,
+    Text,
+    false,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
+
+
+class Unit(StrEnum):
+    PIECE = "piece"
+    KG = "kg"
+
+
+class DeliveryType(StrEnum):
+    PICKUP = "pickup"
+    DELIVERY = "delivery"
+
+
+class OrderStatus(StrEnum):
+    NEW = "new"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+def _enum(cls: type[StrEnum], name: str) -> Enum:
+    return Enum(
+        cls,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        length=16,
+        values_callable=lambda items: [item.value for item in items],
+    )
+
+
+def _slug(context) -> str:
+    name = context.get_current_parameters()["name"]
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "item"
+    return f"{base[:80]}-{secrets.token_hex(3)}"
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(
+        naming_convention={
+            "ix": "ix_%(column_0_label)s",
+            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+            "pk": "pk_%(table_name)s",
+        }
+    )
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    slug: Mapped[str] = mapped_column(String(100), unique=True, default=_slug)
+    sort_order: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    # passive_deletes="all": удаление категории с товарами запрещает сама БД
+    products: Mapped[list["Product"]] = relationship(
+        back_populates="category", passive_deletes="all"
+    )
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Product(Base):
+    __tablename__ = "products"
+    __table_args__ = (CheckConstraint("price > 0", name="price_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("categories.id", ondelete="RESTRICT"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    slug: Mapped[str] = mapped_column(String(100), unique=True, default=_slug)
+    description: Mapped[str | None] = mapped_column(Text)
+    price: Mapped[int]  # UZS за штуку или за килограмм
+    unit: Mapped[Unit] = mapped_column(_enum(Unit, "unit"), default=Unit.PIECE)
+    allows_inscription: Mapped[bool] = mapped_column(default=False)
+    image_path: Mapped[str | None] = mapped_column(String(200))
+    sort_order: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    is_hit: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # file_id фото, уже загруженного в Telegram: повторно файл не отправляется
+    telegram_file_id: Mapped[str | None] = mapped_column(String(200))
+
+    @validates("image_path")
+    def _forget_file_id(self, key: str, value: str | None) -> str | None:
+        if self.id is not None and value != self.image_path:
+            self.telegram_file_id = None
+        return value
+
+    category: Mapped[Category] = relationship(back_populates="products")
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        CheckConstraint("total_price > 0", name="total_positive"),
+        CheckConstraint(
+            "delivery_type <> 'delivery' OR address IS NOT NULL", name="delivery_has_address"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    idempotency_key: Mapped[uuid.UUID] = mapped_column(unique=True)
+    tg_user_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    customer_name: Mapped[str] = mapped_column(String(150))
+    phone: Mapped[str] = mapped_column(String(20))
+    delivery_type: Mapped[DeliveryType] = mapped_column(_enum(DeliveryType, "delivery_type"))
+    address: Mapped[str | None] = mapped_column(String(300))
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[OrderStatus] = mapped_column(
+        _enum(OrderStatus, "status"), default=OrderStatus.NEW, index=True
+    )
+    total_price: Mapped[int] = mapped_column(BigInteger)
+    decided_by: Mapped[int | None] = mapped_column(BigInteger)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    admin_message_id: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    items: Mapped[list["OrderItem"]] = relationship(
+        back_populates="order", cascade="all, delete-orphan"
+    )
+
+    def __str__(self) -> str:
+        return f"№{self.id}"
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    __table_args__ = (
+        CheckConstraint("unit_price > 0", name="unit_price_positive"),
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("line_total > 0", name="line_total_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"))
+    # копии на момент заказа: правки меню не меняют старые заказы
+    product_name: Mapped[str] = mapped_column(String(100))
+    unit: Mapped[Unit] = mapped_column(_enum(Unit, "unit"))
+    unit_price: Mapped[int]
+    quantity: Mapped[int]  # штуки или граммы
+    inscription: Mapped[str | None] = mapped_column(String(100))
+    line_total: Mapped[int] = mapped_column(BigInteger)
+
+    order: Mapped[Order] = relationship(back_populates="items")
+
+    def __str__(self) -> str:
+        amount = f"{self.quantity / 1000:g} kg" if self.unit == Unit.KG else f"{self.quantity} dona"
+        return f"{self.product_name}, {amount}, {self.line_total} so‘m"

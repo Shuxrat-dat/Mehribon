@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import photo, cards %}
+{% block content %}
+<section class="hero">
+  <div class="wrap grid items-center gap-8 py-8 md:grid-cols-2 md:gap-12 md:py-16">
+    <img src="/static/img/hero.webp" alt="Rezavorlar bilan bezatilgan shokoladli tort" fetchpriority="high"
+         class="aspect-[4/3] w-full rounded-3xl object-cover shadow-2xl shadow-black/50 md:order-2 md:aspect-square">
+    <div>
+      <h1 class="font-display text-4xl leading-tight text-balance md:text-5xl lg:text-6xl">Bayramingizga atab pishirilgan tortlar</h1>
+      <p class="mt-5 max-w-md text-lg text-muted">Jumadagi qandolatxona va kafe. Tortga yozuv yozdiring, kunini va vaqtini tanlang.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn" href="/menu">Menyuni ko‘rish</a>
+        <a class="btn-quiet" href="tel:{{ cafe.PHONE }}">Qo‘ng‘iroq qilish</a>
+      </div>
+      <p class="mt-5 text-sm text-muted">Har kuni {{ cafe.HOURS_TEXT }} ochiq</p>
+    </div>
+  </div>
+</section>
+<div class="scallop" aria-hidden="true"></div>
+
+{% if featured %}
+<section class="wrap block-gap">
+  <h2 class="section-title">{{ "Xitlar" if hits else "Menyudan" }}</h2>
+  <div class="mt-6">{# четыре хита в три колонки оставляли бы одну карточку в пустом ряду #}
+  <div>{{ cards(hits or featured, "lg:grid-cols-4" if (hits or featured) | length % 4 == 0 else "lg:grid-cols-3") }}</div></div>
+</section>
+
+<section class="wrap block-gap">
+  <h2 class="section-title">Kategoriyalar</h2>
+  <ul class="categories mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
+    {% for category, cover in covers %}
+    <li class="min-w-0">
+      <a class="card" href="/menu#{{ category.slug }}">
+        <span class="block overflow-hidden">{{ photo(cover, "card-photo aspect-square w-full") }}</span>
+        <span class="block break-words p-4 text-center font-display text-lg">{{ category.name }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="wrap block-gap">
+  <h2 class="section-title">Qanday buyurtma beriladi</h2>
+  <ol class="mt-6 grid gap-4 md:grid-cols-3 md:gap-6">
+    {% for title, text in [
+      ("Tanlang", "Menyudan mahsulotni tanlab, “Buyurtma berish” tugmasini bosing."),
+      ("Botda to‘ldiring", "Telegram botda miqdori, kuni, vaqti va telefon raqamingizni yozing."),
+      ("Javobni kuting", "Buyurtma qabul qilinganini bot sizga xabar qiladi."),
+    ] %}
+    <li class="panel">
+      <span class="font-display text-4xl text-gold">{{ loop.index }}</span>
+      <h3 class="mt-2 font-display text-xl">{{ title }}</h3>
+      <p class="mt-2 text-muted">{{ text }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="wrap block-gap grid gap-4 md:grid-cols-2 md:gap-6">
+  <div class="panel">
+    <h2 class="section-title">Yetkazib berish</h2>
+    <p class="mt-3 text-muted">Buyurtmani o‘zingiz olib ketishingiz yoki yetkazib berishni so‘rashingiz mumkin.</p>
+    <p class="mt-3 text-muted"><span class="badge">DEMO</span> Narxi, hududi va muddati hali belgilanmagan: operator buyurtmadan keyin aniqlaydi.</p>
+  </div>
+  <div class="panel">
+    <h2 class="section-title">Aloqa</h2>
+    <p class="mt-3"><a class="font-display text-2xl text-gold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+    <p class="mt-2">{{ cafe.ADDRESS }}</p>
+    <p class="text-muted">Har kuni {{ cafe.HOURS_TEXT }}</p>
+    <a class="btn-quiet mt-4" href="{{ cafe.MAP_URL }}" target="_blank" rel="noopener">Xaritada ochish</a>
+  </div>
+</section>
+{% endblock %}

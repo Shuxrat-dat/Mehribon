@@ -1,0 +1,58 @@
+x-app: &app
+  build: .
+  image: mehribon-app
+  env_file: .env
+  environment:
+    # внутри Docker база доступна по имени сервиса, а не через localhost
+    DATABASE_URL: postgresql+asyncpg://mehribon:${POSTGRES_PASSWORD}@db:5432/mehribon
+    MEDIA_DIR: /app/media
+  volumes:
+    - media:/app/media  # общий для web и bot
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mehribon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: mehribon
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mehribon"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: alembic upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    # --forwarded-allow-ips: за HTTPS-прокси нужны настоящие схема и IP клиента (для защиты
+    # входа от перебора). Доверять можно, потому что порт открыт только на 127.0.0.1.
+    command: uvicorn app.web.main:create_app --factory --host 0.0.0.0 --port 8000 --forwarded-allow-ips='*'
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  bot:
+    <<: *app
+    command: python -m app.bot.main
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  media:

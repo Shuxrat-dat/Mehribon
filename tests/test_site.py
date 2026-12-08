@@ -1,0 +1,90 @@
+import httpx
+import pytest
+
+from app.config import get_settings
+from app.db.models import Category, Product, Unit
+from app.web.main import create_app
+
+
+@pytest.fixture
+async def client(session_maker):
+    app = create_app()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="https://testserver") as http:
+        yield http
+    await app.state.engine.dispose()
+
+
+async def seed(session_maker) -> dict[str, Product]:
+    shown = Category(name="DEMO ochiq")
+    hidden = Category(name="DEMO yopiq", is_active=False)
+    products = {
+        "cake": Product(name="DEMO <b>tort</b>", price=120000, unit=Unit.KG, category=shown),
+        "off": Product(name="DEMO off", price=1, category=shown, is_active=False),
+        "in_hidden": Product(name="DEMO hidden", price=1, category=hidden),
+    }
+    async with session_maker() as session:
+        session.add_all(products.values())
+        await session.commit()
+    return products
+
+
+async def test_menu_shows_only_active_and_escapes_html(client, session_maker):
+    await seed(session_maker)
+    for path in ("/", "/menu"):
+        page = (await client.get(path)).text
+        assert "DEMO &lt;b&gt;tort&lt;/b&gt;" in page and "<b>tort" not in page
+        assert "120 000 so‘m" in page
+        assert "DEMO off" not in page and "DEMO hidden" not in page
+
+
+async def test_menu_change_is_visible_immediately(client, session_maker):
+    products = await seed(session_maker)
+    await client.get("/menu")
+    async with session_maker() as session:
+        cake = await session.get(Product, products["cake"].id)
+        cake.price = 130000
+        await session.commit()
+    assert "130 000 so‘m" in (await client.get("/menu")).text
+
+
+async def test_order_button_is_deep_link(client, session_maker, monkeypatch):
+    cake = (await seed(session_maker))["cake"]
+    monkeypatch.setattr(get_settings(), "bot_username", "mehribon_test_bot")
+    page = (await client.get(f"/product/{cake.slug}")).text
+    assert f'href="https://t.me/mehribon_test_bot?start=p_{cake.id}"' in page
+
+
+async def test_without_bot_the_page_offers_phone(client, session_maker, monkeypatch):
+    cake = (await seed(session_maker))["cake"]
+    monkeypatch.setattr(get_settings(), "bot_username", "")
+    page = (await client.get(f"/product/{cake.slug}")).text
+    assert "t.me/" not in page and "tel:+998870878282" in page
+
+
+@pytest.mark.parametrize("key", ["off", "in_hidden", None])
+async def test_hidden_or_unknown_product_is_404(client, session_maker, key):
+    products = await seed(session_maker)
+    slug = products[key].slug if key else "yoq"
+    response = await client.get(f"/product/{slug}")
+    assert response.status_code == 404 and "Sahifa topilmadi" in response.text
+
+
+async def test_static_pages(client):
+    assert "11:00–23:00" in (await client.get("/contacts")).text
+    assert (await client.get("/menu")).status_code == 200
+    assert (await client.get("/static/style.css")).status_code == 200
+
+
+async def test_home_shows_hits_cards_with_webp(client, session_maker, monkeypatch):
+    products = await seed(session_maker)
+    monkeypatch.setattr(get_settings(), "bot_username", "mehribon_test_bot")
+    async with session_maker() as session:
+        cake = await session.get(Product, products["cake"].id)
+        cake.is_hit, cake.image_path = True, "products/a.jpg"
+        await session.commit()
+    page = (await client.get("/")).text
+    assert "Xitlar" in page and 'src="/media/products/a.webp"' in page
+    assert f"?start=p_{products['cake'].id}" in page
+    assert "demo-sayt" in page and "DEMO</span>" in page
+    assert (await client.get("/static/img/hero.webp")).status_code == 200

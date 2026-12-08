@@ -1,0 +1,32 @@
+"""Данные кафе и правила заказа. Общие для сайта и бота."""
+
+from zoneinfo import ZoneInfo
+
+TASHKENT = ZoneInfo("Asia/Tashkent")
+
+PHONE = "+998870878282"
+PHONE_TEXT = "+998 87 087 82 82"
+ADDRESS = "Pastdarg‘om tumani, Juma shahri"
+# точной точки кафе пока нет: ссылка открывает поиск по городу
+MAP_URL = "https://www.google.com/maps/search/?api=1&query=Juma+shahri+Pastdargom+tumani"
+
+OPEN_HOUR = 11
+CLOSE_HOUR = 23
+HOURS_TEXT = f"{OPEN_HOUR}:00–{CLOSE_HOUR}:00"
+
+# DEMO-правила, заказчик может их изменить
+MIN_LEAD_HOURS = 24
+MAX_DAYS_AHEAD = 30
+MIN_GRAMS = 1000
+STEP_GRAMS = 500
+MAX_GRAMS = 20_000
+MAX_PIECES = 100
+MAX_INSCRIPTION = 100
+
+
+def money(value: int) -> str:
+    return f"{value:,}".replace(",", " ") + " so‘m"
+
+
+def unit_label(unit: str) -> str:
+    return "kg" if unit == "kg" else "dona"

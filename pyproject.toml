@@ -1,0 +1,42 @@
+[project]
+name = "mehribon"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "aiogram>=3",
+    "alembic",
+    "argon2-cffi",
+    "asyncpg",
+    "fastapi",
+    "itsdangerous",
+    "jinja2",
+    "pillow",
+    "pydantic-settings",
+    "python-multipart",
+    "sqladmin",
+    "sqlalchemy[asyncio]>=2",
+    "tzdata",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["httpx", "pytest", "pytest-asyncio", "ruff"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.ruff.lint.isort]
+# папка alembic/ не должна считаться пакетом проекта
+known-third-party = ["alembic"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"

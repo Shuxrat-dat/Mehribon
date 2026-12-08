@@ -1,0 +1,59 @@
+@import "tailwindcss" source(none);
+@source "../templates/*.html";
+
+@theme {
+  --color-cocoa: #1c110e;
+  --color-ganache: #2b1b16;
+  --color-cream: #f4eadb;
+  --color-muted: #bba797;
+  --color-gold: #d4ac52;
+  --color-line: #4a332a;
+  --font-display: Georgia, "Noto Serif", "Times New Roman", serif;
+}
+
+@layer base {
+  body { @apply bg-cocoa text-cream font-sans antialiased; }
+  a:focus-visible { @apply outline-2 outline-offset-4 outline-gold; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-5xl px-5; }
+  .nav-link { @apply py-2 text-muted; }
+  .nav-link[aria-current="page"] { @apply text-cream underline decoration-gold decoration-2 underline-offset-8; }
+  .section-title { @apply font-display text-2xl md:text-3xl; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-gold px-6 font-semibold text-cocoa transition hover:brightness-110; }
+  .btn-quiet { @apply inline-flex min-h-12 items-center justify-center rounded-full border border-gold px-6 text-gold transition hover:bg-gold/10; }
+  .chip { @apply rounded-full border border-line px-4 py-2 text-sm transition hover:border-gold; }
+  .block-gap { @apply mt-16 md:mt-24; }
+  .card { @apply flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-ganache transition duration-300; }
+  .card-photo { @apply transition-transform duration-500; }
+  .panel { @apply rounded-3xl border border-line bg-ganache p-6; }
+  .badge { @apply mr-1 rounded border border-gold px-1.5 text-xs font-semibold text-gold; }
+  .demo-note { @apply border-y border-line px-5 py-2 text-center text-sm text-muted; }
+  .photo {
+    @apply flex items-center justify-center text-sm text-muted;
+    background: radial-gradient(circle at 50% 40%, #4a2f25, var(--color-ganache) 70%);
+  }
+  .hero { @apply bg-ganache; }
+  /* doily edge under the hero: the one decorative element */
+  .scallop {
+    height: 14px;
+    background: radial-gradient(circle at 12px 0, var(--color-ganache) 11px, var(--color-gold) 12px, var(--color-gold) 13px, transparent 14px) repeat-x;
+    background-size: 24px 14px;
+  }
+}
+
+@media (hover: hover) {
+  .card:hover { border-color: color-mix(in srgb, var(--color-gold) 60%, transparent); }
+  .card:hover .card-photo { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* на телефоне нечётная последняя категория занимает всю ширину, а не висит одна */
+@media (width < 48rem) {
+  .categories > li:last-child:nth-child(odd) { grid-column: span 2; }
+  .categories > li:last-child:nth-child(odd) .card-photo { aspect-ratio: 2 / 1; }
+}

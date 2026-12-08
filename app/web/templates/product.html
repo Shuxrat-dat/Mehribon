@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import photo %}
+{% block title %}{{ product.name }} | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<div class="wrap grid gap-8 md:grid-cols-2">
+  {{ photo(product, "aspect-square w-full rounded-3xl") }}
+  <div class="min-w-0">
+    <a class="text-sm text-muted underline" href="/menu#{{ product.category.slug }}">{{ product.category.name }}</a>
+    <h1 class="mt-2 break-words font-display text-4xl">{{ product.name }}</h1>
+    <p class="mt-3 text-2xl text-gold">{{ product.price | money }} <span class="text-muted">/ {{ unit_label(product.unit) }}</span></p>
+    {% if product.description %}<p class="mt-4 max-w-prose whitespace-pre-line break-words">{{ product.description }}</p>{% endif %}
+    <p class="mt-2 text-muted">
+      {% if product.unit == "kg" %}Og‘irligi {{ "%g" | format(cafe.MIN_GRAMS / 1000) }} kg dan, {{ ("%g" | format(cafe.STEP_GRAMS / 1000)).replace(".", ",") }} kg qadam bilan.{% else %}Donalab sotiladi.{% endif %}
+      {% if product.allows_inscription %}Yozuv yozdirish mumkin.{% endif %}
+      Buyurtma kamida {{ cafe.MIN_LEAD_HOURS }} soat oldin qabul qilinadi.
+    </p>
+    {% set url = order_url(product) %}
+    {% if url %}
+    <a class="btn mt-6 w-full md:w-auto" href="{{ url }}" rel="noopener">Buyurtma berish</a>
+    {% else %}
+    <p class="mt-6 text-muted">Buyurtma uchun qo‘ng‘iroq qiling:</p>
+    <a class="btn mt-2 w-full md:w-auto" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a>
+    {% endif %}
+    <p class="mt-3 text-sm text-muted">Yetkazib berish narxini operator aniqlaydi.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cards %}
+{% block title %}Menyu | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<div class="wrap">
+  <h1 class="font-display text-4xl">Menyu</h1>
+  {% if not menu %}<p class="mt-4 text-muted">Menyu tez orada qo‘shiladi.</p>{% endif %}
+  <div class="mt-4 flex flex-wrap gap-2">
+    {% for category, _ in menu %}<a class="chip" href="#{{ category.slug }}">{{ category.name }}</a>{% endfor %}
+  </div>
+  {% for category, products in menu %}
+  <section id="{{ category.slug }}" class="mt-14 scroll-mt-4">
+    <h2 class="section-title">{{ category.name }}</h2>
+    <div class="mt-5">{{ cards(products) }}</div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
