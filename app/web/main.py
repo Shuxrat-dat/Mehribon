@@ -7,6 +7,7 @@ from sqladmin import Admin
 
 from app.admin.auth import AdminAuth
 from app.admin.security import AdminGuardMiddleware, LoginLimiter
+from app.admin.stats import StatsView
 from app.admin.views import (
     BranchAdmin,
     CategoryAdmin,
@@ -52,8 +53,10 @@ def create_app() -> FastAPI:
         session_maker=make_session_maker(engine),
         title="Mehribon",
         authentication_backend=AdminAuth(settings),
+        templates_dir=str(Path(__file__).parent.parent / "admin" / "templates"),
     )
-    for view in (CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin):
+    StatsView.sessions = app.state.session_maker
+    for view in (StatsView, CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin):
         admin.add_view(view)
 
     return app

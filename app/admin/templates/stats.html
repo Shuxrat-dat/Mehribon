@@ -1,0 +1,115 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<form method="post" class="col-12">
+  <div class="card">
+    <div class="card-body row g-2 align-items-end">
+      <label class="col-6 col-md-2">Dan
+        <input class="form-control" type="date" name="date_from" value="{{ filters.date_from }}">
+      </label>
+      <label class="col-6 col-md-2">Gacha
+        <input class="form-control" type="date" name="date_to" value="{{ filters.date_to }}">
+      </label>
+      <label class="col-6 col-md-2">Filial
+        <select class="form-select" name="branch">
+          <option value="">Hammasi</option>
+          {% for branch in branches %}<option{% if branch == filters.branch %} selected{% endif %}>{{ branch }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="col-6 col-md-2">Holat (tarix uchun)
+        <select class="form-select" name="status">
+          <option value="">Hammasi</option>
+          {% for value, label in statuses %}<option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="col-12 col-md-2">Qidiruv: №, ism, telefon
+        <input class="form-control" type="search" name="query" value="{{ filters.query }}" maxlength="50">
+      </label>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button class="btn btn-primary">Ko‘rsatish</button>
+        <button class="btn" name="action" value="export">Excel</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% for label, value, note in [
+  ("Tushum", money(summary.revenue), "shundan yetkazish: " ~ money(summary.delivery)),
+  ("Bajarilgan buyurtmalar", summary.count, "rad etilgan: " ~ summary.rejected),
+  ("O‘rtacha chek", money(summary.average), "bajarilgan buyurtmalar bo‘yicha"),
+  ("Jarayonda", summary.open_count, money(summary.open_total) ~ ", tushumga kirmagan"),
+] %}
+<div class="col-sm-6 col-lg-3">
+  <div class="card"><div class="card-body">
+    <div class="subheader">{{ label }}</div>
+    <div class="h1 mb-1">{{ value }}</div>
+    <div class="text-secondary">{{ note }}</div>
+  </div></div>
+</div>
+{% endfor %}
+
+{% macro table(title, heads, rows) %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">{{ title }}</h3></div>
+  <div class="table-responsive" style="max-height: 22rem">
+    <table class="table table-vcenter card-table">
+      <thead><tr>{% for head in heads %}<th>{{ head }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% else %}<tr><td colspan="{{ heads | length }}" class="text-secondary">Ma’lumot yo‘q</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endmacro %}
+
+{% set days = [] %}
+{% for day, count, total in summary.days %}{% set _ = days.append((day.strftime("%d.%m.%Y"), count, money(total))) %}{% endfor %}
+{% set by_branch = [] %}
+{% for name, count, total in summary.branches %}{% set _ = by_branch.append((name or "—", count, money(total))) %}{% endfor %}
+{% set top = [] %}
+{% for name, unit, quantity, total in summary.top %}
+  {% set _ = top.append((name, "%g kg" | format(quantity / 1000) if unit == "kg" else quantity ~ " dona", money(total))) %}
+{% endfor %}
+
+<div class="col-lg-4">{{ table("Kunlar bo‘yicha", ["Kun", "Soni", "Tushum"], days) }}</div>
+<div class="col-lg-4">{{ table("Filiallar bo‘yicha", ["Filial", "Soni", "Tushum"], by_branch) }}</div>
+<div class="col-lg-4">{{ table("Eng ko‘p sotilgan", ["Mahsulot", "Miqdor", "Summa"], top) }}</div>
+
+<div class="col-12">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">Buyurtmalar tarixi: {{ total }}</h3></div>
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table">
+        <thead><tr><th>№</th><th>Sana</th><th>Filial</th><th>Mijoz</th><th>Telefon</th><th>Holat</th><th>Jami</th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td><a href="{{ url_for('admin:details', identity='order', pk=order.id) }}">{{ order.id }}</a></td>
+            <td class="text-nowrap">{{ order.created_at.astimezone(tz).strftime("%d.%m.%Y %H:%M") }}</td>
+            <td>{{ order.branch_name or "—" }}</td>
+            <td>{{ order.customer_name }}</td>
+            <td class="text-nowrap">{{ order.phone }}</td>
+            <td>{{ labels[order.status] }}</td>
+            <td class="text-nowrap">{{ money(order.total_price) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-secondary">Buyurtma topilmadi</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <form method="post" class="card-footer d-flex align-items-center gap-2">
+      <input type="hidden" name="date_from" value="{{ filters.date_from }}">
+      <input type="hidden" name="date_to" value="{{ filters.date_to }}">
+      <input type="hidden" name="branch" value="{{ filters.branch }}">
+      <input type="hidden" name="status" value="{{ filters.status }}">
+      <input type="hidden" name="query" value="{{ filters.query }}">
+      <button class="btn" name="page" value="{{ page - 1 }}"{% if page <= 1 %} disabled{% endif %}>Oldingi</button>
+      <span>{{ page }} / {{ pages }}</span>
+      <button class="btn" name="page" value="{{ page + 1 }}"{% if page >= pages %} disabled{% endif %}>Keyingi</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
