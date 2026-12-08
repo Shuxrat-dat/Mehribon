@@ -139,6 +139,9 @@ class Branch(Base):
     phone: Mapped[str] = mapped_column(String(20))
     open_hour: Mapped[int] = mapped_column(default=11)
     close_hour: Mapped[int] = mapped_column(default=23)
+    # откуда считать доставку; без точки цену называет оператор
+    lat: Mapped[float | None]
+    lon: Mapped[float | None]
     sort_order: Mapped[int] = mapped_column(default=0)
     is_active: Mapped[bool] = mapped_column(default=True)
 
@@ -174,6 +177,10 @@ class Order(Base):
     phone: Mapped[str] = mapped_column(String(20))
     delivery_type: Mapped[DeliveryType] = mapped_column(_enum(DeliveryType, "delivery_type"))
     address: Mapped[str | None] = mapped_column(String(300))
+    lat: Mapped[float | None]
+    lon: Mapped[float | None]
+    distance_m: Mapped[int | None]
+    delivery_fee: Mapped[int | None]  # входит в total_price
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[OrderStatus] = mapped_column(
         _enum(OrderStatus, "status"), default=OrderStatus.NEW, index=True

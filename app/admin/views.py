@@ -3,8 +3,8 @@ from sqladmin import ModelView
 from sqladmin.fields import FileField
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
-from wtforms import SelectField
-from wtforms.validators import NumberRange
+from wtforms import FloatField, SelectField
+from wtforms.validators import NumberRange, Optional
 
 from app.admin.images import MAX_BYTES, save_product_image
 from app.business import TASHKENT
@@ -135,6 +135,8 @@ class BranchAdmin(ModelView, model=Branch):
         Branch.phone,
         Branch.open_hour,
         Branch.close_hour,
+        Branch.lat,
+        Branch.lon,
         Branch.stopped,
         Branch.sort_order,
         Branch.is_active,
@@ -147,12 +149,18 @@ class BranchAdmin(ModelView, model=Branch):
         Branch.open_hour: "Ochilish soati (0–23)",
         Branch.close_hour: "Yopilish soati (0–23)",
         Branch.stopped: "Stop-list (hozir yo‘q mahsulotlar)",
+        Branch.lat: "Kenglik (latitude), masalan 39.716",
+        Branch.lon: "Uzunlik (longitude), masalan 66.664",
         Branch.sort_order: "Tartib",
         Branch.is_active: "Faol",
     }
+    # для дробных чисел своего поля у админки нет
+    form_overrides = {"lat": FloatField, "lon": FloatField}
     form_args = {
         "open_hour": {"validators": [NumberRange(min=0, max=23)]},
         "close_hour": {"validators": [NumberRange(min=0, max=23)]},
+        "lat": {"validators": [Optional(), NumberRange(min=-90, max=90)]},
+        "lon": {"validators": [Optional(), NumberRange(min=-180, max=180)]},
     }
 
 
@@ -185,6 +193,8 @@ class OrderAdmin(ModelView, model=Order):
         Order.phone,
         Order.delivery_type,
         Order.address,
+        Order.delivery_fee,
+        Order.distance_m,
         Order.due_at,
         Order.items,
         Order.total_price,
@@ -202,6 +212,8 @@ class OrderAdmin(ModelView, model=Order):
         Order.address: "Manzil",
         Order.items: "Tarkibi",
         Order.branch_name: "Filial",
+        Order.delivery_fee: "Yetkazish narxi (so‘m)",
+        Order.distance_m: "Masofa (m)",
         Order.decided_at: "Qaror vaqti",
     }
     column_formatters = {

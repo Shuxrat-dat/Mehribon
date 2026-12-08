@@ -30,6 +30,7 @@
   .choice input { @apply size-4 shrink-0 accent-gold; }
   .alert { @apply mt-4 rounded-xl border border-gold px-4 py-3 text-gold; }
   button { @apply cursor-pointer; }
+  .map { @apply isolate h-72 w-full rounded-xl border border-line; }
   .block-gap { @apply mt-16 md:mt-24; }
   .card { @apply flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-ganache transition duration-300; }
   .card-photo { @apply transition-transform duration-500; }

@@ -30,7 +30,7 @@ from app.bot import ui
 from app.bot.cards import show_categories, show_category, show_product
 from app.business import money
 from app.db.models import Branch, DeliveryType, Order, OrderStatus, Unit
-from app.services import cart, orders
+from app.services import cart, delivery, orders
 from app.services.menu import get_product
 
 logger = logging.getLogger(__name__)
@@ -43,6 +43,7 @@ class Ordering(StatesGroup):
     date = State()
     time = State()
     delivery = State()
+    location = State()
     address = State()
     phone = State()
     confirm = State()
@@ -58,7 +59,7 @@ def steps(data: dict) -> list[State]:
     result = [Ordering.branch] if data.get("choose_branch") else []
     result += [Ordering.date, Ordering.time, Ordering.delivery]
     if data.get("delivery_type") == DeliveryType.DELIVERY:
-        result.append(Ordering.address)
+        result += [Ordering.location, Ordering.address]
     return result + [Ordering.phone, Ordering.confirm]
 
 
@@ -222,6 +223,7 @@ async def checkout_button(
         flow="checkout",
         cart=items,
         summary=cart_text(lines),
+        goods_total=sum(line.total for line in lines),
         choose_branch=len(branches) > 1,
         branches=[branch.name for branch in branches],
     )
@@ -282,8 +284,13 @@ async def ask(message: Message, state: FSMContext, step: State) -> None:
     elif step == Ordering.delivery:
         text = "Olib ketasizmi yoki yetkazib beraylikmi?"
         keyboard = ui.reply([ui.PICKUP, ui.DELIVERY])
+    elif step == Ordering.location:
+        text = "Joylashuvingizni yuboring: yetkazib berish narxini hisoblaymiz."
+        keyboard = ui.reply(
+            [KeyboardButton(text=ui.SEND_LOCATION, request_location=True)], [ui.NO_LOCATION]
+        )
     elif step == Ordering.address:
-        text = "Manzilni yozing. Yetkazib berish narxini operator aniqlaydi."
+        text = "Manzilni yozing (ko‘cha, uy, mo‘ljal)."
         keyboard = ui.reply()
     elif step == Ordering.phone:
         text = "Telefon raqamingizni yuboring yoki yozing."
@@ -301,7 +308,12 @@ def summary(data: dict) -> str:
     lines += [f"Filial: {data['branch_name']}", f"Vaqti: {due:%d.%m.%Y %H:%M}"]
     if data["delivery_type"] == DeliveryType.DELIVERY:
         lines.append(f"Manzil: {data['address']}")
-        lines.append("Yetkazib berish narxini operator aniqlaydi.")
+        if data.get("quote"):
+            meters, price = data["quote"]
+            lines.append(f"Yetkazib berish: {money(price)} ({meters / 1000:.1f} km)")
+            lines.append(f"To‘lanadi: {money(data['goods_total'] + price)}")
+        else:
+            lines.append("Yetkazib berish narxini operator aniqlaydi.")
     else:
         lines.append("Olib ketish")
     lines += [f"Telefon: {data['phone']}", "To‘lov buyurtmani olganda."]
@@ -418,6 +430,25 @@ async def set_delivery(message: Message, state: FSMContext) -> None:
     await advance(message, state)
 
 
+@customer.message(Ordering.location, F.location)
+async def set_location(
+    message: Message, state: FSMContext, session_maker: async_sessionmaker
+) -> None:
+    branch_id = (await state.get_data())["branch_id"]
+    point = delivery.parse_point(message.location.latitude, message.location.longitude)
+    async with session_maker() as session:
+        branch = await session.get(Branch, branch_id)
+    # вне зоны доставки quote поднимет InputError, и клиент останется на этом шаге
+    await state.update_data(point=point, quote=delivery.quote(branch, point))
+    await advance(message, state)
+
+
+@customer.message(Ordering.location, F.text == ui.NO_LOCATION)
+async def skip_location(message: Message, state: FSMContext) -> None:
+    await state.update_data(point=None, quote=None)
+    await advance(message, state)
+
+
 @customer.message(Ordering.address, F.text)
 async def set_address(message: Message, state: FSMContext) -> None:
     await state.update_data(address=orders.clean_text(message.text, 5, 300))
@@ -457,6 +488,7 @@ async def confirm(
         delivery_type=DeliveryType(data["delivery_type"]),
         address=data.get("address"),
         phone=data["phone"],
+        point=data.get("point"),
     )
     try:
         async with session_maker() as session:
@@ -470,7 +502,11 @@ async def confirm(
     except orders.PriceChanged:
         async with session_maker() as session:
             items, lines = await cart.load(session, data["cart"])
-        await state.update_data(cart=items, summary=cart_text(lines))
+        await state.update_data(
+            cart=items,
+            summary=cart_text(lines),
+            goods_total=sum(line.total for line in lines),
+        )
         await message.answer("Narx o‘zgardi. Qaytadan tekshiring.")
         await ask(message, state, Ordering.confirm)
         return

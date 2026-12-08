@@ -159,6 +159,7 @@ class Draft:
     delivery_type: DeliveryType
     address: str | None
     phone: str
+    point: tuple[float, float] | None = None  # точка доставки на карте
 
 
 async def get_order(session: AsyncSession, *where) -> Order | None:
@@ -208,8 +209,19 @@ async def create_order(
         )
     check_due(draft.due_at, current, branch.open_hour, branch.close_hour)
 
+    # импорт здесь: delivery сам берёт InputError из этого модуля
+    from app.services import delivery
+
+    delivering = draft.delivery_type == DeliveryType.DELIVERY
+    point = draft.point if delivering else None
+    meters, delivery_fee = delivery.quote(branch, point) or (None, None)
+
     order = Order(
         idempotency_key=draft.key,
+        lat=point[0] if point else None,
+        lon=point[1] if point else None,
+        distance_m=meters,
+        delivery_fee=delivery_fee,
         tg_user_id=draft.tg_user_id,
         branch_id=branch.id,
         branch_name=branch.name,
@@ -218,7 +230,7 @@ async def create_order(
         delivery_type=draft.delivery_type,
         address=draft.address if draft.delivery_type == DeliveryType.DELIVERY else None,
         due_at=draft.due_at,
-        total_price=sum(item.line_total for item in items),
+        total_price=sum(item.line_total for item in items) + (delivery_fee or 0),
         items=items,
     )
     session.add(order)

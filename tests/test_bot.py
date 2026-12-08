@@ -18,7 +18,7 @@ from aiogram.types import CallbackQuery, Chat, Contact, Message, PhotoSize, Upda
 from sqlalchemy import select, update
 
 from app.bot import ui
-from app.bot.main import build_dispatcher, resend_pending
+from app.bot.main import resend_pending
 from app.db.models import Branch, Category, Order, OrderStatus, Product, Unit
 from app.services import orders
 
@@ -65,11 +65,6 @@ class FakeTelegram(BaseSession):
             for call in self.calls
             if isinstance(call, SendMessage | EditMessageText) and call.chat_id == chat_id
         ]
-
-
-@pytest.fixture(scope="session")
-def dispatcher():
-    return build_dispatcher()
 
 
 class Chatting:
@@ -157,6 +152,7 @@ async def fill_until_confirm(chat: Chatting, cake: int):
     await chat.press("co")
     for text in (a_day(), "15:00", ui.DELIVERY):
         await chat.say(text)
+    await chat.say(ui.NO_LOCATION)
     await chat.say("DEMO ko‘cha 1-uy")
     await chat.say("90 123 45 67")
 

@@ -4,18 +4,18 @@ import uuid
 from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app import business
 from app.db.models import DeliveryType
-from app.services import cart, orders
+from app.services import cart, delivery, orders
 from app.services.menu import get_product
 from app.web.cookie import read_cart, write_cart
 from app.web.routes import product_response, render
 
 router = APIRouter(default_response_class=HTMLResponse)
 
-FIELDS = ("branch_id", "day", "time", "delivery_type", "address", "name", "phone")
+FIELDS = ("branch_id", "day", "time", "delivery_type", "address", "lat", "lon", "name", "phone")
 
 
 def _redirect(url: str) -> RedirectResponse:
@@ -131,10 +131,12 @@ async def _draft(request: Request, form: dict, items: list[dict], current) -> or
         delivery_type = DeliveryType(form.get("delivery_type", ""))
     except ValueError as error:
         raise orders.InputError("Olib ketish yoki yetkazib berishni tanlang") from error
-    address = None
+    address, point = None, None
     if delivery_type == DeliveryType.DELIVERY:
         address = orders.clean_text(form.get("address", ""), 5, 300)
+        point = delivery.parse_point(form.get("lat"), form.get("lon"))
     return orders.Draft(
+        point=point,
         key=key,
         tg_user_id=None,
         customer_name=orders.clean_text(form.get("name", ""), 2, 150),
@@ -147,6 +149,30 @@ async def _draft(request: Request, form: dict, items: list[dict], current) -> or
         address=address,
         phone=orders.normalize_phone(form.get("phone", "")),
     )
+
+
+@router.post("/delivery/quote", response_class=JSONResponse)
+async def delivery_quote(request: Request):
+    """Цена доставки до оформления. POST: координаты клиента не должны попадать в адрес."""
+    form = await _form(request)
+    async with request.app.state.session_maker() as session:
+        _, lines = await cart.load(session, read_cart(request)["items"])
+        branches = {str(branch.id): branch for branch in await cart.active_branches(session)}
+    branch = branches.get(form.get("branch_id", ""))
+    try:
+        point = delivery.parse_point(form.get("lat"), form.get("lon"))
+        quote = delivery.quote(branch, point) if branch else None
+    except orders.InputError as error:
+        return {"text": str(error), "ok": False}
+    if quote is None:
+        return {"text": "Yetkazib berish narxini operator aniqlaydi.", "ok": True}
+    meters, price = quote
+    total = sum(line.total for line in lines) + price
+    text = (
+        f"Yetkazib berish: {business.money(price)} ({meters / 1000:.1f} km). "
+        f"Jami: {business.money(total)}"
+    )
+    return {"text": text, "ok": True}
 
 
 @router.get("/order/done")

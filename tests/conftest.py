@@ -43,6 +43,14 @@ async def database():
     assert await process.wait() == 0, "миграция не применилась"
 
 
+@pytest.fixture(scope="session")
+def dispatcher():
+    # один на весь прогон: роутеры aiogram нельзя подключить дважды
+    from app.bot.main import build_dispatcher
+
+    return build_dispatcher()
+
+
 @pytest.fixture
 async def session_maker(database):
     from app.db.base import make_engine, make_session_maker

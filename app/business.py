@@ -22,6 +22,10 @@ STEP_GRAMS = 500
 MAX_GRAMS = 20_000
 MAX_PIECES = 100
 MAX_INSCRIPTION = 100
+DELIVERY_BASE_FEE = 10_000  # до DELIVERY_BASE_M метров
+DELIVERY_BASE_M = 2_000
+DELIVERY_KM_FEE = 3_000  # за каждый начатый километр сверх
+DELIVERY_MAX_M = 10_000
 MAX_CART_LINES = 10  # больше не поместится в одно сообщение Telegram
 
 

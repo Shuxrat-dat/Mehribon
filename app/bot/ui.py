@@ -21,6 +21,8 @@ DELIVERY = "🚗 Yetkazib berish"
 SEND_PHONE = "📱 Raqamimni yuborish"
 MENU = "📋 Menyu"
 CART = "🛒 Savat"
+SEND_LOCATION = "📍 Joylashuvni yuborish"
+NO_LOCATION = "Joylashuvsiz davom etish"
 EMPTY_CART = "Savat bo‘sh."
 
 WELCOME = (
@@ -75,7 +77,13 @@ def order_lines(order: Order) -> str:
     lines.append(f"Vaqti: {order.due_at.astimezone(TASHKENT):%d.%m.%Y %H:%M}")
     if order.delivery_type == DeliveryType.DELIVERY:
         lines.append(f"Yetkazib berish: {order.address}")
-        lines.append("Yetkazib berish narxini operator aniqlaydi.")
+        if order.delivery_fee is None:
+            lines.append("Yetkazib berish narxini operator aniqlaydi.")
+        else:
+            distance = f"{order.distance_m / 1000:.1f} km"
+            lines.append(f"Yetkazish narxi: {money(order.delivery_fee)} ({distance})")
+        if order.lat is not None:
+            lines.append(f"Xarita: https://maps.google.com/?q={order.lat},{order.lon}")
     else:
         lines.append("Olib ketish")
     return "\n".join(lines)
