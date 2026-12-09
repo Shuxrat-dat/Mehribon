@@ -2,15 +2,27 @@
 @source "../templates/*.html";
 
 @theme {
-  --color-page: #ffffff;
-  --color-soft: #f7f5f3;
-  --color-ink: #2f2b2b;
-  --color-muted: #6f6866;
+  --color-page: #fffaf4;
+  --color-soft: #f5ebdd;
+  --color-ink: #2b1f1b;
+  --color-muted: #75655e;
   --color-accent: #a4161a;
-  --color-line: #e7e2df;
+  --color-gold: #d9a441;
+  --color-line: #e9dccb;
   --color-night: #2b2a35;
   --font-sans: "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", serif;
+}
+
+/* тёмная тема: те же имена цветов, другие значения */
+[data-theme="dark"] {
+  --color-page: #1c1715;
+  --color-soft: #2a221f;
+  --color-ink: #f6ece3;
+  --color-muted: #bcaba1;
+  --color-accent: #d6484d;
+  --color-line: #40352f;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -29,9 +41,29 @@
   .social-telegram { background: linear-gradient(45deg, #11699c, #1c82bd); }
   .social-dot { @apply flex size-10 shrink-0 items-center justify-center rounded-full text-white transition hover:brightness-115; }
   .social-card { @apply flex items-center gap-4 rounded-3xl p-6 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-xl; }  .nav-link { @apply py-2 font-semibold text-muted transition hover:text-accent; }
-  .hero { @apply relative overflow-hidden; }
-  .hero-photo { @apply relative mx-auto mb-14 aspect-square w-4/5 max-w-sm md:absolute md:-right-20 md:top-1/2 md:mb-0 md:w-[26rem] md:-translate-y-1/2 lg:right-[4%]; }
-  .stamp { @apply absolute -bottom-4 -left-4 size-28 -rotate-12 text-accent drop-shadow-lg; }
+  /* большой первый экран: золотисто-кремовый баннер с крупным фото */
+  .hero { @apply relative mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-6xl overflow-hidden rounded-[2rem] text-[#3b1d14] md:mt-5 md:rounded-[2.75rem]; background: radial-gradient(120% 120% at 85% 15%, #f3cf86 0%, #e2b05a 45%, #c98a3a 100%); }
+  .hero::before, .hero::after { content: ""; @apply pointer-events-none absolute rounded-full; background: rgb(255 255 255 / 0.18); }
+  .hero::before { @apply -left-16 -top-20 size-64; animation: drift 14s ease-in-out infinite alternate; }
+  .hero::after { @apply -bottom-24 right-1/3 size-72; animation: drift 18s ease-in-out infinite alternate-reverse; }
+  .hero-grid { @apply relative z-10 mx-auto grid max-w-6xl items-center gap-6 px-6 py-10 md:grid-cols-[1.1fr_1fr] md:px-12 md:py-16; }
+  .hero h1 { @apply font-display text-4xl leading-[1.05] text-balance text-[#6b0f12] md:text-6xl; }
+  .hero-photo { @apply relative mx-auto aspect-square w-4/5 max-w-md; animation: float 6s ease-in-out infinite; }
+  .hero-chip { @apply absolute rounded-full bg-white/90 px-4 py-2 text-sm font-bold text-[#a4161a] shadow-lg backdrop-blur; animation: float 5s ease-in-out infinite; }
+  .stamp { @apply absolute -bottom-4 -left-2 size-28 -rotate-12 text-accent drop-shadow-lg; animation: spin 40s linear infinite; }
+  .btn-light { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 font-semibold text-[#a4161a] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg; }
+  /* бегущая строка под баннером */
+  .marquee { @apply mt-6 overflow-hidden whitespace-nowrap py-3 text-lg font-bold text-accent md:text-xl; font-family: var(--font-display); }
+  .marquee-track { @apply inline-flex gap-8; animation: marquee 28s linear infinite; }
+  /* плавное появление блоков при прокрутке (включается скриптом) */
+  .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .js .reveal.seen { opacity: 1; transform: none; }
+  /* первый экран появляется сам, без скрипта */
+  .rise { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
+  .theme-toggle { @apply flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:text-accent; }
+  .theme-toggle .moon { display: none; }
+  [data-theme="dark"] .theme-toggle .sun { display: none; }
+  [data-theme="dark"] .theme-toggle .moon { display: block; }
   /* волнистый край, как кондитерская глазурь: цвет берётся из фона блока */
   .scallop { @apply relative; --edge: var(--color-soft); }
   .scallop::before { content: ""; position: absolute; inset: -14px 0 auto; height: 15px; background: radial-gradient(circle, var(--edge) 13.5px, transparent 14.5px) center top / 30px 30px repeat-x; }
@@ -39,7 +71,7 @@
   .footer .logo, .footer .logo small { @apply text-white; }
   .footer a:hover { @apply text-white underline; }
   .step-number { @apply mx-auto flex size-16 items-center justify-center rounded-full border-2 border-dashed border-accent bg-page text-2xl font-bold text-accent; }
-  .search { @apply min-h-12 min-w-0 flex-1 rounded-full border border-line bg-page px-5 text-base scheme-light focus:border-accent focus:outline-none; }
+  .search { @apply min-h-12 min-w-0 flex-1 rounded-full border border-line bg-page px-5 text-base text-ink focus:border-accent focus:outline-none; }
   /* категории: на телефоне лента сверху, на компьютере колонка слева */
   .catalog { @apply mt-4 lg:mt-8 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8; }
   .chips { @apply sticky z-[15] -mx-5 border-y border-line bg-page lg:mx-0 lg:border-0; top: 6rem; }
@@ -57,7 +89,7 @@
   .btn { @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-accent px-6 font-semibold text-white transition hover:brightness-115; }
   .btn-quiet { @apply inline-flex min-h-12 items-center justify-center rounded-lg border border-accent px-6 font-semibold text-accent transition hover:bg-accent/5; }
   .field { @apply grid min-w-0 gap-1 text-sm text-muted; }
-  .field input { @apply min-h-12 w-full min-w-0 rounded-lg border border-line bg-page px-4 text-base text-ink scheme-light focus:border-accent focus:outline-none; }
+  .field input { @apply min-h-12 w-full min-w-0 rounded-lg border border-line bg-page px-4 text-base text-ink focus:border-accent focus:outline-none; }
   .choice { @apply flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-page px-4 py-3 has-checked:border-accent; }
   .choice input { @apply size-4 shrink-0 accent-accent; }
   .alert { @apply mt-4 rounded-lg border border-accent bg-accent/5 px-4 py-3 text-accent; }
@@ -101,6 +133,13 @@
 }
 
 h1, h2, h3, .font-display { font-weight: 700; }
+h1, h2, .section-title { font-family: var(--font-display); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes float { from { transform: translateY(-8px); } to { transform: translateY(10px); } }
+@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(40px, 30px); } }
+@keyframes spin { to { transform: rotate(348deg); } }
+@keyframes marquee { to { transform: translateX(-50%); } }
 
 html { scroll-behavior: smooth; }
 
@@ -116,5 +155,6 @@ html { scroll-behavior: smooth; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; scroll-behavior: auto !important; }
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  .js .reveal { opacity: 1; transform: none; }
 }

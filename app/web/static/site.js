@@ -1,5 +1,27 @@
-// Стрелки у листаемых рядов и подсветка текущей категории в каталоге.
+// Тема, появление блоков при прокрутке, стрелки рядов и подсветка категории в каталоге.
 (() => {
+  for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+    button.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("theme", next); } catch {}
+    });
+  }
+
+  const reveal = [...document.querySelectorAll(".reveal")];
+  if ("IntersectionObserver" in window) {
+    const watcher = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("seen");
+        watcher.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px -8% 0px" });
+    reveal.forEach((el) => watcher.observe(el));
+  } else {
+    reveal.forEach((el) => el.classList.add("seen"));
+  }
+
   for (const slider of document.querySelectorAll("[data-slider]")) {
     const row = slider.querySelector("ul");
     const arrows = slider.querySelectorAll("[data-step]");
