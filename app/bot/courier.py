@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app.bot import ui
 from app.db.models import Courier, Order, OrderStatus
-from app.services import status
+from app.services import push, status
 
 logger = logging.getLogger(__name__)
 
@@ -52,14 +52,23 @@ async def refresh_group(bot: Bot, group_id: int, order: Order, note: str = "") -
 async def offer(bot: Bot, session_maker: async_sessionmaker, order: Order) -> None:
     """Сообщает о готовом заказе курьерам филиала."""
     async with session_maker() as session:
-        couriers = await session.scalars(
-            select(Courier).where(
-                Courier.is_active,
-                or_(Courier.branch_id.is_(None), Courier.branch_id == order.branch_id),
+        couriers = (
+            await session.scalars(
+                select(Courier).where(
+                    Courier.is_active,
+                    or_(Courier.branch_id.is_(None), Courier.branch_id == order.branch_id),
+                )
             )
-        )
+        ).all()
         # у курьера, который работает только через сайт, Telegram может не быть
         chats = [courier.tg_user_id for courier in couriers if courier.tg_user_id]
+    # push на телефон тем, кто включил его в кабинете (без адреса и телефона клиента)
+    await push.notify_couriers(
+        session_maker,
+        [courier.id for courier in couriers],
+        f"Yangi buyurtma №{order.id}",
+        "Tayyor buyurtma yetkazishni kutmoqda",
+    )
     for chat_id in chats:
         try:
             await bot.send_message(chat_id, ui.offer_text(order), reply_markup=_offer_keys(order))

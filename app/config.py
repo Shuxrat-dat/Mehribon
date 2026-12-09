@@ -22,6 +22,15 @@ class Settings(BaseSettings):
     admin_group_id: int = 0
     admin_tg_ids: str = Field("", pattern=r"^[0-9, ]*$")
 
+    # push-уведомления курьерам; без ключей кнопка push в кабинете не показывается
+    vapid_subject: str = ""
+    vapid_public_key: str = Field("", pattern=r"^[A-Za-z0-9_-]*$")
+    vapid_private_key: SecretStr = SecretStr("")
+
+    @property
+    def push_enabled(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key.get_secret_value())
+
     @property
     def admin_ids(self) -> frozenset[int]:
         return frozenset(int(part) for part in self.admin_tg_ids.split(",") if part.strip())

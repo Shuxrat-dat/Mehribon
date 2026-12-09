@@ -3,16 +3,19 @@
 import logging
 import re
 from datetime import datetime, time, timedelta
+from pathlib import Path as FilePath
 from typing import Literal
 
 from fastapi import APIRouter, Path, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from sqlalchemy import select
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
 from app.admin.views import LOGIN_PATTERN, UZ
 from app.business import TASHKENT
-from app.db.models import Courier
+from app.config import get_settings
+from app.db.models import Courier, PushSubscription
 from app.services import status
 from app.web.routes import render
 from app.web.staff import end_session, password_ok, read_session, start_session
@@ -119,8 +122,74 @@ async def cabinet(request: Request, m: str = ""):
         free=free,
         totals=totals,
         labels=UZ,
+        push_key=get_settings().vapid_public_key if get_settings().push_enabled else "",
         message=MESSAGES.get(m, ""),
     )
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+
+
+class PushSubscribe(BaseModel):
+    endpoint: str = Field(pattern=r"^https://[^\s]{10,590}$")
+    keys: PushKeys
+
+
+class PushUnsubscribe(BaseModel):
+    endpoint: str = Field(max_length=600)
+
+
+@router.get("/sw.js")
+async def service_worker():
+    """Скрипт, который показывает уведомление, даже когда сайт закрыт."""
+    return FileResponse(
+        FilePath(__file__).parent / "static" / "push-sw.js",
+        media_type="text/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@router.post("/push")
+async def push_subscribe(request: Request, data: PushSubscribe):
+    courier = await _current(request)
+    if courier is None:
+        return JSONResponse({"auth": False}, status_code=401)
+    async with request.app.state.session_maker() as session:
+        known = await session.scalar(
+            select(PushSubscription).where(PushSubscription.endpoint == data.endpoint)
+        )
+        if known is None:
+            session.add(
+                PushSubscription(
+                    courier_id=courier.id,
+                    endpoint=data.endpoint,
+                    p256dh=data.keys.p256dh,
+                    auth=data.keys.auth,
+                )
+            )
+        else:  # тот же браузер, возможно, вошёл под другим курьером
+            known.courier_id = courier.id
+            known.p256dh, known.auth = data.keys.p256dh, data.keys.auth
+        await session.commit()
+    return JSONResponse({"ok": True})
+
+
+@router.post("/push/off")
+async def push_unsubscribe(request: Request, data: PushUnsubscribe):
+    courier = await _current(request)
+    if courier is None:
+        return JSONResponse({"auth": False}, status_code=401)
+    async with request.app.state.session_maker() as session:
+        await session.execute(
+            delete(PushSubscription).where(
+                PushSubscription.endpoint == data.endpoint,
+                PushSubscription.courier_id == courier.id,
+            )
+        )
+        await session.commit()
+    return JSONResponse({"ok": True})
 
 
 @router.get("/poll")

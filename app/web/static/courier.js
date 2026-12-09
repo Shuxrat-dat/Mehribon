@@ -47,6 +47,68 @@
   addEventListener("pointerdown", () => { if (enabled) unlock(); }, { passive: true });
   paint();
 
+  // push-уведомления: работают и при закрытом сайте, но только на https или localhost
+  const pushButton = document.getElementById("push-toggle");
+  const pushNote = document.getElementById("push-note");
+  if (pushButton && "serviceWorker" in navigator && "PushManager" in window) {
+    const note = (text) => { pushNote.textContent = text; pushNote.hidden = !text; };
+    const keyBytes = (text) => {
+      const padded = text + "=".repeat((4 - (text.length % 4)) % 4);
+      return Uint8Array.from(atob(padded.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    };
+    const post = (url, body) => fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let registration = null;
+    const paintPush = (on) => {
+      pushButton.textContent = on ? "📲 Push xabarnoma yoqilgan" : "📲 Push xabarnomani yoqish";
+      pushButton.setAttribute("aria-pressed", String(on));
+    };
+    navigator.serviceWorker.register("/courier/sw.js", { scope: "/courier/" }).then(async (reg) => {
+      registration = reg;
+      const current = await reg.pushManager.getSubscription();
+      paintPush(Boolean(current));
+      pushButton.hidden = false;
+    }).catch(() => {});
+
+    pushButton.addEventListener("click", async () => {
+      if (!registration) return;
+      note("");
+      const current = await registration.pushManager.getSubscription();
+      if (current) {
+        await post("/courier/push/off", { endpoint: current.endpoint });
+        await current.unsubscribe();
+        paintPush(false);
+        return;
+      }
+      if (Notification.permission === "denied") {
+        note("Brauzer sozlamalarida bu sayt uchun xabarnomalarga ruxsat bering.");
+        return;
+      }
+      if ((await Notification.requestPermission()) !== "granted") {
+        note("Ruxsat berilmadi: xabarnoma kelmaydi.");
+        return;
+      }
+      try {
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: keyBytes(pushButton.dataset.key),
+        });
+        const response = await post("/courier/push", subscription.toJSON());
+        if (!response.ok) throw new Error("save");
+        paintPush(true);
+      } catch {
+        note("Yoqib bo‘lmadi. Keyinroq urinib ko‘ring.");
+      }
+    });
+  } else if (pushButton) {
+    pushButton.hidden = false;
+    pushButton.disabled = true;
+    pushButton.textContent = "📲 Bu brauzer push xabarnomani qo‘llamaydi";
+  }
+
   const ids = (text) => (text ? text.split(",") : []);
   let free = ids(live.dataset.free);
   let mine = ids(live.dataset.mine);

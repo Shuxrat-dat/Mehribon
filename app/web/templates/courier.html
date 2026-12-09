@@ -10,6 +10,11 @@
 {% block content %}
 <div class="mx-auto mb-4 max-w-xl">
   <button type="button" id="sound-toggle" class="btn-quiet min-h-11 w-full text-sm" aria-pressed="false">🔕 Ovozli signalni yoqish</button>
+  {% if push_key %}
+  {# push приходит и при закрытом сайте; работает только на https (или localhost) #}
+  <button type="button" id="push-toggle" data-key="{{ push_key }}" class="btn-quiet mt-2 min-h-11 w-full text-sm" aria-pressed="false" hidden>📲 Push xabarnomani yoqish</button>
+  <p id="push-note" class="mt-2 text-center text-xs text-muted" hidden></p>
+  {% endif %}
 </div>
 {# список обновляется сам раз в 10 секунд; при новом заказе звучит сигнал #}
 <div id="live" data-free="{{ free | map(attribute='id') | join(',') }}" data-mine="{{ mine | map(attribute='id') | join(',') }}">

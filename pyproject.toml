@@ -13,6 +13,7 @@ dependencies = [
     "pillow",
     "pydantic-settings",
     "python-multipart",
+    "pywebpush>=2.5.0",
     "sqladmin",
     "sqlalchemy[asyncio]>=2",
     "tzdata",
