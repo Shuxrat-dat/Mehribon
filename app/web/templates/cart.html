@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Savat | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
+<header class="page-head">
+  <h1>Savat</h1>
+  <p>Tekshirib ko‘ring va buyurtmani rasmiylashtiring.</p>
+</header>
 <div class="wrap max-w-2xl">
-  <h1 class="font-display text-4xl">Savat</h1>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
   {% if not lines %}

@@ -3,7 +3,7 @@
 {% block title %}{{ product.name }} | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
 <div class="wrap grid gap-8 md:grid-cols-2">
-  {{ photo(product, "aspect-square w-full rounded-3xl") }}
+  <div class="rise overflow-hidden rounded-[2rem] shadow-xl">{{ photo(product, "aspect-square w-full") }}</div>
   <div class="min-w-0">
     <a class="text-sm text-muted underline" href="/menu#{{ product.category.slug }}">{{ product.category.name }}</a>
     <h1 class="mt-2 break-words font-display text-4xl">{{ product.name }}</h1>
@@ -36,7 +36,7 @@
     {% else %}
     <p class="mt-4 text-muted">Yoki qo‘ng‘iroq qiling: <a class="text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
     {% endif %}
-    <p class="mt-3 text-sm text-muted">Yetkazib berish narxini operator aniqlaydi.</p>
+    <p class="mt-3 text-sm text-muted">Yetkazib berish narxi savatda xaritada manzil belgilanganda hisoblanadi.</p>
   </div>
 </div>
 {% endblock %}

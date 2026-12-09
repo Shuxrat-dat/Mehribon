@@ -2,9 +2,12 @@
 {% from "_macros.html" import social_cards %}
 {% block title %}Aloqa | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
+<header class="page-head">
+  <h1>Aloqa</h1>
+  <p>Qo‘ng‘iroq qiling yoki filialimizga keling.</p>
+</header>
 <div class="wrap max-w-2xl">
-  <h1 class="font-display text-4xl">Aloqa</h1>
-  <dl class="mt-6 divide-y divide-line border-y border-line">
+  <dl class="divide-y divide-line border-y border-line">
     <div class="py-4"><dt class="text-muted">Murojaat uchun</dt>
       <dd><a class="font-display text-2xl text-accent" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></dd></div>
     {% for branch in branches %}

@@ -19,6 +19,10 @@
       badge.textContent = count;
       badge.hidden = false;
       badge.parentElement.setAttribute("aria-label", `Savat: ${count}`);
+      // кнопка корзины «подпрыгивает», чтобы было видно, куда ушёл товар
+      badge.parentElement.classList.remove("bump");
+      void badge.parentElement.offsetWidth;
+      badge.parentElement.classList.add("bump");
       button.textContent = "Qo‘shildi ✓";
       setTimeout(() => { button.textContent = label; }, 1000);
     } catch {

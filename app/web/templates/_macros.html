@@ -52,7 +52,7 @@
 {% endmacro %}
 
 {% macro card(product) %}
-<li class="card">
+<li class="card reveal">
   {% if product.is_hit %}<span class="hit">Xit 🔥</span>{% endif %}
   <a class="block min-w-0" href="/product/{{ product.slug }}">
     <span class="block overflow-hidden rounded-2xl">{{ photo(product, "card-photo aspect-square w-full") }}</span>

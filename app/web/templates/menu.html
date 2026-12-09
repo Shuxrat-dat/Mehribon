@@ -2,9 +2,12 @@
 {% from "_macros.html" import cards, photo %}
 {% block title %}Katalog | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
+<header class="page-head">
+  <h1>Katalog</h1>
+  <p>Tortlar, pirojniylar va ichimliklar: tanlang va savatga qo‘shing.</p>
+</header>
 <div class="wrap max-w-6xl">
-  <h1 class="text-3xl md:text-4xl">Katalog</h1>
-  <form id="qidiruv" class="mt-4 flex scroll-mt-32 gap-2" action="/menu" role="search">
+  <form id="qidiruv" class="flex scroll-mt-32 gap-2" action="/menu" role="search">
     <input class="search" type="search" name="q" value="{{ q }}" maxlength="50" placeholder="Masalan: tort" aria-label="Mahsulot qidirish">
     <button class="btn">Qidirish</button>
   </form>

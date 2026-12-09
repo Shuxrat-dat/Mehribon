@@ -8,6 +8,24 @@
     });
   }
 
+  // числа в кабинетах «набегают» от нуля до значения
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const el of document.querySelectorAll(".kpi b")) {
+      const match = el.textContent.match(/^(\D*)(\d[\d\s]*)(.*)$/);
+      if (!match) continue;
+      const target = Number(match[2].replace(/\s/g, ""));
+      const started = performance.now();
+      const tick = (now) => {
+        const progress = Math.min((now - started) / 900, 1);
+        const value = Math.round(target * (1 - (1 - progress) ** 3));
+        el.textContent = match[1] + value.toLocaleString("ru-RU") + match[3];
+        if (progress < 1) requestAnimationFrame(tick);
+        else el.textContent = match[0];
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+
   const reveal = [...document.querySelectorAll(".reveal")];
   if ("IntersectionObserver" in window) {
     const watcher = new IntersectionObserver((entries) => {

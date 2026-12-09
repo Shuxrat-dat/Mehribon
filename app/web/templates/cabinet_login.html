@@ -6,6 +6,13 @@
 <meta name="robots" content="noindex">
 <title>{{ title }} | Mehribon</title>
 <link rel="stylesheet" href="/static/style.css">
+<script>
+  (() => {
+    let theme = null;
+    try { theme = localStorage.getItem("theme"); } catch {}
+    document.documentElement.dataset.theme = theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  })();
+</script>
 </head>
 <body class="grid min-h-screen place-items-center bg-soft p-5">
 <main class="w-full max-w-sm rounded-3xl bg-page p-8 shadow-xl">
