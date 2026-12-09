@@ -18,6 +18,8 @@ from app.admin.views import (
 from app.config import get_settings
 from app.db.base import make_engine, make_session_maker
 from app.web.cart import router as cart_router
+from app.web.courier import router as courier_router
+from app.web.owner import router as owner_router
 from app.web.routes import render, router
 
 
@@ -36,6 +38,10 @@ def create_app() -> FastAPI:
     app.state.session_maker = make_session_maker(engine)
     app.include_router(router)
     app.include_router(cart_router)
+    app.include_router(courier_router)
+    app.include_router(owner_router)
+    # перебор паролей в кабинетах курьера и владельца
+    app.state.cabinet_limiter = LoginLimiter()
     # защита группы админов от потока ложных заказов с одного адреса
     app.state.order_limiter = LoginLimiter(max_attempts=10, window=60 * 60)
 

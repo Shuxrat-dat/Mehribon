@@ -4,8 +4,11 @@
 одновременное нажатие кнопки ничего не меняет.
 """
 
-from sqlalchemy import func, select, update
+from datetime import datetime
+
+from sqlalchemy import BigInteger, cast, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.models import Courier, DeliveryType, Order, OrderStatus
 from app.services.orders import get_order
@@ -53,31 +56,85 @@ def _free(courier: Courier) -> list:
     return where
 
 
-async def take(session: AsyncSession, order_id: int, courier: Courier) -> Order | None:
-    return await _change(session, order_id, _free(courier), {"courier_id": courier.id})
+def _values(values: dict, event: str, via_web: bool) -> dict:
+    """Действие на сайте помечается: бот сообщит о нём группе и клиенту."""
+    return {**values, "web_event": event} if via_web else values
 
 
-async def release(session: AsyncSession, order_id: int, courier: Courier) -> Order | None:
+async def take(
+    session: AsyncSession, order_id: int, courier: Courier, via_web: bool = False
+) -> Order | None:
+    values = _values({"courier_id": courier.id}, "take", via_web)
+    return await _change(session, order_id, _free(courier), values)
+
+
+async def release(
+    session: AsyncSession, order_id: int, courier: Courier, via_web: bool = False
+) -> Order | None:
     where = [Order.status == OrderStatus.READY, Order.courier_id == courier.id]
-    return await _change(session, order_id, where, {"courier_id": None})
+    return await _change(
+        session, order_id, where, _values({"courier_id": None}, "release", via_web)
+    )
 
 
-async def go(session: AsyncSession, order_id: int, courier: Courier) -> Order | None:
+async def go(
+    session: AsyncSession, order_id: int, courier: Courier, via_web: bool = False
+) -> Order | None:
     where = [Order.status == OrderStatus.READY, Order.courier_id == courier.id]
-    return await _change(session, order_id, where, {"status": OrderStatus.DELIVERING})
-
-
-async def delivered(session: AsyncSession, order_id: int, courier: Courier) -> Order | None:
-    where = [Order.status == OrderStatus.DELIVERING, Order.courier_id == courier.id]
-    values = {"status": OrderStatus.DONE, "done_at": func.now()}
+    values = _values({"status": OrderStatus.DELIVERING}, "go", via_web)
     return await _change(session, order_id, where, values)
+
+
+async def delivered(
+    session: AsyncSession, order_id: int, courier: Courier, via_web: bool = False
+) -> Order | None:
+    where = [Order.status == OrderStatus.DELIVERING, Order.courier_id == courier.id]
+    values = _values({"status": OrderStatus.DONE, "done_at": func.now()}, "delivered", via_web)
+    return await _change(session, order_id, where, values)
+
+
+async def courier_history(
+    session: AsyncSession, courier: Courier, since: datetime, limit: int = 100
+) -> list[Order]:
+    rows = await session.scalars(
+        select(Order)
+        .options(selectinload(Order.items))
+        .where(Order.courier_id == courier.id, Order.status == OrderStatus.DONE)
+        .where(Order.done_at >= since)
+        .order_by(Order.done_at.desc())
+        .limit(limit)
+    )
+    return list(rows)
+
+
+async def courier_totals(
+    session: AsyncSession, courier: Courier, today_start: datetime, month_start: datetime
+) -> dict[str, int]:
+    """Сколько заказов и на какую сумму курьер довёз сегодня и за месяц."""
+    today = Order.done_at >= today_start
+    row = (
+        await session.execute(
+            select(
+                func.count().filter(today),
+                cast(func.coalesce(func.sum(Order.total_price).filter(today), 0), BigInteger),
+                func.count(),
+                cast(func.coalesce(func.sum(Order.total_price), 0), BigInteger),
+            ).where(
+                Order.courier_id == courier.id,
+                Order.status == OrderStatus.DONE,
+                Order.done_at >= month_start,
+            )
+        )
+    ).one()
+    names = ("today_count", "today_total", "month_count", "month_total")
+    return dict(zip(names, map(int, row), strict=True))
 
 
 async def courier_orders(
     session: AsyncSession, courier: Courier
 ) -> tuple[list[Order], list[Order]]:
     """Мои незавершённые и свободные."""
-    query = select(Order).order_by(Order.due_at).limit(20)
+    query = select(Order).options(selectinload(Order.items)).order_by(Order.due_at).limit(20)
     mine = await session.scalars(
         query.where(Order.courier_id == courier.id, Order.status.in_(ACTIVE))
     )

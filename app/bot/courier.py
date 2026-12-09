@@ -6,8 +6,9 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.orm import selectinload
 
 from app.bot import ui
 from app.db.models import Courier, Order, OrderStatus
@@ -57,13 +58,45 @@ async def offer(bot: Bot, session_maker: async_sessionmaker, order: Order) -> No
                 or_(Courier.branch_id.is_(None), Courier.branch_id == order.branch_id),
             )
         )
-        chats = [courier.tg_user_id for courier in couriers]
+        # у курьера, который работает только через сайт, Telegram может не быть
+        chats = [courier.tg_user_id for courier in couriers if courier.tg_user_id]
     for chat_id in chats:
         try:
             await bot.send_message(chat_id, ui.offer_text(order), reply_markup=_offer_keys(order))
         except TelegramAPIError as error:
             # курьер ещё не нажал /start у бота или заблокировал его
             logger.error("Курьеру не отправлен заказ %s: %s", order.id, type(error).__name__)
+
+
+async def sync_web_events(bot: Bot, session_maker: async_sessionmaker, admin_group_id: int) -> None:
+    """Действия курьеров на сайте: то же, что после кнопок в боте."""
+    async with session_maker() as session:
+        orders = (
+            await session.scalars(
+                select(Order)
+                .options(selectinload(Order.items))
+                .where(Order.web_event.is_not(None))
+                .order_by(Order.id)
+                .limit(20)
+            )
+        ).all()
+    for order in orders:
+        event = order.web_event
+        # метка снимается до отправки: при сбое сообщение не повторится бесконечно
+        async with session_maker() as session:
+            cleared = await session.scalar(
+                update(Order)
+                .where(Order.id == order.id, Order.web_event == event)
+                .values(web_event=None)
+                .returning(Order.id)
+            )
+            await session.commit()
+        if cleared is None:
+            continue
+        note = await tell_client(bot, order) if event in ("go", "delivered") else ""
+        await refresh_group(bot, admin_group_id, order, note)
+        if event == "release":
+            await offer(bot, session_maker, order)
 
 
 def _offer_keys(order: Order) -> InlineKeyboardMarkup:

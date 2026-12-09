@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}{{ title }}{% endblock %} | Mehribon</title>
+<link rel="stylesheet" href="/static/style.css">
+{% block head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-soft">
+<header class="bg-page shadow-sm">
+  <div class="wrap flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 py-3">
+    <a href="/" class="logo">Mehribon<small>boutique cafe</small></a>
+    <span class="tag tag-hot">{% block role %}{% endblock %}</span>
+    <nav class="flex flex-wrap gap-4 text-sm font-semibold" aria-label="Kabinet bo‘limlari">{% block nav %}{% endblock %}</nav>
+    <form method="post" action="{% block logout %}{% endblock %}" class="ml-auto">
+      <button class="btn-quiet min-h-10 px-4 text-sm">Chiqish</button>
+    </form>
+  </div>
+</header>
+<main class="wrap max-w-6xl py-6">
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

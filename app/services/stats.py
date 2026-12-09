@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.business import TASHKENT
-from app.db.models import Order, OrderItem, OrderStatus
+from app.db.models import Courier, Order, OrderItem, OrderStatus
 
 PAGE_SIZE = 50
 DEFAULT_DAYS = 30
@@ -109,6 +109,59 @@ async def summary(session: AsyncSession, filters: Filters) -> dict:
         "branches": branches.all(),
         "top": top.all(),
     }
+
+
+LIVE = (
+    OrderStatus.NEW,
+    OrderStatus.ACCEPTED,
+    OrderStatus.PREPARING,
+    OrderStatus.READY,
+    OrderStatus.DELIVERING,
+)
+
+
+async def live_orders(session: AsyncSession) -> list[Order]:
+    """Всё, что сейчас в работе, по времени выдачи."""
+    rows = await session.scalars(
+        select(Order)
+        .options(selectinload(Order.items))
+        .where(Order.status.in_(LIVE))
+        .order_by(Order.due_at)
+        .limit(50)
+    )
+    return list(rows)
+
+
+async def couriers_overview(session: AsyncSession, filters: Filters) -> list[tuple]:
+    """Курьер, сколько заказов у него сейчас в пути и сколько довёз за период."""
+    couriers = await session.scalars(
+        select(Courier).options(selectinload(Courier.branch)).order_by(Courier.name)
+    )
+    active = {
+        courier_id: count
+        for courier_id, count in await session.execute(
+            select(Order.courier_id, func.count())
+            .where(Order.status.in_((OrderStatus.READY, OrderStatus.DELIVERING)))
+            .where(Order.courier_id.is_not(None))
+            .group_by(Order.courier_id)
+        )
+    }
+    done = {
+        courier_id: (count, int(total))
+        for courier_id, count, total in await session.execute(
+            select(
+                Order.courier_id,
+                func.count(),
+                cast(func.coalesce(func.sum(Order.total_price), 0), BigInteger),
+            )
+            .where(*_period(filters), Order.status == OrderStatus.DONE)
+            .where(Order.courier_id.is_not(None))
+            .group_by(Order.courier_id)
+        )
+    }
+    return [
+        (courier, active.get(courier.id, 0), *done.get(courier.id, (0, 0))) for courier in couriers
+    ]
 
 
 async def branch_names(session: AsyncSession) -> list[str]:

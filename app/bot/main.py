@@ -62,6 +62,7 @@ async def retry_loop(bot: Bot, session_maker: async_sessionmaker, admin_group_id
     while True:
         try:
             await resend_pending(bot, session_maker, admin_group_id)
+            await courier.sync_web_events(bot, session_maker, admin_group_id)
         except Exception as error:  # цикл не должен останавливаться из-за сбоя БД или сети
             logger.error("Повторная отправка не удалась: %s", type(error).__name__)
         await asyncio.sleep(RETRY_SECONDS)

@@ -19,6 +19,9 @@ templates.env.globals["cafe"] = business
 templates.env.globals["unit_label"] = business.unit_label
 templates.env.filters["money"] = business.money
 templates.env.filters["webp"] = webp_path
+templates.env.filters["local"] = lambda value, fmt="%d.%m %H:%M": (
+    value.astimezone(business.TASHKENT).strftime(fmt) if value else ""
+)
 
 
 def order_url(product) -> str | None:

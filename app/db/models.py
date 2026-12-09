@@ -165,7 +165,11 @@ class Courier(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
-    tg_user_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    # пусто у курьера, который работает только через сайт
+    tg_user_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    # вход в кабинет курьера на сайте; пароль хранится только в виде хеша
+    login: Mapped[str | None] = mapped_column(String(30), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(200))
     # пусто: курьер возит из всех филиалов
     branch_id: Mapped[int | None] = mapped_column(ForeignKey("branches.id", ondelete="SET NULL"))
     is_active: Mapped[bool] = mapped_column(default=True)
@@ -213,6 +217,8 @@ class Order(Base):
         ForeignKey("couriers.id", ondelete="SET NULL"), index=True
     )
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # что сделал курьер на сайте; бот сообщает об этом группе и клиенту и очищает поле
+    web_event: Mapped[str | None] = mapped_column(String(16))
     courier: Mapped[Courier | None] = relationship(lazy="selectin")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

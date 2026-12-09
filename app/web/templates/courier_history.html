@@ -1,0 +1,27 @@
+{% extends "cabinet.html" %}
+{% set title = "Tarix" %}
+{% block role %}Kuryer: {{ courier.name }}{% endblock %}
+{% block logout %}/courier/logout{% endblock %}
+{% block nav %}
+<a class="text-muted" href="/courier">Buyurtmalar</a>
+<a class="text-accent underline underline-offset-8" href="/courier/history" aria-current="page">Tarix va jami</a>
+{% endblock %}
+{% block content %}
+<div class="grid grid-cols-2 gap-3">
+  <div class="kpi"><span class="text-sm text-muted">Bugun yetkazildi</span><b>{{ totals.today_count }}</b><span class="text-sm text-muted">{{ totals.today_total | money }}</span></div>
+  <div class="kpi"><span class="text-sm text-muted">{{ days }} kun</span><b>{{ totals.month_count }}</b><span class="text-sm text-muted">{{ totals.month_total | money }}</span></div>
+</div>
+<h2 class="section-title mt-8">Yetkazilgan buyurtmalar</h2>
+<div class="table-wrap mt-4">
+  <table class="data">
+    <thead><tr><th>№</th><th>Vaqti</th><th>Manzil</th><th>Summa</th></tr></thead>
+    <tbody>
+      {% for order in orders %}
+      <tr><td>{{ order.id }}</td><td class="whitespace-nowrap">{{ order.done_at | local }}</td><td>{{ order.address }}</td><td class="whitespace-nowrap">{{ order.total_price | money }}</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="text-muted">Hali yetkazilgan buyurtma yo‘q.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

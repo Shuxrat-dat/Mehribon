@@ -1,0 +1,128 @@
+{% extends "cabinet.html" %}
+{% from "_cabinet.html" import tag %}
+{% set title = "Rahbar kabineti" %}
+{% block head %}<meta http-equiv="refresh" content="60">{% endblock %}
+{% block role %}Rahbar{% endblock %}
+{% block logout %}/owner/logout{% endblock %}
+{% block nav %}
+<a class="text-muted" href="/admin/stats">Tarix va Excel</a>
+<a class="text-muted" href="/admin/">Menyu va sozlamalar</a>
+{% endblock %}
+{% block content %}
+<div class="cab-tabs">
+  {% for value, label in periods.items() %}
+  <a class="cab-tab"{% if value == days %} aria-current="page"{% endif %} href="/owner?days={{ value }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="kpi"><span class="text-sm text-muted">Tushum</span><b>{{ summary.revenue | money }}</b><span class="text-sm text-muted">shundan yetkazish: {{ summary.delivery | money }}</span></div>
+  <div class="kpi"><span class="text-sm text-muted">Bajarilgan buyurtmalar</span><b>{{ summary.count }}</b><span class="text-sm text-muted">rad etilgan: {{ summary.rejected }}</span></div>
+  <div class="kpi"><span class="text-sm text-muted">O‘rtacha chek</span><b>{{ summary.average | money }}</b></div>
+  <div class="kpi"><span class="text-sm text-muted">Jarayonda</span><b>{{ summary.open_count }}</b><span class="text-sm text-muted">{{ summary.open_total | money }}, tushumga kirmagan</span></div>
+</div>
+
+<section class="panel mt-6">
+  <h2 class="text-xl">Kunlar bo‘yicha tushum</h2>
+  <div class="bars mt-4" role="img" aria-label="Kunlar bo‘yicha tushum grafigi">
+    {% for day in chart %}
+    <div class="bar-col" title="{{ day.label }}: {{ day.total | money }}, {{ day.count }} ta">
+      <div class="bar" style="height: {{ day.percent }}%"></div>
+      {% if chart | length <= 8 %}<span class="bar-label">{{ day.label }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% if chart | length > 8 %}<p class="mt-2 flex justify-between text-xs text-muted"><span>{{ chart[0].label }}</span><span>{{ chart[-1].label }}</span></p>{% endif %}
+</section>
+
+<h2 class="section-title mt-10">Hozir jarayonda</h2>
+<div class="table-wrap mt-4">
+  <table class="data">
+    <thead><tr><th>№</th><th>Vaqti</th><th>Holat</th><th>Filial</th><th>Mijoz</th><th>Manzil</th><th>Tarkibi</th><th>Summa</th><th>Kuryer</th></tr></thead>
+    <tbody>
+      {% for order in live %}
+      <tr>
+        <td><a class="font-bold text-accent" href="/admin/order/details/{{ order.id }}">{{ order.id }}</a></td>
+        <td class="whitespace-nowrap">{{ order.due_at | local }}</td>
+        <td>{{ tag(order.status, labels) }}</td>
+        <td>{{ order.branch_name or "—" }}</td>
+        <td>{{ order.customer_name }}<br><a class="text-accent" href="tel:{{ order.phone }}">{{ order.phone }}</a></td>
+        <td>{{ order.address or "Olib ketish" }}</td>
+        <td>{% for item in order.items %}{{ item.product_name }} ({{ amount(item.quantity, item.unit) }}){% if not loop.last %}, {% endif %}{% endfor %}</td>
+        <td class="whitespace-nowrap">{{ order.total_price | money }}</td>
+        <td>{{ order.courier.name if order.courier else "—" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="text-muted">Hozir jarayonda buyurtma yo‘q.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="mt-10 grid gap-6 lg:grid-cols-2">
+  <section>
+    <h2 class="section-title">Filiallar</h2>
+    <div class="table-wrap mt-4"><table class="data">
+      <thead><tr><th>Filial</th><th>Soni</th><th>Tushum</th></tr></thead>
+      <tbody>
+        {% for name, count, total in summary.branches %}<tr><td>{{ name or "—" }}</td><td>{{ count }}</td><td class="whitespace-nowrap">{{ total | money }}</td></tr>
+        {% else %}<tr><td colspan="3" class="text-muted">Ma’lumot yo‘q</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2 class="section-title">Eng ko‘p sotilgan</h2>
+    <div class="table-wrap mt-4"><table class="data">
+      <thead><tr><th>Mahsulot</th><th>Miqdor</th><th>Summa</th></tr></thead>
+      <tbody>
+        {% for name, unit, quantity, total in summary.top %}<tr><td>{{ name }}</td><td class="whitespace-nowrap">{{ amount(quantity, unit) }}</td><td class="whitespace-nowrap">{{ total | money }}</td></tr>
+        {% else %}<tr><td colspan="3" class="text-muted">Ma’lumot yo‘q</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<h2 class="section-title mt-10">Kuryerlar</h2>
+<div class="table-wrap mt-4">
+  <table class="data">
+    <thead><tr><th>Kuryer</th><th>Filial</th><th>Kirish</th><th>Yo‘lda</th><th>Yetkazdi ({{ periods[days] }})</th><th>Summa</th></tr></thead>
+    <tbody>
+      {% for courier, active, done_count, done_total in couriers %}
+      <tr>
+        <td>{{ courier.name }}{% if not courier.is_active %} <span class="tag">o‘chirilgan</span>{% endif %}</td>
+        <td>{{ courier.branch.name if courier.branch else "Hammasi" }}</td>
+        <td>{% if courier.login %}saytda: {{ courier.login }}{% endif %}{% if courier.login and courier.tg_user_id %}, {% endif %}{% if courier.tg_user_id %}Telegram{% endif %}{% if not courier.login and not courier.tg_user_id %}—{% endif %}</td>
+        <td>{{ active }}</td>
+        <td>{{ done_count }}</td>
+        <td class="whitespace-nowrap">{{ done_total | money }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-muted">Kuryerlar <a class="text-accent underline" href="/admin/courier/list">admin panelida</a> qo‘shiladi.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="section-title mt-10">Oxirgi buyurtmalar</h2>
+<div class="table-wrap mt-4">
+  <table class="data">
+    <thead><tr><th>№</th><th>Sana</th><th>Filial</th><th>Mijoz</th><th>Telefon</th><th>Holat</th><th>Summa</th></tr></thead>
+    <tbody>
+      {% for order in recent %}
+      <tr>
+        <td><a class="font-bold text-accent" href="/admin/order/details/{{ order.id }}">{{ order.id }}</a></td>
+        <td class="whitespace-nowrap">{{ order.created_at | local }}</td>
+        <td>{{ order.branch_name or "—" }}</td>
+        <td>{{ order.customer_name }}</td>
+        <td class="whitespace-nowrap">{{ order.phone }}</td>
+        <td>{{ tag(order.status, labels) }}</td>
+        <td class="whitespace-nowrap">{{ order.total_price | money }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-muted">Bu davrda buyurtma yo‘q.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="mt-4"><a class="btn-quiet" href="/admin/stats">Barcha {{ total }} buyurtma: qidiruv va Excel</a></p>
+{% endblock %}

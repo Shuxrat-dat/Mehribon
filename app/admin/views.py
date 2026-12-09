@@ -1,15 +1,20 @@
 import anyio
+from argon2 import PasswordHasher
 from sqladmin import ModelView
 from sqladmin.fields import FileField
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
-from wtforms import FloatField, SelectField
-from wtforms.validators import NumberRange, Optional
+from wtforms import FloatField, PasswordField, SelectField
+from wtforms.validators import Length, NumberRange, Optional, Regexp
 
 from app.admin.images import MAX_BYTES, save_product_image
 from app.business import TASHKENT
 from app.config import get_settings
 from app.db.models import Branch, Category, Courier, Order, Product
+
+LOGIN_PATTERN = r"^[a-z0-9_.-]{3,30}$"
+LOGIN_HINT = "Login: 3–30 ta kichik lotin harfi, raqam yoki _ . -"
+MIN_PASSWORD = 10
 
 
 def _local_time(model, name: str) -> str:
@@ -173,16 +178,54 @@ class CourierAdmin(ModelView, model=Courier):
     name_plural = "Kuryerlar"
     can_export = False
     can_import = False
-    column_list = [Courier.name, Courier.tg_user_id, Courier.branch, Courier.is_active]
-    form_columns = [Courier.name, Courier.tg_user_id, Courier.branch, Courier.is_active]
+    column_list = [
+        Courier.name,
+        Courier.login,
+        Courier.tg_user_id,
+        Courier.branch,
+        Courier.is_active,
+    ]
+    form_columns = [
+        Courier.name,
+        Courier.login,
+        Courier.tg_user_id,
+        Courier.branch,
+        Courier.is_active,
+    ]
     column_details_list = form_columns
     column_labels = {
         Courier.name: "Ismi",
-        Courier.tg_user_id: "Telegram ID (botga /kuryer yozing)",
+        Courier.login: "Saytga kirish logini (kichik lotin harflari)",
+        Courier.tg_user_id: "Telegram ID (botga /kuryer yozing), bo‘sh bo‘lishi mumkin",
         Courier.branch: "Filial (bo‘sh: hammasi)",
         Courier.is_active: "Faol",
     }
-    form_args = {"tg_user_id": {"validators": [NumberRange(min=1)]}}
+    form_args = {
+        "tg_user_id": {"validators": [Optional(), NumberRange(min=1)]},
+        "login": {"validators": [Optional(), Regexp(LOGIN_PATTERN, message=LOGIN_HINT)]},
+    }
+
+    async def scaffold_form(self, rules=None):
+        form = await super().scaffold_form(rules)
+        # поля пароля в таблице нет: в базу попадает только его хеш
+        form.password = PasswordField(
+            "Parol (kamida 10 belgi; bo‘sh qoldirsangiz o‘zgarmaydi)",
+            validators=[Optional(), Length(min=MIN_PASSWORD, max=100)],
+        )
+        return form
+
+    async def on_model_change(
+        self, data: dict, model: Courier, is_created: bool, request: Request
+    ) -> None:
+        password = data.pop("password", "")
+        # пустые поля формы приходят как "", а в базе должны быть NULL: иначе второй
+        # курьер без логина или без Telegram нарушит уникальность
+        for field in ("login", "tg_user_id"):
+            data[field] = data.get(field) or None
+        if password:
+            data["password_hash"] = await anyio.to_thread.run_sync(PasswordHasher().hash, password)
+        if data["login"] and not (password or model.password_hash):
+            raise ValueError("Login uchun parol kiriting")
 
 
 class OrderAdmin(ModelView, model=Order):

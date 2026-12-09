@@ -67,6 +67,24 @@
   .cart-button { @apply fixed right-4 z-30 flex size-16 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-black/25; bottom: calc(1rem + env(safe-area-inset-bottom)); }
   .cart-count { @apply absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-accent bg-page px-1 text-xs font-bold text-accent; }
   .cart-count[hidden] { display: none; }
+  /* кабинеты курьера и владельца */
+  .cab-tabs { @apply flex flex-wrap gap-2; }
+  .cab-tab { @apply rounded-full border border-line bg-page px-5 py-2 text-sm font-bold; }
+  .cab-tab[aria-current] { @apply border-accent bg-accent text-white; }
+  .kpi { @apply grid gap-1 rounded-2xl bg-page p-5 shadow-sm; }
+  .kpi b { @apply text-2xl leading-tight md:text-3xl; }
+  .tag { @apply inline-block rounded-full bg-soft px-3 py-1 text-xs font-bold text-muted; }
+  .tag-hot { @apply bg-accent/10 text-accent; }
+  .tag-ok { @apply bg-emerald-100 text-emerald-800; }
+  .tag-wait { @apply bg-amber-100 text-amber-800; }
+  .table-wrap { @apply overflow-x-auto rounded-2xl bg-page shadow-sm; }
+  .data { @apply w-full min-w-max text-left text-sm; }
+  .data th { @apply bg-soft px-4 py-3 font-bold text-muted; }
+  .data td { @apply border-t border-line px-4 py-3 align-top; }
+  .bars { @apply flex h-48 items-end gap-1; }
+  .bar-col { @apply relative flex h-full flex-1 items-end; }
+  .bar { @apply w-full min-w-1 rounded-t bg-accent/80; }
+  .bar-label { @apply absolute -bottom-5 left-0 right-0 text-center text-xs text-muted; }
   .block-gap { @apply mt-12 md:mt-16; }
   /* белая рамка вокруг квадратного фото */
   .card { @apply relative flex h-full min-w-0 flex-col rounded-3xl bg-soft p-2 transition duration-300; }

@@ -1,0 +1,56 @@
+{% macro tag(status, labels) %}
+{% set kind = {"new": "wait", "accepted": "wait", "preparing": "wait", "ready": "hot", "delivering": "hot", "done": "ok"}.get(status, "") %}
+<span class="tag{% if kind %} tag-{{ kind }}{% endif %}">{{ labels[status] }}</span>
+{% endmacro %}
+
+{# ссылка на карту: точка, если клиент поставил её на карте, иначе поиск по адресу #}
+{% macro map_link(order) %}
+{% if order.lat is not none %}
+<a class="btn-quiet min-h-11 px-4 text-sm" href="https://www.google.com/maps/dir/?api=1&destination={{ order.lat }},{{ order.lon }}" target="_blank" rel="noopener">Marshrut</a>
+{% elif order.address %}
+<a class="btn-quiet min-h-11 px-4 text-sm" href="https://www.google.com/maps/search/?api=1&query={{ order.address | urlencode }}" target="_blank" rel="noopener">Xaritada qidirish</a>
+{% endif %}
+{% endmacro %}
+
+{% macro action(order, name, label, quiet=false) %}
+<form method="post" action="/courier/order/{{ order.id }}/{{ name }}">
+  <button class="{{ 'btn-quiet' if quiet else 'btn' }} w-full">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{# телефон и имя клиента видит только тот курьер, который взял заказ #}
+{% macro order_card(order, labels, mine) %}
+<article class="panel">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h3 class="text-xl">№{{ order.id }}</h3>
+    {{ tag(order.status, labels) }}
+  </div>
+  <p class="mt-2 font-semibold">Vaqti: {{ order.due_at | local }}</p>
+  <p class="text-muted">Filial: {{ order.branch_name }}</p>
+  <p class="mt-3 text-lg">{{ order.address }}</p>
+  {% if order.distance_m %}<p class="text-sm text-muted">Masofa: {{ "%.1f" | format(order.distance_m / 1000) }} km</p>{% endif %}
+  <div class="mt-3">{{ map_link(order) }}</div>
+  {% if mine %}
+  <div class="mt-4 rounded-2xl bg-soft p-4">
+    <p>Mijoz: <b>{{ order.customer_name }}</b></p>
+    <a class="mt-1 block text-2xl font-bold text-accent" href="tel:{{ order.phone }}">{{ order.phone }}</a>
+  </div>
+  {% endif %}
+  <ul class="mt-4 list-disc pl-5">
+    {% for item in order.items %}<li>{{ item.product_name }}: {{ amount(item.quantity, item.unit) }}{% if item.inscription %}, yozuv: «{{ item.inscription }}»{% endif %}</li>{% endfor %}
+  </ul>
+  <p class="mt-4 text-lg font-bold">Olinadigan pul: {{ order.total_price | money }}</p>
+  {% if order.delivery_fee is none %}<p class="text-sm text-muted">Yetkazish narxi hali qo‘shilmagan: operatordan so‘rang.</p>
+  {% elif order.delivery_fee %}<p class="text-sm text-muted">shundan yetkazish: {{ order.delivery_fee | money }}</p>{% endif %}
+  <div class="mt-4 grid gap-2">
+    {% if not mine %}
+      {{ action(order, "take", "Olaman") }}
+    {% elif order.status == "ready" %}
+      {{ action(order, "go", "Yo‘lga chiqdim") }}
+      {{ action(order, "release", "Voz kechish", true) }}
+    {% elif order.status == "delivering" %}
+      {{ action(order, "delivered", "Yetkazdim") }}
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
