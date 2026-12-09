@@ -6,7 +6,7 @@ from datetime import datetime, time, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Path, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -121,6 +121,17 @@ async def cabinet(request: Request, m: str = ""):
         labels=UZ,
         message=MESSAGES.get(m, ""),
     )
+
+
+@router.get("/poll")
+async def poll(request: Request):
+    """Номера свободных и своих заказов: страница курьера сверяет их раз в 10 секунд."""
+    courier = await _current(request)
+    if courier is None:
+        return JSONResponse({"auth": False}, status_code=401)
+    async with request.app.state.session_maker() as session:
+        mine, free = await status.courier_orders(session, courier)
+    return JSONResponse({"auth": True, "mine": [o.id for o in mine], "free": [o.id for o in free]})
 
 
 @router.get("/history")

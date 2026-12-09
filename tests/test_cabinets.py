@@ -253,6 +253,21 @@ async def test_courier_with_an_order_sees_only_it_and_cannot_take_another(client
         assert (await session.scalar(select(Order).where(Order.id == 2))).courier_id is not None
 
 
+async def test_poll_reports_new_orders_for_the_signal(client, session_maker):  # noqa: F811
+    await add_couriers(session_maker)
+    assert (await client.get("/courier/poll")).status_code == 401
+    await sign_in(client)
+    assert (await client.get("/courier/poll")).json() == {"auth": True, "mine": [], "free": []}
+
+    await seed(session_maker, delivery())
+    assert (await client.get("/courier/poll")).json()["free"] == [1]
+    page = (await client.get("/courier")).text
+    assert 'data-free="1"' in page and "courier.js" in page
+
+    await act(client, 1, "take")
+    assert (await client.get("/courier/poll")).json() == {"auth": True, "mine": [1], "free": []}
+
+
 FORM = {"name": "Yangi", "login": "yangi", "password": "long-enough-password", "is_active": "y"}
 
 
