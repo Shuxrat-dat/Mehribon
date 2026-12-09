@@ -65,7 +65,9 @@ async def take(
     session: AsyncSession, order_id: int, courier: Courier, via_web: bool = False
 ) -> Order | None:
     values = _values({"courier_id": courier.id}, "take", via_web)
-    return await _change(session, order_id, _free(courier), values)
+    # один курьер ведёт один заказ: пока не доставил, второй взять нельзя
+    busy = select(Order.id).where(Order.courier_id == courier.id, Order.status.in_(ACTIVE)).exists()
+    return await _change(session, order_id, [*_free(courier), ~busy], values)
 
 
 async def release(

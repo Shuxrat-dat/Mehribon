@@ -1,31 +1,29 @@
 {% extends "cabinet.html" %}
-{% from "_cabinet.html" import order_card %}
+{% from "_cabinet.html" import order_card, focus_card %}
 {% set title = "Kuryer kabineti" %}
 {% block head %}<meta http-equiv="refresh" content="45">{% endblock %}
 {% block role %}Kuryer: {{ courier.name }}{% endblock %}
 {% block logout %}/courier/logout{% endblock %}
 {% block nav %}
-<a class="text-accent underline underline-offset-8" href="/courier" aria-current="page">Buyurtmalar</a>
+<a class="text-accent underline underline-offset-8" href="/courier" aria-current="page">Buyurtma</a>
 <a class="text-muted" href="/courier/history">Tarix va jami</a>
 {% endblock %}
 {% block content %}
+{% if message %}<p class="alert mx-auto max-w-xl" role="status">{{ message }}</p>{% endif %}
+{% if mine %}
+{# есть заказ в работе: на экране только он, чужие заказы не показываем и взять нельзя #}
+{{ focus_card(mine[0], labels) }}
+{% else %}
 <p class="text-muted">{% if courier.branch %}Filial: {{ courier.branch.name }}{% else %}Barcha filiallar{% endif %}. Sahifa o‘zi yangilanadi.</p>
 <div class="mt-4 grid grid-cols-2 gap-3">
   <div class="kpi"><span class="text-sm text-muted">Bugun yetkazildi</span><b>{{ totals.today_count }}</b><span class="text-sm text-muted">{{ totals.today_total | money }}</span></div>
   <div class="kpi"><span class="text-sm text-muted">30 kun</span><b>{{ totals.month_count }}</b><span class="text-sm text-muted">{{ totals.month_total | money }}</span></div>
 </div>
-{% if message %}<p class="alert" role="status">{{ message }}</p>{% endif %}
-
-<h2 class="section-title mt-8">Mening buyurtmalarim</h2>
-<div class="mt-4 grid gap-4 md:grid-cols-2">
-  {% for order in mine %}{{ order_card(order, labels, true) }}
-  {% else %}<p class="text-muted">Hozircha sizda buyurtma yo‘q.</p>{% endfor %}
-</div>
-
-<h2 class="section-title mt-10">Bo‘sh buyurtmalar</h2>
-<p class="text-sm text-muted">Mijoz ismi va telefoni buyurtmani olganingizdan keyin ko‘rinadi.</p>
+<h2 class="section-title mt-8">Bo‘sh buyurtmalar</h2>
+<p class="text-sm text-muted">Bir vaqtda bitta buyurtma olinadi. Mijoz ismi va telefoni olganingizdan keyin ko‘rinadi.</p>
 <div class="mt-4 grid gap-4 md:grid-cols-2">
   {% for order in free %}{{ order_card(order, labels, false) }}
   {% else %}<p class="text-muted">Tayyor bo‘sh buyurtma yo‘q.</p>{% endfor %}
 </div>
+{% endif %}
 {% endblock %}

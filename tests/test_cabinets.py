@@ -230,6 +230,29 @@ async def test_owner_sees_everything(client, session_maker):  # noqa: F811
     assert out.status_code == 303 and (await client.get("/owner")).status_code == 303
 
 
+async def test_courier_with_an_order_sees_only_it_and_cannot_take_another(client, session_maker):  # noqa: F811
+    await add_couriers(session_maker)
+    await seed(session_maker, delivery(address="Birinchi manzil"), delivery(address="Ikkinchi"))
+    await sign_in(client)
+    await act(client, 1, "take")
+
+    page = (await client.get("/courier")).text
+    assert "Birinchi manzil" in page and "Marshrutni ochish" in page
+    assert "Ikkinchi" not in page and "Olaman" not in page
+
+    await act(client, 2, "take")  # прямой запрос в обход экрана
+    async with session_maker() as session:
+        second = await session.scalar(select(Order).where(Order.id == 2))
+    assert second.courier_id is None
+
+    await act(client, 1, "go")
+    await act(client, 1, "delivered")
+    assert "Ikkinchi" in (await client.get("/courier")).text
+    await act(client, 2, "take")
+    async with session_maker() as session:
+        assert (await session.scalar(select(Order).where(Order.id == 2))).courier_id is not None
+
+
 FORM = {"name": "Yangi", "login": "yangi", "password": "long-enough-password", "is_active": "y"}
 
 

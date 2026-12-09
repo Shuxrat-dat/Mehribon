@@ -18,6 +18,66 @@
 </form>
 {% endmacro %}
 
+{# экран курьера с заказом в работе: только он, путь к клиенту и вся информация #}
+{% macro focus_card(order, labels) %}
+{% set step = 1 if order.status == "ready" else 2 %}
+<article class="mx-auto grid max-w-xl gap-4 pb-28">
+  <div class="flex items-center justify-between">
+    <h2 class="text-2xl">Buyurtma №{{ order.id }}</h2>
+    <span class="tag tag-hot">{{ labels[order.status] }}</span>
+  </div>
+
+  <ol class="grid grid-cols-3 gap-2 text-center text-xs font-bold" aria-label="Bosqichlar">
+    <li class="rounded-full py-2 {{ 'bg-accent text-white' if step == 1 else 'bg-emerald-100 text-emerald-800' }}">1. Olindi</li>
+    <li class="rounded-full py-2 {{ 'bg-accent text-white' if step == 2 else 'bg-soft text-muted' }}">2. Yo‘lda</li>
+    <li class="rounded-full bg-soft py-2 text-muted">3. Yetkazildi</li>
+  </ol>
+
+  <section class="panel grid gap-3">
+    <p class="text-sm text-muted">Manzil</p>
+    <p class="text-xl font-bold leading-snug">{{ order.address }}</p>
+    {% if order.distance_m %}<p class="text-muted">Filialdan masofa: {{ "%.1f" | format(order.distance_m / 1000) }} km</p>{% endif %}
+    {% if order.lat is not none %}
+    <a class="btn w-full" href="https://www.google.com/maps/dir/?api=1&destination={{ order.lat }},{{ order.lon }}" target="_blank" rel="noopener">Marshrutni ochish</a>
+    {% elif order.address %}
+    <a class="btn w-full" href="https://www.google.com/maps/search/?api=1&query={{ order.address | urlencode }}" target="_blank" rel="noopener">Xaritada qidirish</a>
+    {% endif %}
+  </section>
+
+  <section class="panel grid gap-2">
+    <p class="text-sm text-muted">Mijoz</p>
+    <p class="text-xl font-bold">{{ order.customer_name }}</p>
+    <a class="btn-quiet w-full text-lg" href="tel:{{ order.phone }}">Qo‘ng‘iroq: {{ order.phone }}</a>
+  </section>
+
+  <section class="panel">
+    <p class="text-sm text-muted">Buyurtma tarkibi · vaqti {{ order.due_at | local("%H:%M") }}</p>
+    <ul class="mt-2 grid gap-2">
+      {% for item in order.items %}
+      <li class="rounded-xl bg-soft px-4 py-3"><b>{{ item.product_name }}</b>: {{ amount(item.quantity, item.unit) }}{% if item.inscription %}<br><span class="text-muted">Yozuv: «{{ item.inscription }}»</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel text-center">
+    <p class="text-sm text-muted">Mijozdan olinadigan pul</p>
+    <p class="text-3xl font-bold text-accent">{{ order.total_price | money }}</p>
+    {% if order.delivery_fee %}<p class="text-sm text-muted">shundan yetkazish: {{ order.delivery_fee | money }}</p>
+    {% elif order.delivery_fee is none %}<p class="text-sm text-muted">Yetkazish narxi qo‘shilmagan: operatordan so‘rang.</p>{% endif %}
+  </section>
+
+  {% if order.status == "ready" %}
+  <form method="post" action="/courier/order/{{ order.id }}/release" onsubmit="return confirm('Buyurtmadan voz kechasizmi?')">
+    <button class="w-full py-2 text-sm text-muted underline">Voz kechish</button>
+  </form>
+  {% endif %}
+</article>
+<form method="post" action="/courier/order/{{ order.id }}/{{ 'go' if order.status == 'ready' else 'delivered' }}"
+      class="fixed inset-x-0 bottom-0 border-t border-line bg-page p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,.08)]">
+  <button class="btn mx-auto block min-h-14 w-full max-w-xl text-lg">{{ "Yo‘lga chiqdim" if order.status == "ready" else "Yetkazdim" }}</button>
+</form>
+{% endmacro %}
+
 {# телефон и имя клиента видит только тот курьер, который взял заказ #}
 {% macro order_card(order, labels, mine) %}
 <article class="panel">
