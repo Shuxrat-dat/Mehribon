@@ -13,16 +13,19 @@ from app.admin.views import (
     CakeDesignAdmin,
     CakeOptionAdmin,
     CategoryAdmin,
+    ClosedDayAdmin,
     CourierAdmin,
     OrderAdmin,
     ProductAdmin,
+    ReviewAdmin,
+    SiteSettingsAdmin,
 )
 from app.config import get_settings
 from app.db.base import make_engine, make_session_maker
 from app.web.cart import router as cart_router
 from app.web.courier import router as courier_router
 from app.web.owner import router as owner_router
-from app.web.routes import render, router
+from app.web.routes import load_nav, render, router
 
 
 def create_app() -> FastAPI:
@@ -51,6 +54,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(404)
     async def not_found(request: Request, _: Exception):
+        await load_nav(request)  # шапка и тема сайта как на остальных страницах
         return render(request, "404.html", status_code=404)
 
     settings.media_dir.mkdir(parents=True, exist_ok=True)
@@ -70,6 +74,7 @@ def create_app() -> FastAPI:
     for view in (
         *(StatsView, CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin),
         *(CakeOptionAdmin, CakeDesignAdmin),
+        *(ReviewAdmin, ClosedDayAdmin, SiteSettingsAdmin),
     ):
         admin.add_view(view)
 

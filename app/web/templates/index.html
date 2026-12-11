@@ -124,12 +124,12 @@
   {% if picture %}<div class="aspect-4/3 overflow-hidden rounded-3xl shadow-xl">{{ photo(picture[-1], "size-full") }}</div>{% endif %}
 </section>
 
-{% if cafe.REVIEWS %}
+{% if reviews %}
 <section class="wrap-wide block-gap reveal">
   <h2 class="section-title">Mijozlarimiz fikri</h2>
   <ul class="reviews mt-6">
-    {% for name, text in cafe.REVIEWS %}
-    <li class="review"><p class="review-text">“{{ text }}”</p><p class="mt-4 text-sm font-semibold text-muted">— {{ name }}</p></li>
+    {% for review in reviews %}
+    <li class="review"><p class="review-text">“{{ review.text }}”</p><p class="mt-4 text-sm font-semibold text-muted">— {{ review.author }}</p></li>
     {% endfor %}
   </ul>
 </section>

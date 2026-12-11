@@ -81,6 +81,7 @@
       });
       if (!response.ok) { box.checked = !box.checked; say("Saqlanmadi", true); return; }
       if (box.dataset.toggle === "is_active") card.classList.toggle("off", !box.checked);
+      if (box.dataset.toggle === "sold_out") card.classList.toggle("sold", box.checked);
       say("Saqlandi ✓");
     });
 

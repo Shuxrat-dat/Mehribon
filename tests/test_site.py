@@ -5,7 +5,7 @@ import pytest
 
 from app import business
 from app.config import get_settings
-from app.db.models import Category, Product, Unit
+from app.db.models import Category, Product, Review, SiteSettings, Unit
 from app.web.main import create_app
 
 
@@ -54,17 +54,39 @@ async def test_menu_by_occasion(client, session_maker):
     assert 'href="/menu?occasion=toy"' in (await client.get("/")).text
 
 
-async def test_season_theme_switch(client, monkeypatch):
+async def set_theme(session_maker, theme: str) -> None:
+    async with session_maker() as session:
+        (await session.get(SiteSettings, 1)).theme = theme
+        await session.commit()
+
+
+async def test_season_theme_switch(client, session_maker):
     assert "season-fall" not in (await client.get("/")).text
-    monkeypatch.setattr("app.business.SEASON_THEME", "navruz")
+    await set_theme(session_maker, "navruz")
     page = (await client.get("/")).text
     assert 'class="season-navruz"' in page and "season_navruz.css" in page and "season-fall" in page
+    assert "new_year.css" not in page
     assert "season-fall" not in (await client.get("/cart")).text
     for name in ("navruz", "ramazon", "8mart"):
         assert (await client.get(f"/static/season_{name}.css")).status_code == 200
     # неизвестное имя темы ничего не ломает и ничего не включает
-    monkeypatch.setattr("app.business.SEASON_THEME", "../x")
+    await set_theme(session_maker, "../x")
     assert "season" not in (await client.get("/")).text.split("<body")[0]
+
+
+async def test_reviews_only_active_from_admin(client, session_maker):
+    assert "Mijozlarimiz fikri" not in (await client.get("/")).text
+    async with session_maker() as session:
+        session.add_all(
+            [
+                Review(author="DEMO Aziza", text="DEMO: juda mazali <b>tort</b>"),
+                Review(author="DEMO yashirin", text="DEMO: ko‘rinmaydi", is_active=False),
+            ]
+        )
+        await session.commit()
+    page = (await client.get("/")).text
+    assert "Mijozlarimiz fikri" in page and "DEMO Aziza" in page and "DEMO yashirin" not in page
+    assert "&lt;b&gt;tort" in page
 
 
 async def test_menu_change_is_visible_immediately(client, session_maker):
@@ -128,7 +150,7 @@ async def test_home_shows_hits_cards_with_webp(client, session_maker, monkeypatc
     assert (await client.get("/static/img/hero.webp")).status_code == 200
 
 
-async def test_new_year_theme_has_one_switch(client, monkeypatch):
+async def test_new_year_theme_has_one_switch(client, session_maker):
     page = (await client.get("/")).text
     assert "new_year.css" in page and 'class="ny"' in page and "ny-snow" in page
     # где клиент занят заказом, снег не падает
@@ -136,7 +158,7 @@ async def test_new_year_theme_has_one_switch(client, monkeypatch):
     for path in ("/static/new_year.css", "/static/img/ny/fir.svg"):
         assert (await client.get(path)).status_code == 200
 
-    monkeypatch.setattr("app.business.NEW_YEAR_THEME", False)
+    await set_theme(session_maker, "")
     page = (await client.get("/")).text
     assert "new_year.css" not in page and "ny-snow" not in page and 'class="ny' not in page
 

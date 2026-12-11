@@ -2,7 +2,8 @@
 {% set path = request.url.path %}
 {% set social = [("instagram", cafe.INSTAGRAM_URL, "Instagram"), ("telegram", cafe.TELEGRAM_CHANNEL_URL, "Telegram kanal")] %}
 {% set links = [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/aksiya", "Aksiyalar"), ("/delivery", "Yetkazib berish"), ("/payments", "To‘lov usullari"), ("/about", "Biz haqimizda"), ("/contacts", "Aloqa")] %}
-{% set season = cafe.SEASON_THEME if cafe.SEASON_THEME in ("navruz", "ramazon", "8mart") else "" %}
+{% set season = theme if theme in ("navruz", "ramazon", "8mart") else "" %}
+{% set new_year = theme == "new_year" %}
 <!doctype html>
 <html lang="uz"{% if season %} class="season-{{ season }}"{% endif %}>
 <head>
@@ -15,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap">
 <link rel="stylesheet" href="{{ asset('style.css') }}">
-{% if cafe.NEW_YEAR_THEME %}<link rel="stylesheet" href="{{ asset('new_year.css') }}">{% endif %}
+{% if new_year %}<link rel="stylesheet" href="{{ asset('new_year.css') }}">{% endif %}
 {% if season %}<link rel="stylesheet" href="{{ asset('season_' ~ season ~ '.css') }}">{% endif %}
 <script>
   // тема и анимации выбираются до отрисовки, чтобы страница не мигала
@@ -35,8 +36,8 @@
 </script>
 </head>
 {% set busy = path == "/cart" or path.endswith("/customize") or path.startswith("/courier") or path.startswith("/owner") %}
-<body{% if cafe.NEW_YEAR_THEME %} class="ny{% if busy %} ny-calm{% endif %}{% if path.startswith('/aksiya') %} ny-aksiya{% endif %}"{% endif %}>
-{% if cafe.NEW_YEAR_THEME and not busy %}{% include "_new_year.html" %}{% endif %}
+<body{% if new_year %} class="ny{% if busy %} ny-calm{% endif %}{% if path.startswith('/aksiya') %} ny-aksiya{% endif %}"{% endif %}>
+{% if new_year and not busy %}{% include "_new_year.html" %}{% endif %}
 {% if season and not busy %}
 {# сезонная тема: редкие падающие лепестки, звёзды или цветы; знак задаёт season_*.css #}
 <div class="season-fall" aria-hidden="true">

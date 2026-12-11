@@ -59,9 +59,13 @@ async def session_maker(database):
     async with engine.begin() as connection:
         await connection.execute(
             text(
-                "TRUNCATE order_items, orders, couriers, branches, products, categories "
-                "RESTART IDENTITY CASCADE"
+                "TRUNCATE order_items, orders, couriers, branches, products, categories, "
+                "reviews, closed_days RESTART IDENTITY CASCADE"
             )
+        )
+        # настройки сайта — как после миграции
+        await connection.execute(
+            text("UPDATE site_settings SET theme = 'new_year', day_limit = NULL")
         )
         # филиал с id=1 нужен любому заказу
         await connection.execute(

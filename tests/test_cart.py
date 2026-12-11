@@ -1,13 +1,23 @@
 """Корзина и заказ с сайта, стоп-лист филиала."""
 
 import re
+from datetime import timedelta
 
 import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Branch, Category, Order, Product, Unit
+from app.db.models import (
+    Branch,
+    Category,
+    ClosedDay,
+    Order,
+    OrderStatus,
+    Product,
+    SiteSettings,
+    Unit,
+)
 from app.services import orders
 from app.web.main import create_app
 
@@ -188,3 +198,51 @@ async def test_bad_quantity_is_not_added(client, sweets, quantity):
     response = await client.post("/cart/add", data={"product_id": sweets[1], "quantity": quantity})
     assert response.status_code == 400
     assert "Savat bo‘sh" in (await client.get("/cart")).text
+
+
+async def test_sold_out_today_is_shown_but_not_ordered(client, sweets, session_maker):
+    page = await fill_cart(client, *sweets)  # в корзине уже есть, потом товар закончился
+    async with session_maker() as session:
+        (await session.get(Product, sweets[1])).sold_out_on = orders.now().date()
+        await session.commit()
+    assert "Bugun tugadi" in (await client.get("/menu")).text
+    response = await client.post("/cart/add", data={"product_id": sweets[1], "quantity": "1"})
+    assert response.status_code == 400 and "bugun tugadi" in response.text
+    response = await client.post("/checkout", data=checkout_form(page))
+    assert response.status_code == 400 and "bugun tugadi" in response.text
+    assert await all_orders(session_maker) == []
+
+    # вчерашняя отметка не мешает: завтра товар продаётся сам
+    async with session_maker() as session:
+        product = await session.get(Product, sweets[1])
+        product.sold_out_on = orders.now().date() - timedelta(days=1)
+        await session.commit()
+    response = await client.post("/checkout", data=checkout_form(page))
+    assert response.status_code == 303
+
+
+async def test_closed_day_and_day_limit(client, sweets, session_maker):
+    day = orders.available_dates(orders.now())[1]
+    async with session_maker() as session:
+        session.add(ClosedDay(day=day, note="DEMO bayram"))
+        await session.commit()
+        assert day not in await orders.open_dates(session, orders.now())
+    page = await fill_cart(client, *sweets)
+    response = await client.post("/checkout", data=checkout_form(page))
+    assert response.status_code == 400 and "ishlamaymiz (DEMO bayram)" in response.text
+
+    async with session_maker() as session:
+        await session.delete(await session.get(ClosedDay, day))
+        (await session.get(SiteSettings, 1)).day_limit = 1
+        await session.commit()
+    assert (await client.post("/checkout", data=checkout_form(page))).status_code == 303
+    page = await fill_cart(client, *sweets)
+    response = await client.post("/checkout", data=checkout_form(page))
+    assert response.status_code == 400 and "buyurtmalar to‘ldi" in response.text
+    async with session_maker() as session:
+        assert day not in await orders.open_dates(session, orders.now())
+    # отклонённый заказ место не занимает
+    async with session_maker() as session:
+        (await session.scalar(select(Order))).status = OrderStatus.REJECTED
+        await session.commit()
+    assert (await client.post("/checkout", data=checkout_form(page))).status_code == 303

@@ -236,16 +236,20 @@ async def checkout_button(
         await reset(state)
         await show_cart(callback.message, state, session_maker)
         return
-    await state.update_data(**branch_data(branches[0]))
+    await state.update_data(**await branch_data(branches[0], session_maker))
     await ask(callback.message, state, Ordering.date)
 
 
-def branch_data(branch: Branch) -> dict:
+async def branch_data(branch: Branch, session_maker: async_sessionmaker) -> dict:
+    async with session_maker() as session:
+        # на кнопках дат нет выходных и дней, заполненных по лимиту
+        dates = await orders.open_dates(session, orders.now(), close_hour=branch.close_hour)
     return {
         "branch_id": branch.id,
         "branch_name": branch.name,
         "open_hour": branch.open_hour,
         "close_hour": branch.close_hour,
+        "dates": [day.isoformat() for day in dates],
     }
 
 
@@ -273,8 +277,7 @@ async def ask(message: Message, state: FSMContext, step: State) -> None:
         keyboard = ui.reply(*[[name] for name in data["branches"]])
     elif step == Ordering.date:
         text = "Qaysi kunga? (kun.oy)"
-        dates = orders.available_dates(orders.now(), close_hour=data["close_hour"])
-        days = [f"{day:%d.%m}" for day in dates]
+        days = [f"{date.fromisoformat(day):%d.%m}" for day in data.get("dates", [])]
         keyboard = ui.reply(days[:4], days[4:])
     elif step == Ordering.time:
         opens, closes = data["open_hour"], data["close_hour"]
@@ -404,13 +407,16 @@ async def set_branch(
     stopped = cart.stopped_names(branch, lines)
     if stopped:
         raise orders.InputError(stopped_text(stopped))
-    await state.update_data(**branch_data(branch))
+    await state.update_data(**await branch_data(branch, session_maker))
     await advance(message, state)
 
 
 @customer.message(Ordering.date, F.text)
-async def set_date(message: Message, state: FSMContext) -> None:
-    await state.update_data(day=orders.parse_date(message.text, orders.now()).isoformat())
+async def set_date(message: Message, state: FSMContext, session_maker: async_sessionmaker) -> None:
+    day = orders.parse_date(message.text, orders.now())
+    async with session_maker() as session:
+        await orders.check_day(session, day)
+    await state.update_data(day=day.isoformat())
     await advance(message, state)
 
 

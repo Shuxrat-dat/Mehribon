@@ -29,12 +29,13 @@
       <label class="field">Yozuv (ixtiyoriy)
         <input name="inscription" maxlength="{{ cafe.MAX_INSCRIPTION }}"></label>
       {% endif %}
-      <button class="btn" data-buy-main>Savatga qo‘shish</button>
+      {% if sold_out(product) %}<p class="sold-note" role="status">Bugun tugadi. Ertaga yana buyurtma berishingiz mumkin.</p>{% endif %}
+      <button class="btn" data-buy-main{% if sold_out(product) %} disabled{% endif %}>Savatga qo‘shish</button>
     </form>
     {# телефон: цена и кнопка остаются под пальцем, когда основная кнопка уехала с экрана #}
     <div class="buy-bar" data-buy-bar aria-hidden="true">
       <p class="min-w-0"><span class="price text-2xl">{{ product.price | money }}</span> <span class="text-sm text-muted">/ {{ unit_label(product.unit) }}</span></p>
-      <button class="btn shrink-0 px-5" form="buy" tabindex="-1">Savatga</button>
+      <button class="btn shrink-0 px-5" form="buy" tabindex="-1"{% if sold_out(product) %} disabled{% endif %}>Savatga</button>
     </div>
     {% if product.allows_inscription %}
     <a class="btn-quiet mt-3 w-full max-w-sm" href="/catalog/cakes/{{ product.id }}/customize">3D konstruktorda yasash</a>

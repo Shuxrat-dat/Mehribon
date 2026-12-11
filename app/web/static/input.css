@@ -566,6 +566,12 @@ body:has(.buy-bar.show) .gift { opacity: 0; pointer-events: none; }
 @media (max-width: 767px) { .season-fall i:nth-child(n + 8) { display: none; } }
 @keyframes season-fall { 0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; } 10%, 85% { opacity: .85; } 100% { transform: translate3d(40px, 105vh, 0) rotate(260deg); opacity: 0; } }
 
+/* «Bugun tugadi»: товар виден, но не заказывается до завтра */
+.card.sold-out .card-photo { filter: grayscale(.9); opacity: .75; }
+.sold-tag { color: var(--color-muted); }
+.sold-note { font-weight: 600; color: var(--color-accent); }
+:is(.btn, .btn-card):disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
+
 @keyframes word-up { from { transform: translateY(110%); } }
 @keyframes orbit { to { transform: rotate(1turn); } }
 @keyframes loading { from { opacity: .45; } to { opacity: 1; } }

@@ -15,10 +15,13 @@ from app.business import TASHKENT
 from app.db.models import (
     Branch,
     CakeDesign,
+    ClosedDay,
     DeliveryType,
     Order,
     OrderItem,
     OrderStatus,
+    Product,
+    SiteSettings,
     Unit,
 )
 from app.services.menu import get_product
@@ -140,6 +143,57 @@ def available_dates(
     return [first + timedelta(days=offset) for offset in range(count)]
 
 
+def check_in_stock(product: Product, current: datetime) -> None:
+    """«Bugun tugadi»: товар на сегодня закончился, завтра снова доступен сам."""
+    if product.sold_out_on == current.astimezone(TASHKENT).date():
+        raise InputError(f"«{product.name}» bugun tugadi. Ertaga yana bo‘ladi.")
+
+
+async def site_settings(session: AsyncSession) -> SiteSettings:
+    return await session.get(SiteSettings, 1) or SiteSettings(theme="", day_limit=None)
+
+
+async def check_day(session: AsyncSession, day: date) -> None:
+    """Выходной день или день, на который заказов уже набрано по лимиту."""
+    closed = await session.get(ClosedDay, day)
+    if closed:
+        note = f" ({closed.note})" if closed.note else ""
+        raise InputError(f"{day:%d.%m} kuni ishlamaymiz{note}. Boshqa kunni tanlang.")
+    limit = (await site_settings(session)).day_limit
+    if limit is None:
+        return
+    start = datetime.combine(day, time(0), TASHKENT)
+    taken = await session.scalar(
+        select(func.count())
+        .select_from(Order)
+        .where(
+            Order.due_at >= start,
+            Order.due_at < start + timedelta(days=1),
+            Order.status != OrderStatus.REJECTED,
+        )
+    )
+    # shortcut: два заказа в одну секунду могут превысить лимит на один, для кафе это не страшно
+    if taken >= limit:
+        raise InputError(f"{day:%d.%m} kuniga buyurtmalar to‘ldi. Boshqa kunni tanlang.")
+
+
+async def open_dates(
+    session: AsyncSession, current: datetime, count: int = 8, close_hour: int = business.CLOSE_HOUR
+) -> list[date]:
+    """Ближайшие дни, на которые ещё можно заказать: без выходных и заполненных дней."""
+    last = current.astimezone(TASHKENT).date() + timedelta(days=business.MAX_DAYS_AHEAD)
+    result = []
+    for day in available_dates(current, business.MAX_DAYS_AHEAD + 2, close_hour):
+        if day > last or len(result) == count:
+            break
+        try:
+            await check_day(session, day)
+        except InputError:
+            continue
+        result.append(day)
+    return result
+
+
 def normalize_phone(text: str) -> str:
     digits = re.sub(r"[\s()+-]", "", text)
     if len(digits) == 9:
@@ -205,6 +259,7 @@ async def create_order(
             raise ProductGone
         if product.id in stopped:
             raise ProductGone(product.name)
+        check_in_stock(product, current)
         name, unit, price = product.name, product.unit, product.price
         design_id, summary = None, None
         if "d" in line:
@@ -236,6 +291,7 @@ async def create_order(
             )
         )
     check_due(draft.due_at, current, branch.open_hour, branch.close_hour)
+    await check_day(session, draft.due_at.astimezone(TASHKENT).date())
 
     # импорт здесь: delivery сам берёт InputError из этого модуля
     from app.services import delivery

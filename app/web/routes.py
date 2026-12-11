@@ -10,12 +10,12 @@ from sqlalchemy.orm import selectinload
 from app import business
 from app.admin.images import webp_path
 from app.config import get_settings
-from app.db.models import CakeDesign, Order, OrderStatus
+from app.db.models import CakeDesign, Order, OrderStatus, Review
 from app.services import cakes
 from app.services.cart import active_branches
 from app.services.cart import count as cart_count
 from app.services.menu import get_categories, get_menu, get_product, sales
-from app.services.orders import amount_text
+from app.services.orders import amount_text, now, site_settings
 from app.web.cookie import read_cart, read_orders
 
 PER_PAGE = 12
@@ -36,6 +36,8 @@ async def load_nav(request: Request) -> None:
     """Категории для шапки и мобильного меню на каждой странице магазина."""
     async with request.app.state.session_maker() as session:
         request.state.nav = await get_categories(session)
+        # оформление сайта выбирает владелец в админке (Sayt sozlamalari)
+        request.state.theme = (await site_settings(session)).theme
 
 
 router = APIRouter(default_response_class=HTMLResponse, dependencies=[Depends(load_nav)])
@@ -47,6 +49,10 @@ templates.env.globals["asset"] = lambda name: (
     f"/static/{name}?v={int((STATIC / name).stat().st_mtime)}"
 )
 templates.env.globals["unit_label"] = business.unit_label
+# «Bugun tugadi»: отметка действует только в свой день по Ташкенту
+templates.env.globals["sold_out"] = lambda product: (
+    product.sold_out_on is not None and product.sold_out_on == now().date()
+)
 templates.env.filters["money"] = business.money
 templates.env.filters["webp"] = webp_path
 templates.env.filters["local"] = lambda value, fmt="%d.%m %H:%M": (
@@ -68,6 +74,7 @@ templates.env.globals["amount"] = amount_text
 def render(request: Request, name: str, status_code: int = 200, **context):
     context.setdefault("count", cart_count(read_cart(request)["items"]))
     context.setdefault("nav", getattr(request.state, "nav", []))
+    context.setdefault("theme", getattr(request.state, "theme", ""))
     return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 
@@ -93,7 +100,12 @@ async def index(request: Request):
     products = _products(await _menu(request))
     hits = [product for product in products if product.is_hit]
     newest = sorted(products, key=lambda product: product.id, reverse=True)[:8]
-    return render(request, "index.html", hits=hits, featured=newest)
+    async with request.app.state.session_maker() as session:
+        reviews = await session.scalars(
+            select(Review).where(Review.is_active).order_by(Review.sort_order, Review.id).limit(9)
+        )
+        reviews = list(reviews)
+    return render(request, "index.html", hits=hits, featured=newest, reviews=reviews)
 
 
 @router.get("/menu")

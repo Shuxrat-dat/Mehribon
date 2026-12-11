@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import anyio
 from argon2 import PasswordHasher
 from markupsafe import Markup
@@ -8,14 +10,25 @@ from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from wtforms import FloatField, PasswordField, SelectField, SelectMultipleField
+from wtforms import FloatField, PasswordField, SelectField, SelectMultipleField, TextAreaField
 from wtforms.validators import Length, NumberRange, Optional, Regexp
 from wtforms.widgets import CheckboxInput, ListWidget
 
 from app.admin.images import MAX_BYTES, save_product_image, webp_path
 from app.business import OCCASIONS, TASHKENT, money
 from app.config import get_settings
-from app.db.models import Branch, CakeDesign, CakeOption, Category, Courier, Order, Product
+from app.db.models import (
+    Branch,
+    CakeDesign,
+    CakeOption,
+    Category,
+    ClosedDay,
+    Courier,
+    Order,
+    Product,
+    Review,
+    SiteSettings,
+)
 from app.services.cakes import KINDS, MODELS, valid_key
 
 LOGIN_PATTERN = r"^[a-z0-9_.-]{3,30}$"
@@ -169,6 +182,7 @@ class ProductAdmin(ModelView, model=Product):
             "photo": lambda p: f"/media/{webp_path(p.image_path)}" if p.image_path else "",
             "money": money,
             "unit": lambda p: UZ[p.unit],
+            "today": datetime.now(TASHKENT).date(),
         }
 
     async def _product(self, session, form) -> Product:
@@ -202,16 +216,21 @@ class ProductAdmin(ModelView, model=Product):
 
     @expose("/board/toggle", methods=["POST"])
     async def board_toggle(self, request: Request) -> Response:
-        """Переключатель на карточке: показывать на сайте или «Xit»."""
+        """Переключатель на карточке: показывать на сайте, «Xit» или «Bugun tugadi»."""
         form = await request.form()
         field = str(form.get("field", ""))
-        if field not in ("is_active", "is_hit"):
+        if field not in ("is_active", "is_hit", "sold_out"):
             raise HTTPException(status_code=400)
+        on = form.get("value") == "1"
         async with self.session_maker() as session:
             product = await self._product(session, form)
-            setattr(product, field, form.get("value") == "1")
+            if field == "sold_out":
+                # отметка только на сегодня: завтра товар снова продаётся сам
+                product.sold_out_on = datetime.now(TASHKENT).date() if on else None
+            else:
+                setattr(product, field, on)
             await session.commit()
-            return JSONResponse({"value": getattr(product, field)})
+        return JSONResponse({"value": on})
 
     @expose("/board/price", methods=["POST"])
     async def board_price(self, request: Request) -> Response:
@@ -255,6 +274,90 @@ class ProductAdmin(ModelView, model=Product):
             )
         elif (await request.form()).get("image_path_checkbox"):
             data["image_path"] = None
+
+
+THEMES = [
+    ("", "Oddiy (bezaksiz)"),
+    ("new_year", "Yangi yil"),
+    ("navruz", "Navro‘z"),
+    ("ramazon", "Ramazon"),
+    ("8mart", "8 Mart"),
+]
+
+
+class ReviewAdmin(ModelView, model=Review):
+    """Отзывы на главной: только настоящие, со слов клиентов."""
+
+    name = "Sharh"
+    name_plural = "Sharhlar"
+    icon = "fa-solid fa-comment"
+    can_export = False
+    can_import = False
+    column_list = [Review.author, Review.text, Review.sort_order, Review.is_active]
+    column_details_list = column_list
+    column_default_sort = "sort_order"
+    form_columns = [Review.author, Review.text, Review.sort_order, Review.is_active]
+    column_labels = {
+        Review.author: "Mijoz ismi",
+        Review.text: "Sharh matni",
+        Review.sort_order: "Tartib",
+        Review.is_active: "Saytda ko‘rinadi",
+    }
+    form_overrides = {"text": TextAreaField}
+    form_args = {
+        "author": {"validators": [Length(min=2, max=60)]},
+        "text": {"validators": [Length(min=5, max=400)]},
+    }
+
+
+class SiteSettingsAdmin(ModelView, model=SiteSettings):
+    """Одна строка: оформление сайта и лимит заказов на день."""
+
+    name = "Sayt sozlamalari"
+    name_plural = "Sayt sozlamalari"
+    icon = "fa-solid fa-sliders"
+    can_create = False
+    can_delete = False
+    can_export = False
+    can_import = False
+    column_list = [SiteSettings.theme, SiteSettings.day_limit]
+    column_details_list = column_list
+    form_columns = column_list
+    column_labels = {
+        SiteSettings.theme: "Bezak (mavzu)",
+        SiteSettings.day_limit: "Bir kunga ko‘pi bilan buyurtma",
+    }
+    column_formatters = {
+        SiteSettings.theme: lambda m, a: dict(THEMES).get(m.theme, m.theme),
+        SiteSettings.day_limit: lambda m, a: m.day_limit or "Cheklanmagan",
+    }
+    column_formatters_detail = column_formatters
+    form_overrides = {"theme": SelectField}
+    form_args = {
+        "theme": {"choices": THEMES},
+        "day_limit": {
+            "validators": [Optional(), NumberRange(min=1, max=1000)],
+            "description": "Shu kunga shuncha buyurtma bo‘lsa, sayt va bot boshqa kunni "
+            "taklif qiladi. Bo‘sh qoldirsangiz — cheklovsiz.",
+        },
+    }
+
+
+class ClosedDayAdmin(ModelView, model=ClosedDay):
+    """Выходные и праздничные дни: на них заказ не принимается."""
+
+    name = "Dam olish kuni"
+    name_plural = "Dam olish kunlari"
+    icon = "fa-solid fa-calendar-xmark"
+    can_export = False
+    can_import = False
+    column_list = [ClosedDay.day, ClosedDay.note]
+    column_details_list = column_list
+    column_default_sort = ("day", True)
+    form_columns = column_list
+    column_labels = {ClosedDay.day: "Sana", ClosedDay.note: "Izoh (mijozga ko‘rinadi)"}
+    column_formatters = {ClosedDay.day: lambda m, a: f"{m.day:%d.%m.%Y}"}
+    form_args = {"note": {"validators": [Optional(), Length(max=100)]}}
 
 
 class BranchAdmin(ModelView, model=Branch):

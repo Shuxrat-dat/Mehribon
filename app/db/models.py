@@ -1,7 +1,7 @@
 import re
 import secrets
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
@@ -113,6 +113,8 @@ class Product(Base):
     occasions: Mapped[list[str]] = mapped_column(
         ARRAY(String(20)), default=list, server_default="{}"
     )
+    # «Bugun tugadi»: в этот день (по Ташкенту) товар виден, но не заказывается
+    sold_out_on: Mapped[date | None]
     # file_id фото, уже загруженного в Telegram: повторно файл не отправляется
     telegram_file_id: Mapped[str | None] = mapped_column(String(200))
 
@@ -185,6 +187,52 @@ class Courier(Base):
 
     def __str__(self) -> str:
         return self.name
+
+
+class Review(Base):
+    """Отзыв клиента на главной. Только настоящие, их вносит владелец."""
+
+    __tablename__ = "reviews"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    author: Mapped[str] = mapped_column(String(60))
+    text: Mapped[str] = mapped_column(String(400))
+    sort_order: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    def __str__(self) -> str:
+        return self.author
+
+
+class SiteSettings(Base):
+    """Одна строка настроек, которые владелец меняет сам в админке."""
+
+    __tablename__ = "site_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="single_row"),
+        CheckConstraint("day_limit IS NULL OR day_limit > 0", name="day_limit_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    # оформление: "", "new_year", "navruz", "ramazon", "8mart"
+    theme: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    # сколько заказов можно принять на один день; пусто — без ограничения
+    day_limit: Mapped[int | None]
+
+    def __str__(self) -> str:
+        return "Sayt sozlamalari"
+
+
+class ClosedDay(Base):
+    """День, когда кафе не работает: на него заказ не принимается."""
+
+    __tablename__ = "closed_days"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    note: Mapped[str | None] = mapped_column(String(100))
+
+    def __str__(self) -> str:
+        return f"{self.day:%d.%m.%Y}"
 
 
 class PushSubscription(Base):

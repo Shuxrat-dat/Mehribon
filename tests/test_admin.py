@@ -8,8 +8,9 @@ from sqlalchemy.orm import selectinload
 
 from app.admin.images import MAX_BYTES, webp_path
 from app.config import get_settings
-from app.db.models import Branch, Category, Product
+from app.db.models import Branch, Category, Product, SiteSettings
 from app.seed import add_demo_photos
+from app.services import orders
 from app.web.main import create_app
 from tests.conftest import TEST_PASSWORD
 
@@ -303,7 +304,7 @@ async def test_board_shows_one_category_as_numbered_cards(client, session_maker)
     await login(client)
     page = (await client.get(f"/admin/product/list?category={cakes_id}")).text
     assert "DEMO tortlar" in page and "DEMO bulochkalar" in page  # вкладки
-    assert page.count("<li class=\"pcard") == 3 and "DEMO bulochka<" not in page
+    assert page.count('<li class="pcard') == 3 and "DEMO bulochka<" not in page
     assert f"/admin/product/create?category={cakes_id}" in page
 
 
@@ -369,3 +370,23 @@ async def test_new_product_goes_last_in_its_category(client, session_maker):
     async with session_maker() as session:
         new = await session.scalar(select(Product).where(Product.name == "DEMO yangi"))
         assert new.sort_order == 4 and new.occasions == ["toy", "sovga"]
+
+
+async def test_owner_sections_open_and_sold_out_toggle(client, session_maker):
+    _, ids = await board_products(session_maker)
+    await login(client)
+    for path in ("/admin/review/list", "/admin/closed-day/list", "/admin/site-settings/list"):
+        assert (await client.get(path)).status_code == 200, path
+    form = {"theme": "navruz", "day_limit": "", "save": "Save"}
+    response = await client.post("/admin/site-settings/edit/1", data=form, headers=ORIGIN)
+    assert response.status_code == 302, response.text
+    form = {"theme": "../x", "day_limit": "", "save": "Save"}
+    response = await client.post("/admin/site-settings/edit/1", data=form, headers=ORIGIN)
+    assert response.status_code == 400  # только темы из списка
+
+    data = {"product_id": ids[0], "field": "sold_out", "value": "1"}
+    response = await client.post("/admin/product/board/toggle", data=data, headers=ORIGIN)
+    assert response.json() == {"value": True}
+    async with session_maker() as session:
+        assert (await session.get(Product, ids[0])).sold_out_on == orders.now().date()
+        assert (await session.get(SiteSettings, 1)).theme == "navruz"

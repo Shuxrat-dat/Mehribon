@@ -83,8 +83,9 @@
 {% macro card(product) %}
 {% set kg = product.unit == "kg" %}
 {% set first = '%g' | format(cafe.MIN_GRAMS / 1000) if kg else 1 %}
-<li class="card reveal" data-product="{{ product.id }}">
-  {% if product.is_hit %}<span class="hit">Xit 🔥</span>{% endif %}
+{% set gone = sold_out(product) %}
+<li class="card reveal{% if gone %} sold-out{% endif %}" data-product="{{ product.id }}">
+  {% if gone %}<span class="hit sold-tag">Bugun tugadi</span>{% elif product.is_hit %}<span class="hit">Xit 🔥</span>{% endif %}
   <button type="button" class="fav" data-fav="{{ product.id }}" aria-pressed="false" aria-label="Sevimlilarga qo‘shish: {{ product.name }}">{{ icon("heart") }}</button>
   <a class="block min-w-0" href="/product/{{ product.slug }}">
     <span class="photo-frame block overflow-hidden rounded-2xl">{{ photo(product, "card-photo aspect-square w-full") }}</span>
@@ -101,7 +102,7 @@
         <input type="number" name="quantity" value="{{ first }}" min="{{ first }}" max="{{ cafe.MAX_GRAMS / 1000 if kg else cafe.MAX_PIECES }}" step="{{ cafe.STEP_GRAMS / 1000 if kg else 1 }}" aria-label="Miqdori{% if kg %} (kg){% endif %}">
         <button type="button" data-qty="1" aria-label="Ko‘paytirish">+</button>
       </div>
-      <button class="btn-card">Savatga qo‘shish</button>
+      <button class="btn-card"{% if gone %} disabled{% endif %}>{{ "Ertaga bo‘ladi" if gone else "Savatga qo‘shish" }}</button>
     </form>
   </div>
 </li>
@@ -127,7 +128,7 @@
         <form method="post" action="/cart/add" class="mx-auto mt-3 max-w-56" data-quick>
           <input type="hidden" name="product_id" value="{{ product.id }}">
           <input type="hidden" name="quantity" value="{{ first }}">
-          <button class="btn-card">Savatga qo‘shish</button>
+          <button class="btn-card"{% if sold_out(product) %} disabled{% endif %}>{{ "Bugun tugadi" if sold_out(product) else "Savatga qo‘shish" }}</button>
         </form>
       </div>
     </li>

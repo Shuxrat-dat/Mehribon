@@ -41,6 +41,7 @@ async def _cart_page(request: Request, values: dict, error: str = "", status_cod
     async with request.app.state.session_maker() as session:
         items, lines = await cart.load(session, data["items"])
         branches = await cart.active_branches(session)
+        free = await orders.open_dates(session, orders.now(), count=1)
     today = orders.now().date()
     response = render(
         request,
@@ -52,7 +53,7 @@ async def _cart_page(request: Request, values: dict, error: str = "", status_cod
         values=values,
         error=error,
         key=uuid.uuid4(),
-        min_day=orders.available_dates(orders.now(), count=1)[0],
+        min_day=free[0] if free else today,
         max_day=today + timedelta(days=business.MAX_DAYS_AHEAD),
         count=cart.count(items),
     )
@@ -299,9 +300,7 @@ async def repeat(request: Request):
         order = await session.get(Order, order_id, options=[selectinload(Order.items)])
         for item in order.items if order else []:
             product = (
-                await get_product(session, product_id=item.product_id)
-                if item.product_id
-                else None
+                await get_product(session, product_id=item.product_id) if item.product_id else None
             )
             if product is None:
                 continue  # товара больше нет в меню

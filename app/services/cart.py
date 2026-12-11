@@ -17,7 +17,7 @@ from app import business
 from app.db.models import Branch, CakeDesign, Product, Unit
 from app.services import cakes
 from app.services.menu import get_product
-from app.services.orders import InputError, check_quantity, line_total
+from app.services.orders import InputError, check_in_stock, check_quantity, line_total, now
 
 # описание каждого дизайна длинное, а всё уходит одним сообщением Telegram
 MAX_CART_DESIGNS = 5
@@ -49,6 +49,7 @@ def add_design(
     items: list[dict], product: Product, design_id: uuid.UUID, price: int, text: str, replace: str
 ) -> list[dict]:
     """Новая строка с дизайном; replace — номер строки, которую клиент переделал."""
+    check_in_stock(product, now())
     result = [item for item in items if not (item["n"] == replace and "d" in item)]
     if len(result) >= business.MAX_CART_LINES:
         raise InputError(f"Savatda ko‘pi bilan {business.MAX_CART_LINES} xil mahsulot bo‘ladi")
@@ -62,6 +63,7 @@ def add_design(
 
 def add(items: list[dict], product: Product, quantity: int, inscription: str | None) -> list[dict]:
     """Возвращает новую корзину. Одинаковый товар с той же надписью складывается."""
+    check_in_stock(product, now())
     inscription = inscription if product.allows_inscription else None
     result = [dict(item) for item in items]
     for item in result:
