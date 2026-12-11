@@ -146,12 +146,6 @@
   .s-lead { display: flex; align-items: center; gap: .75rem; border: 1px solid #d9ad55; border-radius: 2rem; padding: .55rem 1.2rem; font-size: clamp(.85rem, 2.1vh, 1.15rem); text-align: left; background: #ffffff10; }
   .s-lead .s-icon { font-size: 1.9rem; color: #f5d58a; }
   .s-stage { grid-area: stage; position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "car car" "left right"; align-items: end; width: 100%; max-width: 26rem; }
-  .s-stage img { position: relative; width: 100%; min-height: 0; object-fit: contain; object-position: bottom; }
-  .s-car { grid-area: car; z-index: 2; height: 38dvh; min-height: 15rem; filter: drop-shadow(0 18px 16px #0008); }
-  .s-left { grid-area: left; height: 22dvh; }
-  .s-right { grid-area: right; height: 22dvh; }
-  .s-podium { grid-area: car; align-self: end; justify-self: center; width: 100%; height: 16%; margin-bottom: -3%; border-radius: 50%; border-bottom: .6rem solid #a87522; background: radial-gradient(closest-side, #fff3c4, #f5d58a 55%, #d9ad55); box-shadow: 0 0 60px 10px #ffd97766; }
-  .s-rays { position: absolute; left: 50%; top: 40%; translate: -50% -50%; width: min(120%, 90vmin); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #ffd97770, transparent), repeating-conic-gradient(#ffe29a30 0 7deg, transparent 7deg 20deg); -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); }
   .s-badge { position: absolute; z-index: 3; top: 0; right: 0; display: grid; place-content: center; width: clamp(5.5rem, 14vh, 9rem); aspect-ratio: 1; border-radius: 50%; border: 4px double #790d27; outline: 3px solid #d9ad55; background: radial-gradient(circle at 35% 30%, #fff6cf, #f5d58a 55%, #d9ad55); color: #5c0a1d; font-size: clamp(.7rem, 1.7vh, 1rem); font-weight: 700; line-height: 1.15; }
   .s-badge strong { font-size: 1.55em; }
   .s-prizes { grid-area: prizes; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; max-width: 36rem; font-size: .75rem; font-weight: 600; }
@@ -169,17 +163,7 @@
   .confetti { position: fixed; top: -3vh; z-index: 4; width: .45rem; height: .8rem; pointer-events: none; background: #f5d58a; animation: confetti 4s linear infinite; }
   .confetti:nth-of-type(3n) { background: #fff; width: .35rem; height: .35rem; border-radius: 50%; }
   .confetti:nth-of-type(4n) { background: #d9ad55; }
-  /* с планшета призы стоят по бокам от машины */
-  @media (min-width: 600px) {
-    .s-stage { display: block; max-width: 46rem; height: 42dvh; min-height: 18rem; }
-    .s-stage .s-car { position: absolute; left: 22%; bottom: 5%; width: 56%; height: 95%; }
-    .s-stage .s-side { position: absolute; bottom: 9%; z-index: 1; width: 31%; height: 72%; }
-    .s-left { left: 0; }
-    .s-right { right: 0; }
-    .s-podium { position: absolute; left: 0; bottom: 0; }
-    .s-rays { top: 50%; }
-  }
-  .s-art, .s-br { display: none; }
+  .s-art { display: none; }
   .s-easy { border: 1px solid #d9ad55; border-radius: 99px; padding: .2rem 1rem; font-size: .8rem; font-weight: 600; }
   /* компьютер: холст 1388×695 как на образце, все размеры в его пикселях (--u) */
   @media (min-width: 900px) and (min-aspect-ratio: 4/3) {
@@ -187,8 +171,7 @@
     .splash[open] { display: flex; }
     .splash-body { --fly-x: 0px; --fly-y: 38dvh; display: block; flex: none; margin: auto; padding: 0; width: min(100%, calc(100dvh * 1388 / 695)); min-height: 0; aspect-ratio: 1388 / 695; container-type: inline-size; }
     .splash-body * { --u: calc(100cqw / 1388); }
-    .s-br { display: inline; }
-    .s-car, .s-side, .s-podium, .s-rays, .s-ribbon { display: none; }
+    .s-art-m, .s-ribbon { display: none; }
     .s-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent), linear-gradient(transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent), linear-gradient(transparent, #000 3%, #000 97%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
     .s-brand { position: absolute; left: calc(560 * var(--u)); top: calc(20 * var(--u)); width: calc(290 * var(--u)); }
     .s-brand .s-icon { width: calc(42 * var(--u)); height: calc(36 * var(--u)); }
@@ -218,6 +201,36 @@
     .s-stage { position: absolute; inset: 0; max-width: none; height: 100%; min-height: 0; pointer-events: none; }
     .s-badge { left: calc(1141 * var(--u)); top: calc(63 * var(--u)); right: auto; width: calc(184 * var(--u)); border: 0; outline: 0; background: none; color: transparent; font-size: 1px; }
     .splash.play .splash-body .s-stage { animation: none; }
+  }
+  /* телефон и вертикальный планшет: всё на одном экране, картинка забирает свободную высоту */
+  @media not all and (min-width: 900px) and (min-aspect-ratio: 4/3) {
+    .splash-body { --fly-y: 36svh; width: min(100%, 32rem); margin-inline: auto; justify-content: space-between; gap: .3rem; height: 100vh; height: 100svh; min-height: 34rem; padding: max(.4rem, env(safe-area-inset-top)) .75rem max(.6rem, env(safe-area-inset-bottom)); }
+    .s-brand, .s-head, .s-prizes, .s-easy, .s-steps, .s-enter { flex: none; }
+    .s-brand .s-icon { font-size: 1rem; }
+    .s-brand b { font-size: clamp(1.7rem, 4.2svh, 2.3rem); }
+    .s-brand span { font-size: .55rem; }
+    .s-head { gap: clamp(.2rem, .8svh, .5rem); }
+    .s-eyebrow { border: 1px solid #d9ad55; border-radius: 99px; padding: .15rem .9rem; font-size: .65rem; letter-spacing: .22em; white-space: nowrap; }
+    .s-eyebrow .s-icon { order: -1; font-size: .9rem; }
+    .s-title { white-space: nowrap; font-size: clamp(2.2rem, min(12.5vw, 6.8svh), 3.6rem); }
+    .s-lead { justify-content: center; width: 100%; gap: .6rem; padding: .35rem .6rem; font-size: clamp(.76rem, 3.4vw, .95rem); line-height: 1.3; }
+    .s-lead .s-icon { font-size: 1.5rem; }
+    .s-stage { display: flex; justify-content: center; flex: 1 1 0; min-height: 0; max-width: none; max-height: calc(min(100vw, 32rem) * .74); width: calc(100% + 1.5rem); overflow: hidden; }
+    .s-art-m { flex: none; height: 100%; width: auto; max-width: none; aspect-ratio: 885 / 592; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 5%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 5%, #000 92%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+    /* медальон уже на картинке: текст остаётся только для скринридера */
+    .s-badge { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; outline: 0; }
+    .s-prizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; width: 100%; font-size: clamp(.6rem, 2.7vw, .75rem); line-height: 1.15; }
+    .s-prizes li { flex-direction: column; justify-content: center; gap: .15rem; border-radius: .8rem; padding: .25rem .1rem; }
+    .s-prizes .s-icon { font-size: 1.05rem; }
+    .s-easy { padding: .05rem .9rem; font-size: .72rem; color: #f5d58a; }
+    .s-steps { gap: 1rem; padding-top: .6rem; font-size: clamp(.64rem, 2.9vw, .78rem); }
+    .s-steps li { position: relative; gap: .2rem; border: 1px solid #d9ad5555; padding: .75rem .15rem .35rem; background: #8f1030aa; }
+    .s-steps li::before { position: absolute; top: -.7rem; width: 1.35rem; font-size: .72rem; }
+    .s-steps li:not(:last-child)::after { content: "›"; position: absolute; top: 50%; left: calc(100% + .3rem); translate: 0 -50%; font-size: 1.3rem; line-height: 1; color: #f5d58a; }
+    .s-steps .s-icon { font-size: 1.35rem; }
+    .s-enter { position: relative; bottom: 0; width: 100%; max-width: 24rem; min-height: clamp(2.9rem, 6.4svh, 3.5rem); }
+    .s-ribbon { width: 20vw; max-width: 9rem; opacity: .45; }
+    .s-ribbon-end, .confetti { display: none; }
   }
   /* пока картинка не загрузилась, ничего не показываем */
   .splash:not(.play) .splash-body > :not(.s-enter) { opacity: 0; }
