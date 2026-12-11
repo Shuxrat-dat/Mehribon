@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Topilmadi | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
-<div class="wrap">
-  <h1 class="font-display text-4xl">Sahifa topilmadi</h1>
-  <a class="btn mt-6" href="/menu">Menyuga o‘tish</a>
+<div class="wrap empty rise">
+  <p class="big-404" aria-hidden="true">404</p>
+  <h1 class="font-display text-4xl md:text-5xl">Sahifa topilmadi</h1>
+  <p class="text-muted">Bu sahifa yo‘q yoki ko‘chirilgan. Shirinliklar esa joyida.</p>
+  <div class="mt-6 flex flex-wrap justify-center gap-3">
+    <a class="btn" href="/menu">Menyuga o‘tish</a>
+    <a class="btn-quiet" href="/">Bosh sahifa</a>
+  </div>
 </div>
 {% endblock %}

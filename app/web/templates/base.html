@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#450817">
 <title>{% block title %}Mehribon Boutique Cafe{% endblock %}</title>
 <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 {% if cafe.NEW_YEAR_THEME %}<link rel="stylesheet" href="{{ asset('new_year.css') }}">{% endif %}
 <script>
@@ -94,6 +97,7 @@
       <p>{{ cafe.ADDRESS }}</p>
       <p>Har kuni {{ cafe.HOURS_TEXT }}. <a class="font-bold" href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
     </div>
+    <span class="footer-mark" aria-hidden="true">Mehribon</span>
   </div>
 </footer>
 <nav class="bottom-nav" aria-label="Pastki menyu">

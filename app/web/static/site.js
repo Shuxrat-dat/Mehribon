@@ -106,6 +106,52 @@
     update();
   }
 
+  // движение: только без «уменьшить движение»; курсор и магниты только для мыши
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const heroPhoto = document.querySelector(".hero-photo");
+  if (heroPhoto && !calm) {
+    let queued = false;
+    addEventListener("scroll", () => {
+      if (queued || scrollY > innerHeight * 1.2) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        heroPhoto.style.setProperty("--py", `${Math.round(scrollY * 0.12)}px`);
+      });
+    }, { passive: true });
+  }
+  // в 3D-конструкторе курсор и магниты мешали бы крутить торт
+  if (mouse && !calm && !document.getElementById("editor")) {
+    for (const el of document.querySelectorAll(".btn, .btn-light, .btn-quiet, .btn-gold, .header-cart")) {
+      el.addEventListener("pointermove", (event) => {
+        const box = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${(event.clientX - box.left - box.width / 2) * 0.2}px`);
+        el.style.setProperty("--my", `${(event.clientY - box.top - box.height / 2) * 0.3}px`);
+      });
+      el.addEventListener("pointerleave", () => {
+        el.style.removeProperty("--mx");
+        el.style.removeProperty("--my");
+      });
+    }
+    const cursor = document.createElement("div");
+    cursor.className = "cursor";
+    cursor.setAttribute("aria-hidden", "true");
+    document.body.append(cursor);
+    let x = 0, y = 0, frame = 0;
+    addEventListener("pointermove", (event) => {
+      x = event.clientX;
+      y = event.clientY;
+      cursor.classList.add("on");
+      cursor.classList.toggle("over", Boolean(event.target.closest?.("a, button, input, select, textarea, label, summary")));
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      });
+    }, { passive: true });
+    document.documentElement.addEventListener("pointerleave", () => cursor.classList.remove("on"));
+  }
+
   const chips = [...document.querySelectorAll(".chip")];
   if (!chips.length) return;
   const row = chips[0].closest("ul");

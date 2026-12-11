@@ -1,8 +1,12 @@
 {# CartDrawer и страница корзины показывают одни и те же строки #}
-{% from "_macros.html" import photo %}
+{% from "_macros.html" import photo, icon %}
 {% if not lines %}
-<p class="mt-4 text-muted">Savat bo‘sh.</p>
-<a class="btn mt-6" href="/menu">Katalogga o‘tish</a>
+<div class="empty">
+  <span class="empty-art">{{ icon("cart") }}</span>
+  <p class="font-display text-3xl font-semibold">Savat bo‘sh.</p>
+  <p class="text-muted">Katalogdan tort yoki shirinlik tanlang.</p>
+  <a class="btn mt-4" href="/menu">Katalogga o‘tish</a>
+</div>
 {% else %}
 <ul class="mt-4 divide-y divide-line border-y border-line">
   {% for line in lines %}
