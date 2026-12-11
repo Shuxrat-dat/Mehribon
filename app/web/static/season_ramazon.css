@@ -1,0 +1,5 @@
+/* Ramazon: редкие золотые звёзды и полумесяцы, золотая кайма над шапкой */
+.season-ramazon { --glyph: "✦"; --season-color: #d9ad55; }
+.season-ramazon .season-fall i:nth-child(4n)::before { content: "☾"; }
+.season-ramazon .season-fall i { animation-duration: calc(var(--t) * 1.4); }
+.season-ramazon .site-header { border-top: 3px solid; border-image: repeating-linear-gradient(90deg, #d9ad55 0 10px, transparent 10px 16px) 1; }

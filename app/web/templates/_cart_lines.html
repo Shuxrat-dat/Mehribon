@@ -38,7 +38,16 @@
   </li>
   {% endfor %}
 </ul>
-<p class="mt-4 text-right text-xl font-bold">Jami: <span class="text-accent">{{ total | money }}</span></p>
-<p class="text-right text-sm text-muted">Yetkazib berish narxi manzil belgilanganda qo‘shiladi.</p>
+{# итог оформлен как фирменный чек кафе #}
+<div class="receipt">
+  <p class="receipt-head">Mehribon Boutique Cafe</p>
+  <ul class="mt-3 grid gap-1.5">
+    {% for line in lines %}
+    <li><span class="min-w-0 truncate">{{ line.product.name }} × {{ amount(line.quantity, line.unit) }}</span><span class="receipt-dots" aria-hidden="true"></span><span>{{ line.total | money }}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="receipt-total"><span>Jami:</span> <span class="text-accent">{{ total | money }}</span></p>
+  <p class="mt-1 text-center text-xs text-muted">Yetkazib berish narxi manzil belgilanganda qo‘shiladi.</p>
+</div>
 {% if in_drawer %}<a class="btn mt-4 w-full" href="/cart">Buyurtma berish</a>{% endif %}
 {% endif %}

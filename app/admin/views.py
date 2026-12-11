@@ -5,11 +5,11 @@ from sqladmin import ModelView
 from sqladmin.fields import FileField
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
-from wtforms import FloatField, PasswordField, SelectField
+from wtforms import FloatField, PasswordField, SelectField, SelectMultipleField
 from wtforms.validators import Length, NumberRange, Optional, Regexp
 
 from app.admin.images import MAX_BYTES, save_product_image, webp_path
-from app.business import TASHKENT
+from app.business import OCCASIONS, TASHKENT
 from app.config import get_settings
 from app.db.models import Branch, CakeDesign, CakeOption, Category, Courier, Order, Product
 from app.services.cakes import KINDS, MODELS, valid_key
@@ -84,6 +84,7 @@ class ProductAdmin(ModelView, model=Product):
         Product.image_path,
         Product.sort_order,
         Product.is_hit,
+        Product.occasions,
         Product.is_active,
     ]
     column_details_list = [
@@ -96,6 +97,7 @@ class ProductAdmin(ModelView, model=Product):
         Product.image_path,
         Product.sort_order,
         Product.is_hit,
+        Product.occasions,
         Product.is_active,
     ]
     column_labels = {
@@ -108,13 +110,22 @@ class ProductAdmin(ModelView, model=Product):
         Product.image_path: "Rasm",
         Product.sort_order: "Tartib",
         Product.is_hit: "Xit",
+        Product.occasions: "Bayramlar (Ctrl bilan bir nechtasi)",
         Product.is_active: "Faol",
     }
     column_formatters = {Product.unit: _uz}
-    column_formatters_detail = {Product.unit: _uz}
-    form_overrides = {"unit": SelectField, "image_path": FileField}
+    column_formatters_detail = {
+        Product.unit: _uz,
+        Product.occasions: lambda m, a: ", ".join(OCCASIONS.get(k, k) for k in m.occasions),
+    }
+    form_overrides = {
+        "unit": SelectField,
+        "image_path": FileField,
+        "occasions": SelectMultipleField,
+    }
     form_args = {
         "unit": {"choices": [("piece", "dona"), ("kg", "kg")]},
+        "occasions": {"choices": list(OCCASIONS.items())},
         "price": {"validators": [NumberRange(min=1, max=100_000_000)]},
     }
 

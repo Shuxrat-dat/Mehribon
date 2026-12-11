@@ -7,12 +7,13 @@ from datetime import date, timedelta
 import anyio
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from sqlalchemy.orm import selectinload
 from starlette.datastructures import UploadFile
 
 from app import business
 from app.admin.images import MAX_BYTES, save_product_image
 from app.config import get_settings
-from app.db.models import CakeDesign, DeliveryType
+from app.db.models import CakeDesign, DeliveryType, Order
 from app.services import cakes, cart, delivery, orders
 from app.services.menu import get_product
 from app.web.cookie import read_cart, read_orders, write_cart, write_orders
@@ -282,6 +283,40 @@ async def delivery_quote(request: Request):
         f"Jami: {business.money(total)}"
     )
     return {"text": text, "ok": True}
+
+
+@router.post("/account/repeat")
+async def repeat(request: Request):
+    """Кладёт в корзину то же, что было в своём прошлом заказе, по нынешним ценам."""
+    form = await _form(request)
+    order_id = _number(form.get("order_id", ""))
+    # чужой заказ повторить нельзя: номера своих заказов лежат в подписанной cookie
+    if order_id is None or order_id not in read_orders(request):
+        raise HTTPException(status_code=404)
+    data = read_cart(request)
+    items = data["items"]
+    async with request.app.state.session_maker() as session:
+        order = await session.get(Order, order_id, options=[selectinload(Order.items)])
+        for item in order.items if order else []:
+            product = (
+                await get_product(session, product_id=item.product_id)
+                if item.product_id
+                else None
+            )
+            if product is None:
+                continue  # товара больше нет в меню
+            try:
+                if item.design_id:
+                    # цену 3D-торта корзина пересчитает сама при загрузке
+                    text = item.inscription or ""
+                    items = cart.add_design(items, product, item.design_id, 0, text, "")
+                else:
+                    items = cart.add(items, product, item.quantity, item.inscription)
+            except orders.InputError:
+                continue  # корзина полна: остальное клиент добавит сам
+    response = _redirect("/cart")
+    write_cart(response, {**data, "items": items})
+    return response
 
 
 @router.get("/order/done")

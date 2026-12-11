@@ -17,6 +17,10 @@
     {% for item in order.items if item.design_id and item.product_id %}
     <a class="mt-1 block text-sm text-accent underline" href="/catalog/cakes/{{ item.product_id }}/customize?design={{ item.design_id }}">{{ item.product_name }}: dizaynni ochish</a>
     {% endfor %}
+    <form method="post" action="/account/repeat" class="mt-4">
+      <input type="hidden" name="order_id" value="{{ order.id }}">
+      <button class="btn-quiet w-full sm:w-auto">↻ Buyurtmani takrorlash</button>
+    </form>
   </article>
   {% else %}
   <p class="text-muted">Hali buyurtma yo‘q.</p>

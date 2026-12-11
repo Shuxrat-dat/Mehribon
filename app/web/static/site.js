@@ -121,6 +121,16 @@
       });
     }, { passive: true });
   }
+  // страница товара: полоса «цена + в корзину», пока основная кнопка не видна
+  const buyBar = document.querySelector("[data-buy-bar]");
+  const buyMain = document.querySelector("[data-buy-main]");
+  if (buyBar && buyMain && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      // только когда кнопку уже прокрутили вверх, а не пока она ещё ниже экрана
+      buyBar.classList.toggle("show", !entry.isIntersecting && entry.boundingClientRect.top < 0);
+    }).observe(buyMain);
+  }
+
   // в 3D-конструкторе курсор и магниты мешали бы крутить торт
   if (mouse && !calm && !document.getElementById("editor")) {
     for (const el of document.querySelectorAll(".btn, .btn-light, .btn-quiet, .btn-gold, .header-cart")) {

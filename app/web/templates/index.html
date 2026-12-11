@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import category_cards, cards, slider, photo, social_cards, icon %}
+{% from "_macros.html" import category_cards, cards, showcase, photo, social_cards, icon %}
 {% block content %}
 <section class="hero">
   <div class="hero-grid">
@@ -43,6 +43,16 @@
   </div>
 </div>
 
+<section class="wrap-wide block-gap reveal">
+  <h2 class="section-title">Qanday bayramga?</h2>
+  <ul class="occasions mt-6">
+    {% set signs = ["🎂", "💍", "🧸", "🎁"] %}
+    {% for key, name in cafe.OCCASIONS.items() %}
+    <li><a class="occasion" href="/menu?occasion={{ key }}"><span class="occasion-sign" aria-hidden="true">{{ signs[loop.index0 % 4] }}</span><span class="font-display text-2xl font-semibold">{{ name }}</span><span class="text-sm text-muted">Tanlash →</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+
 {% if nav %}
 <section class="wrap-wide block-gap">
   <div class="flex items-center justify-between gap-4">
@@ -56,8 +66,24 @@
 {% if hits %}
 <section class="wrap-wide block-gap reveal">
   <h2 class="section-title">Xitlar 🔥</h2>
-  {{ slider(hits) }}
+  {{ showcase(hits) }}
 </section>
+{% endif %}
+
+{% if cake %}
+<section class="cake-day wrap-wide block-gap reveal">
+  {# 3D-торт грузится, только когда блок виден; до этого и без WebGL видно фото #}
+  <div class="cake-day-stage" data-cake-preview>
+    <img src="/static/img/hero.webp" alt="Tort" loading="lazy" class="cake-day-fallback">
+  </div>
+  <div>
+    <p class="eyebrow">3D konstruktor</p>
+    <h2 class="section-title mt-2">Kun torti</h2>
+    <p class="mt-4 max-w-md text-lg text-muted">Shakl, rang, bezak va yozuvni o‘zingiz tanlang: tort ekranda darhol o‘zgaradi, narx ham shu yerda ko‘rinadi.</p>
+    <a class="btn mt-6" href="/catalog/cakes/{{ cake.id }}/customize">{{ icon("cake") }} O‘z tortingizni yarating</a>
+  </div>
+</section>
+<script type="module" src="{{ asset('cake-preview.js') }}"></script>
 {% endif %}
 
 {% if featured %}
@@ -97,6 +123,17 @@
   {% set picture = (hits or featured) | selectattr("image_path") | list %}
   {% if picture %}<div class="aspect-4/3 overflow-hidden rounded-3xl shadow-xl">{{ photo(picture[-1], "size-full") }}</div>{% endif %}
 </section>
+
+{% if cafe.REVIEWS %}
+<section class="wrap-wide block-gap reveal">
+  <h2 class="section-title">Mijozlarimiz fikri</h2>
+  <ul class="reviews mt-6">
+    {% for name, text in cafe.REVIEWS %}
+    <li class="review"><p class="review-text">“{{ text }}”</p><p class="mt-4 text-sm font-semibold text-muted">— {{ name }}</p></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 
 <section class="wrap block-gap reveal">
   <h2 class="section-title">Bizni kuzatib boring</h2>

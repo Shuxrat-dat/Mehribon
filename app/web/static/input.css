@@ -503,6 +503,69 @@ h1, h2, h3, .font-display, .price, .section-title { font-variant-numeric: lining
 .cake-summary h2 { @apply font-display text-2xl; }
 .cake-summary dd, .cake-price li span:last-child { font-variant-numeric: tabular-nums; }
 
+/* вечером тёмная витрина с тёплым светом сверху, как лампы в кафе */
+[data-theme="dark"] body::before { background: radial-gradient(90% 55% at 50% -5%, rgb(232 160 70 / .13), transparent 70%), var(--grain); }
+
+/* единый «фирменный» вид фото: тёплая обработка и мягкая виньетка */
+.photo-frame { position: relative; isolation: isolate; }
+.photo-frame img, .product-photo img { filter: saturate(1.06) contrast(1.03) sepia(.05); }
+.photo-frame::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 40px rgb(69 8 23 / .16), inset 0 0 0 1px rgb(255 255 255 / .25); }
+
+/* подбор по поводу */
+.occasions { @apply grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5; }
+.occasion { @apply relative grid min-h-36 content-end gap-1 overflow-hidden rounded-[1.75rem] border border-line/70 bg-soft p-5 transition duration-500 hover:-translate-y-1; }
+.occasion-sign { @apply absolute right-4 top-3 text-5xl transition-transform duration-500; }
+.occasion:hover .occasion-sign { transform: rotate(-10deg) scale(1.12); }
+.occasion-row { @apply -mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1; scrollbar-width: none; }
+.occasion-pill { @apply min-h-11 shrink-0 content-center rounded-full border border-line px-4 text-sm font-semibold whitespace-nowrap transition hover:border-accent; }
+.occasion-pill[aria-current] { @apply border-accent bg-accent text-white; }
+
+/* витрина: центр крупно, соседи меньше и бледнее (scroll-driven, без JS) */
+.showcase { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4; scrollbar-width: none; padding-inline: calc(50% - min(34vw, 11rem)); }
+.showcase-item { @apply shrink-0 snap-center; width: min(68vw, 22rem); }
+@supports (animation-timeline: view()) {
+  .showcase-item { animation: showcase-focus linear both; animation-timeline: view(inline); }
+}
+@keyframes showcase-focus { 0%, 100% { transform: scale(.84); opacity: .5; } 50% { transform: none; opacity: 1; } }
+
+/* «торт дня» */
+.cake-day { @apply grid items-center gap-8 md:grid-cols-2; }
+.cake-day-stage { @apply relative aspect-square overflow-hidden rounded-[2.5rem]; background: radial-gradient(circle at 50% 38%, #fffaf4, #ead9c2 70%); box-shadow: inset 0 0 0 1px rgb(217 173 85 / .45); }
+[data-theme="dark"] .cake-day-stage { background: radial-gradient(circle at 50% 38%, #3a2a24, #1c1715 70%); }
+.cake-day-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cake-day-fallback { @apply absolute inset-[12%] size-[76%] rounded-full object-cover shadow-xl transition-opacity duration-700; }
+.cake-day-stage.ready .cake-day-fallback { opacity: 0; }
+
+/* отзывы: открытки с рукописным текстом */
+.reviews { @apply grid gap-4 md:grid-cols-3; }
+.review { @apply rounded-[1.75rem] border border-line/70 bg-page p-6; box-shadow: 0 14px 30px -20px rgb(69 8 23 / .3); }
+.review:nth-child(odd) { rotate: -1deg; }
+.review:nth-child(even) { rotate: 1deg; }
+.review-text { font-family: "Caveat", var(--font-display); font-size: 1.6rem; line-height: 1.25; color: var(--color-accent); }
+
+/* полёт товара в корзину */
+.fly { position: fixed; z-index: 70; margin: 0; border-radius: 1rem; object-fit: cover; pointer-events: none; }
+
+/* липкая полоса «цена + в корзину» на странице товара (телефон) */
+.buy-bar { @apply fixed inset-x-3 z-[25] flex items-center justify-between gap-3 rounded-full border border-gold/50 py-2 pl-5 pr-2 md:hidden; bottom: calc(4.6rem + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--color-page) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 12px 30px -12px rgb(69 8 23 / .45); transform: translateY(160%); opacity: 0; pointer-events: none; transition: transform .45s var(--ease-out), opacity .3s; }
+.buy-bar.show { transform: none; opacity: 1; pointer-events: auto; }
+body:has(.buy-bar.show) .gift { opacity: 0; pointer-events: none; }
+
+/* итог корзины как чек кафе: моноширинные цифры и зубчатый край */
+.receipt { position: relative; margin: 1.5rem 0 1.25rem; padding: 1.25rem 1.25rem 1rem; border: 1px dashed rgb(217 173 85 / .8); border-bottom: 0; background: var(--color-page); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .85rem; }
+.receipt::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -10px; height: 10px; background: linear-gradient(135deg, var(--color-page) 50%, transparent 0) 0 0 / 14px 10px repeat-x, linear-gradient(-135deg, var(--color-page) 50%, transparent 0) 0 0 / 14px 10px repeat-x; }
+.receipt-head { @apply border-b border-dashed border-line pb-2 text-center font-bold tracking-[.2em] uppercase; }
+.receipt li { @apply flex items-baseline gap-2; }
+.receipt-dots { @apply min-w-4 flex-1 border-b border-dotted border-muted/60; }
+.receipt-total { @apply mt-3 flex justify-between border-t border-dashed border-line pt-3 text-lg font-bold; }
+
+/* сезонные темы: общая механика падения, знак и цвет задаёт season_*.css */
+.season-fall { position: fixed; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; }
+.season-fall i { position: absolute; top: -40px; left: var(--x); font-style: normal; font-size: calc(1.1rem * var(--s)); color: var(--season-color, #d9ad55); animation: season-fall var(--t) linear var(--d) infinite; }
+.season-fall i::before { content: var(--glyph, "✦"); }
+@media (max-width: 767px) { .season-fall i:nth-child(n + 8) { display: none; } }
+@keyframes season-fall { 0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; } 10%, 85% { opacity: .85; } 100% { transform: translate3d(40px, 105vh, 0) rotate(260deg); opacity: 0; } }
+
 @keyframes word-up { from { transform: translateY(110%); } }
 @keyframes orbit { to { transform: rotate(1turn); } }
 @keyframes loading { from { opacity: .45; } to { opacity: 1; } }

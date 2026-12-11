@@ -20,6 +20,7 @@ from sqlalchemy import (
     false,
     func,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
 
 
@@ -108,6 +109,10 @@ class Product(Base):
     sort_order: Mapped[int] = mapped_column(default=0)
     is_active: Mapped[bool] = mapped_column(default=True)
     is_hit: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # поводы из business.OCCASIONS: по ним каталог подбирает товары
+    occasions: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), default=list, server_default="{}"
+    )
     # file_id фото, уже загруженного в Telegram: повторно файл не отправляется
     telegram_file_id: Mapped[str | None] = mapped_column(String(200))
 

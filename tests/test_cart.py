@@ -142,6 +142,23 @@ async def test_plus_minus_drawer_comment_and_my_orders(client, sweets, session_m
     assert f"№{order.id}" not in (await client.get("/account")).text
 
 
+async def test_repeat_own_order_only(client, sweets, session_maker):
+    page = await fill_cart(client, *sweets)
+    assert (await client.post("/checkout", data=checkout_form(page))).status_code == 303
+    (order,) = await all_orders(session_maker)
+    assert "Buyurtmani takrorlash" in (await client.get("/account")).text
+
+    response = await client.post("/account/repeat", data={"order_id": order.id})
+    assert response.status_code == 303 and response.headers["location"] == "/cart"
+    # тот же торт с надписью и три булочки по нынешней цене
+    cart = (await client.get("/cart")).text
+    assert "234 000 so‘m" in cart and "Tabrik" in cart
+
+    # номера нет в своей cookie: повторить нельзя
+    client.cookies.delete("orders")
+    assert (await client.post("/account/repeat", data={"order_id": order.id})).status_code == 404
+
+
 async def test_remove_forged_cookie_and_foreign_site(client, sweets):
     page = await fill_cart(client, *sweets)
     number = re.search(r'name="number" value="([0-9a-f]+)"', page)[1]

@@ -87,7 +87,7 @@
   {% if product.is_hit %}<span class="hit">Xit 🔥</span>{% endif %}
   <button type="button" class="fav" data-fav="{{ product.id }}" aria-pressed="false" aria-label="Sevimlilarga qo‘shish: {{ product.name }}">{{ icon("heart") }}</button>
   <a class="block min-w-0" href="/product/{{ product.slug }}">
-    <span class="block overflow-hidden rounded-2xl">{{ photo(product, "card-photo aspect-square w-full") }}</span>
+    <span class="photo-frame block overflow-hidden rounded-2xl">{{ photo(product, "card-photo aspect-square w-full") }}</span>
     <span class="mt-3 block break-words px-1 font-bold">{{ product.name }}</span>
     {% if product.description %}<span class="mt-1 line-clamp-2 break-words px-1 text-sm text-muted">{{ product.description }}</span>{% endif %}
   </a>
@@ -111,6 +111,31 @@
 <ul class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">
   {% for product in products %}{{ card(product) }}{% endfor %}
 </ul>
+{% endmacro %}
+
+{# витрина: торт в центре крупно, соседние меньше; листается пальцем или стрелками #}
+{% macro showcase(products) %}
+<div class="relative mt-6" data-slider>
+  <ul class="showcase">
+    {% for product in products %}
+    {% set first = '%g' | format(cafe.MIN_GRAMS / 1000) if product.unit == "kg" else 1 %}
+    <li class="showcase-item">
+      <a class="photo-frame block overflow-hidden rounded-[2rem]" href="/product/{{ product.slug }}">{{ photo(product, "card-photo aspect-[4/5] w-full") }}</a>
+      <div class="mt-4 text-center">
+        <a class="block break-words font-display text-2xl font-semibold" href="/product/{{ product.slug }}">{{ product.name }}</a>
+        <p class="price mt-2">{{ product.price | money }} <span class="font-sans text-sm font-normal text-muted">/ {{ unit_label(product.unit) }}</span></p>
+        <form method="post" action="/cart/add" class="mx-auto mt-3 max-w-56" data-quick>
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <input type="hidden" name="quantity" value="{{ first }}">
+          <button class="btn-card">Savatga qo‘shish</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <button type="button" class="arrow -left-3 top-[40%]" data-step="-1" aria-label="Oldingi" hidden>‹</button>
+  <button type="button" class="arrow -right-3 top-[40%]" data-step="1" aria-label="Keyingi" hidden>›</button>
+</div>
 {% endmacro %}
 
 {# ряд, который листается пальцем или стрелками #}

@@ -16,7 +16,7 @@
       Buyurtma kamida {{ cafe.MIN_LEAD_HOURS }} soat oldin qabul qilinadi.
     </p>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
-    <form method="post" action="/cart/add" class="mt-6 grid max-w-sm gap-4">
+    <form method="post" action="/cart/add" class="mt-6 grid max-w-sm gap-4" id="buy">
       <input type="hidden" name="product_id" value="{{ product.id }}">
       {% if product.unit == "kg" %}
       <label class="field">Og‘irligi (kg)
@@ -29,8 +29,13 @@
       <label class="field">Yozuv (ixtiyoriy)
         <input name="inscription" maxlength="{{ cafe.MAX_INSCRIPTION }}"></label>
       {% endif %}
-      <button class="btn">Savatga qo‘shish</button>
+      <button class="btn" data-buy-main>Savatga qo‘shish</button>
     </form>
+    {# телефон: цена и кнопка остаются под пальцем, когда основная кнопка уехала с экрана #}
+    <div class="buy-bar" data-buy-bar aria-hidden="true">
+      <p class="min-w-0"><span class="price text-2xl">{{ product.price | money }}</span> <span class="text-sm text-muted">/ {{ unit_label(product.unit) }}</span></p>
+      <button class="btn shrink-0 px-5" form="buy" tabindex="-1">Savatga</button>
+    </div>
     {% if product.allows_inscription %}
     <a class="btn-quiet mt-3 w-full max-w-sm" href="/catalog/cakes/{{ product.id }}/customize">3D konstruktorda yasash</a>
     {% endif %}

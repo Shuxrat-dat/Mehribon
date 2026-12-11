@@ -2,8 +2,9 @@
 {% set path = request.url.path %}
 {% set social = [("instagram", cafe.INSTAGRAM_URL, "Instagram"), ("telegram", cafe.TELEGRAM_CHANNEL_URL, "Telegram kanal")] %}
 {% set links = [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/aksiya", "Aksiyalar"), ("/delivery", "Yetkazib berish"), ("/payments", "To‘lov usullari"), ("/about", "Biz haqimizda"), ("/contacts", "Aloqa")] %}
+{% set season = cafe.SEASON_THEME if cafe.SEASON_THEME in ("navruz", "ramazon", "8mart") else "" %}
 <!doctype html>
-<html lang="uz">
+<html lang="uz"{% if season %} class="season-{{ season }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,9 +13,10 @@
 <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap">
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 {% if cafe.NEW_YEAR_THEME %}<link rel="stylesheet" href="{{ asset('new_year.css') }}">{% endif %}
+{% if season %}<link rel="stylesheet" href="{{ asset('season_' ~ season ~ '.css') }}">{% endif %}
 <script>
   // тема и анимации выбираются до отрисовки, чтобы страница не мигала
   (() => {
@@ -22,7 +24,12 @@
     root.classList.add("js");
     let theme = null;
     try { theme = localStorage.getItem("theme"); } catch {}
-    if (!theme) theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    if (!theme) {
+      // вечером (с 20:00 до 6:00 по Ташкенту) витрина сама становится тёмной, как кафе после заката
+      const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Tashkent" }).format(new Date()));
+      const evening = hour >= 20 || hour < 6;
+      theme = evening || matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
     root.dataset.theme = theme;
   })();
 </script>
@@ -30,6 +37,12 @@
 {% set busy = path == "/cart" or path.endswith("/customize") or path.startswith("/courier") or path.startswith("/owner") %}
 <body{% if cafe.NEW_YEAR_THEME %} class="ny{% if busy %} ny-calm{% endif %}{% if path.startswith('/aksiya') %} ny-aksiya{% endif %}"{% endif %}>
 {% if cafe.NEW_YEAR_THEME and not busy %}{% include "_new_year.html" %}{% endif %}
+{% if season and not busy %}
+{# сезонная тема: редкие падающие лепестки, звёзды или цветы; знак задаёт season_*.css #}
+<div class="season-fall" aria-hidden="true">
+  {% for n in range(14) %}<i style="--x:{{ (n * 41 + 5) % 96 }}%;--t:{{ 13 + (n * 5) % 10 }}s;--d:-{{ (n * 11) % 20 }}s;--s:{{ 0.8 + (n * 7) % 6 / 10 }}"></i>{% endfor %}
+</div>
+{% endif %}
 <div class="topbar">
   <div class="wrap-wide flex items-center justify-between gap-4 py-1.5">
     <p class="flex items-center gap-1.5">{{ icon("pin") }} {{ cafe.ADDRESS }}</p>

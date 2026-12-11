@@ -97,17 +97,26 @@ async def index(request: Request):
 
 
 @router.get("/menu")
-async def menu_page(request: Request, q: str = ""):
+async def menu_page(request: Request, q: str = "", occasion: str = ""):
     menu = await _menu(request)
     q = q.strip()[:50]
-    if q:
+    occasion = occasion if occasion in business.OCCASIONS else ""
+    if q or occasion:
         needle = q.casefold()
         found = (
-            (category, [item for item in items if needle in item.name.casefold()])
+            (
+                category,
+                [
+                    item
+                    for item in items
+                    if needle in item.name.casefold()
+                    and (not occasion or occasion in item.occasions)
+                ],
+            )
             for category, items in menu
         )
         menu = [(category, items) for category, items in found if items]
-    return render(request, "menu.html", menu=menu, q=q)
+    return render(request, "menu.html", menu=menu, q=q, occasion=occasion)
 
 
 @router.get("/category/{slug}")

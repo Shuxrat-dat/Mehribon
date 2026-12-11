@@ -17,6 +17,30 @@
     }
   };
 
+  // фото товара улетает в корзину; при «уменьшить движение» не летит
+  const flyToCart = (form) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const image = form.closest(".card, .showcase-item")?.querySelector("img");
+    const target = [...document.querySelectorAll("[data-cart-link]")].find((el) => el.getClientRects().length);
+    if (!image || !target) return;
+    const from = image.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const ghost = image.cloneNode();
+    ghost.className = "fly";
+    ghost.alt = "";
+    Object.assign(ghost.style, {
+      left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`,
+    });
+    document.body.append(ghost);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    ghost.animate([
+      { transform: "translate(0, 0) scale(1)" },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 90}px) scale(.55)`, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.06)`, opacity: 0.3 },
+    ], { duration: 750, easing: "cubic-bezier(.45,0,.75,.4)" }).finished.then(() => ghost.remove());
+  };
+
   const loadDrawer = async () => {
     const response = await fetch("/cart/drawer");
     if (!response.ok) throw new Error(response.status);
@@ -58,7 +82,9 @@
         await loadDrawer();
         return;
       }
-      showCount((await response.json()).count);
+      const { count } = await response.json();
+      flyToCart(form);
+      showCount(count);
       const label = (button.dataset.label ??= button.textContent);
       button.textContent = "Qo‘shildi ✓";
       setTimeout(() => { button.textContent = label; }, 1000);

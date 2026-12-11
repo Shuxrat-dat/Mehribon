@@ -1,0 +1,4 @@
+/* 8 Mart: тюльпаны и сердечки, розово-золотая кайма над шапкой */
+.season-8mart { --glyph: "♥"; --season-color: #d64a72; }
+.season-8mart .season-fall i:nth-child(2n)::before { content: "🌷"; }
+.season-8mart .site-header { border-top: 3px solid; border-image: linear-gradient(90deg, #d64a72, #f5d58a, #d64a72) 1; }

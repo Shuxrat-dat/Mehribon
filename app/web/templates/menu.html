@@ -3,16 +3,22 @@
 {% block title %}Katalog | Mehribon Boutique Cafe{% endblock %}
 {% block content %}
 <header class="page-head">
-  <h1>Katalog</h1>
+  <h1>{{ cafe.OCCASIONS[occasion] if occasion else "Katalog" }}</h1>
   <p>Tortlar, pirojniylar va ichimliklar: tanlang va savatga qo‘shing.</p>
 </header>
 <div class="wrap max-w-6xl">
+  <nav class="occasion-row" aria-label="Bayramlar">
+    <a class="occasion-pill"{% if not occasion %} aria-current="page"{% endif %} href="/menu">Hammasi</a>
+    {% for key, name in cafe.OCCASIONS.items() %}
+    <a class="occasion-pill"{% if occasion == key %} aria-current="page"{% endif %} href="/menu?occasion={{ key }}">{{ name }}</a>
+    {% endfor %}
+  </nav>
   <form id="qidiruv" class="flex scroll-mt-32 gap-2" action="/menu" role="search">
     <input class="search" type="search" name="q" value="{{ q }}" maxlength="50" placeholder="Masalan: tort" aria-label="Mahsulot qidirish">
     <button class="btn">Qidirish</button>
   </form>
   {% if not menu %}
-  <p class="mt-6 text-muted">{% if q %}“{{ q }}” bo‘yicha hech narsa topilmadi. <a class="font-semibold text-accent" href="/menu">Butun katalog</a>{% else %}Menyu tez orada qo‘shiladi.{% endif %}</p>
+  <p class="mt-6 text-muted">{% if q %}“{{ q }}” bo‘yicha hech narsa topilmadi. <a class="font-semibold text-accent" href="/menu">Butun katalog</a>{% elif occasion %}Bu bayram uchun mahsulotlar hali belgilanmagan. <a class="font-semibold text-accent" href="/menu">Butun katalog</a>{% else %}Menyu tez orada qo‘shiladi.{% endif %}</p>
   {% else %}
   <div class="catalog">
     <nav class="chips" aria-label="Kategoriyalar">

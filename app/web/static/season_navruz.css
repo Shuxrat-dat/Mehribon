@@ -1,0 +1,5 @@
+/* Navro‘z: падают розовые лепестки и листики, над шапкой цветочная кайма */
+.season-navruz { --glyph: "❀"; --season-color: #e58fa8; }
+.season-navruz .season-fall i:nth-child(3n) { --season-color: #7cb36b; }
+.season-navruz .season-fall i:nth-child(3n)::before { content: "❦"; }
+.season-navruz .site-header { border-top: 3px solid; border-image: repeating-linear-gradient(90deg, #e58fa8 0 18px, #7cb36b 18px 30px, #f5d58a 30px 42px) 1; }

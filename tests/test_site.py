@@ -41,6 +41,32 @@ async def test_menu_shows_only_active_and_escapes_html(client, session_maker):
         assert "DEMO off" not in page and "DEMO hidden" not in page
 
 
+async def test_menu_by_occasion(client, session_maker):
+    products = await seed(session_maker)
+    async with session_maker() as session:
+        category_id = products["cake"].category_id
+        session.add(Product(name="DEMO to‘y", price=1, category_id=category_id, occasions=["toy"]))
+        await session.commit()
+    page = (await client.get("/menu?occasion=toy")).text
+    assert "DEMO to‘y" in page and "DEMO &lt;b&gt;tort" not in page
+    # неизвестный повод показывает весь каталог
+    assert "DEMO &lt;b&gt;tort" in (await client.get("/menu?occasion=x")).text
+    assert 'href="/menu?occasion=toy"' in (await client.get("/")).text
+
+
+async def test_season_theme_switch(client, monkeypatch):
+    assert "season-fall" not in (await client.get("/")).text
+    monkeypatch.setattr("app.business.SEASON_THEME", "navruz")
+    page = (await client.get("/")).text
+    assert 'class="season-navruz"' in page and "season_navruz.css" in page and "season-fall" in page
+    assert "season-fall" not in (await client.get("/cart")).text
+    for name in ("navruz", "ramazon", "8mart"):
+        assert (await client.get(f"/static/season_{name}.css")).status_code == 200
+    # неизвестное имя темы ничего не ломает и ничего не включает
+    monkeypatch.setattr("app.business.SEASON_THEME", "../x")
+    assert "season" not in (await client.get("/")).text.split("<body")[0]
+
+
 async def test_menu_change_is_visible_immediately(client, session_maker):
     products = await seed(session_maker)
     await client.get("/menu")

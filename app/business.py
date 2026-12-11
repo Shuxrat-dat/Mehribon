@@ -49,6 +49,23 @@ CATEGORY_PICTURES = {
 
 # новогоднее оформление сайта: False убирает его целиком
 NEW_YEAR_THEME = True
+# другое праздничное оформление: "navruz", "ramazon", "8mart" или "" (выключено)
+SEASON_THEME = ""
+
+# поводы: ключ в адресе каталога → название; у товара отмечаются в админке
+OCCASIONS = {
+    "tugilgan-kun": "Tug‘ilgan kun",
+    "toy": "To‘y",
+    "bolalar": "Bolalar uchun",
+    "sovga": "Sovg‘a",
+}
+
+# отзывы на главной: только настоящие, присланные владельцем; пока тестовые
+REVIEWS = (
+    ("DEMO mijoz", "DEMO: bu yerda haqiqiy mijozning fikri bo‘ladi."),
+    ("DEMO mijoz", "DEMO: egasi yuborgan sharhlar shu kartalarda ko‘rinadi."),
+    ("DEMO mijoz", "DEMO: sharh matni tez orada qo‘shiladi."),
+)
 
 PROMO_RULES =("DEMO: shartlar tez orada e‘lon qilinadi",)
 
