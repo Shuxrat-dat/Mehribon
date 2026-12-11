@@ -12,6 +12,11 @@ MAP_URL = "https://www.google.com/maps/search/?api=1&query=Juma+shahri+Pastdargo
 
 INSTAGRAM_URL = "https://www.instagram.com/mehribon_boutique_cafe/"
 TELEGRAM_CHANNEL_URL = "https://t.me/MehribonShirinliklari"
+# последние ролики для карусели «Biz haqimizda», новые первыми (код из ссылки /reel/<код>/)
+INSTAGRAM_REELS = (
+    "DgxsSE0N6g8", "DgxKIatNqwC", "Dgw9-KIPatk", "Dguc_vCNlMi", "DgrFhTMqCy8",
+    "Dgp8g1bRX5Q", "Dgfi3xqt495", "DgcDLhhNCBA", "DgZ5KSYtq5S", "DgYAGpRtIPs",
+)
 
 OPEN_HOUR = 11
 CLOSE_HOUR = 23

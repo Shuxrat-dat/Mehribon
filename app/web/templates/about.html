@@ -14,4 +14,30 @@
     <a class="btn-quiet" href="/contacts">Manzil va aloqa</a>
   </div>
 </div>
+
+<section class="wrap reels" aria-labelledby="reels-title">
+  <div class="reels-head">
+    <h2 id="reels-title">Instagram’dagi roliklarimiz</h2>
+    <div class="reels-arrows">
+      <button type="button" data-step="-1" aria-label="Oldingi roliklar">←</button>
+      <button type="button" data-step="1" aria-label="Keyingi roliklar">→</button>
+    </div>
+  </div>
+  <ul class="reels-track">
+    {% for code in cafe.INSTAGRAM_REELS %}
+    <li class="reel">
+      <div class="reel-card">
+        <iframe src="https://www.instagram.com/reel/{{ code }}/embed/" title="Instagram rolik {{ loop.index }}" loading="lazy" scrolling="no" tabindex="-1"></iframe>
+        <button type="button" class="reel-open" data-code="{{ code }}" aria-label="{{ loop.index }}-rolikni ochish"></button>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <a class="btn-quiet" href="{{ cafe.INSTAGRAM_URL }}" target="_blank" rel="noopener">Barchasi Instagram’da →</a>
+  <dialog class="reel-dialog" aria-label="Instagram rolik">
+    <form method="dialog"><button aria-label="Yopish">✕</button></form>
+    <iframe title="Instagram rolik" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+  </dialog>
+</section>
+<script src="{{ asset('reels.js') }}" defer></script>
 {% endblock %}

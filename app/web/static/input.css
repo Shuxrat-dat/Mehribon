@@ -407,6 +407,55 @@ html { scroll-behavior: smooth; }
   .card:hover .card-photo, .circle:hover .card-photo { transform: scale(1.04); }
 }
 
+/* ---------- ролики Instagram на /about ---------- */
+.reels { margin-top: 3.5rem; }
+.reels-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.reels-head h2 { font-family: var(--font-display, serif); font-size: 1.75rem; font-weight: 700; }
+.reels-arrows { display: flex; gap: .5rem; }
+.reels-arrows button {
+  width: 2.75rem; height: 2.75rem; border-radius: 9999px; border: 1px solid #d9ad55;
+  color: #790d27; cursor: pointer; transition: background-color .2s, color .2s, transform .2s;
+}
+.reels-arrows button:hover { background: #790d27; color: #fff; transform: scale(1.08); }
+.reels-track {
+  display: flex; gap: 20px; overflow-x: auto; padding: 1.5rem .5rem 2rem; scroll-snap-type: x mandatory;
+  scroll-behavior: smooth; scrollbar-width: none;
+}
+/* карточка 9:16; плеер Instagram уже 326px не бывает, чёрные поля по бокам срезаются */
+.reel { flex: 0 0 230px; scroll-snap-align: center; perspective: 900px; transition: transform .35s, filter .35s; }
+.reel-card {
+  position: relative; height: 408px; overflow: hidden; border-radius: 1.25rem; background: #450817;
+  box-shadow: 0 8px 24px rgb(69 8 23 / .18);
+  transform: rotateY(calc(var(--x, 0) * 12deg)) rotateX(calc(var(--y, 0) * -12deg));
+  transition: transform .2s ease-out, box-shadow .35s;
+}
+/* шапка плеера (54px) и подвал срезаны */
+.reel-card iframe {
+  position: absolute; top: -54px; left: -48px; max-width: none; width: 326px; height: 640px; border: 0;
+  transform: translate(calc(var(--x, 0) * -14px), calc(var(--y, 0) * -14px)); transform-origin: 163px 258px;
+  transition: scale .45s ease, transform .2s ease-out;
+}
+.reel-open { position: absolute; inset: 0; width: 100%; cursor: pointer; }
+.reel-open::after {
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(circle at calc(50% + var(--x, 0) * 100%) calc(50% + var(--y, 0) * 100%),
+    rgb(245 213 138 / .35), transparent 55%);
+}
+@media (hover: hover) {
+  .reel:hover { transform: translateY(-10px) scale(1.04); }
+  .reels-track:has(.reel:hover) .reel:not(:hover) { transform: scale(.95); filter: brightness(.7) saturate(.8); }
+  .reel:hover .reel-card { box-shadow: 0 20px 45px rgb(69 8 23 / .35), 0 0 0 2px #d9ad55; }
+  .reel:hover iframe { scale: 1.08; }
+  .reel:hover .reel-open::after { opacity: 1; }
+}
+.reel-dialog { margin: auto; padding: 0; border: 0; border-radius: 1rem; background: #fff; overflow: hidden; }
+.reel-dialog::backdrop { background: rgb(20 4 8 / .75); backdrop-filter: blur(4px); }
+.reel-dialog[open] { animation: reel-in .3s ease-out; }
+.reel-dialog iframe { display: block; width: min(400px, 94vw); height: min(700px, 82vh); border: 0; }
+.reel-dialog form { display: flex; justify-content: flex-end; }
+.reel-dialog form button { width: 2.75rem; height: 2.5rem; cursor: pointer; color: #790d27; }
+@keyframes reel-in { from { opacity: 0; transform: scale(.92); } }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   .js .reveal { opacity: 1; transform: none; }
