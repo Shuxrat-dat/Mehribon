@@ -142,7 +142,7 @@
   .s-brand span { font-size: .6rem; letter-spacing: .35em; text-transform: uppercase; color: #f5d58a; }
   .s-head { grid-area: head; display: grid; justify-items: center; gap: .5rem; width: 100%; max-width: 38rem; }
   .s-eyebrow { display: flex; align-items: center; gap: .6rem; font-size: .75rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #f5d58a; }
-  .s-title { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: clamp(2.6rem, min(12vw, 11vh), 6.5rem); line-height: 1.1; padding: 0 .15em; background: linear-gradient(100deg, #d9ad55 0%, #f5d58a 30%, #fff8dc 40%, #d9ad55 55%, #f5d58a 80%, #d9ad55 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 10px #0006); }
+  .s-title { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: clamp(2.6rem, min(12vw, 11vh), 6.5rem); line-height: 1.1; padding: 0 .15em .12em; background: linear-gradient(100deg, #d9ad55 0%, #f5d58a 30%, #fff8dc 40%, #d9ad55 55%, #f5d58a 80%, #d9ad55 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 10px #0006); }
   .s-lead { display: flex; align-items: center; gap: .75rem; border: 1px solid #d9ad55; border-radius: 2rem; padding: .55rem 1.2rem; font-size: clamp(.85rem, 2.1vh, 1.15rem); text-align: left; background: #ffffff10; }
   .s-lead .s-icon { font-size: 1.9rem; color: #f5d58a; }
   .s-stage { grid-area: stage; position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "car car" "left right"; align-items: end; width: 100%; max-width: 26rem; }
@@ -179,16 +179,45 @@
     .s-podium { position: absolute; left: 0; bottom: 0; }
     .s-rays { top: 50%; }
   }
-  /* компьютер: слева 45% с текстом, справа 55% с машиной */
-  @media (min-width: 900px) {
-    .splash-body { --fly-x: 26vw; --fly-y: 27dvh; display: grid; height: 100dvh; min-height: 36rem; column-gap: 2vw; row-gap: 1.8vh; padding: 1.5vh 4vw; justify-items: center; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); grid-template-rows: 1fr auto auto auto auto auto 1fr; grid-template-areas: ". stage" "brand stage" "head stage" "prizes stage" "steps stage" "enter stage" ". stage"; }
-    .s-stage { max-width: none; height: 100%; justify-self: stretch; }
-    .s-stage .s-car { left: 19%; width: 62%; bottom: 8%; height: 88%; }
-    .s-stage .s-side { width: 31%; height: 62%; bottom: 11%; }
-    .s-podium { bottom: 3%; height: 15%; }
-    .s-badge { top: 4%; }
-    .s-title { white-space: nowrap; font-size: clamp(2.6rem, min(5.6vw, 11vh), 6.5rem); }
-    .s-enter { position: relative; bottom: 0; }
+  .s-art, .s-br { display: none; }
+  .s-easy { border: 1px solid #d9ad55; border-radius: 99px; padding: .2rem 1rem; font-size: .8rem; font-weight: 600; }
+  /* компьютер: холст 1388×695 как на образце, все размеры в его пикселях (--u) */
+  @media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+    .splash { background: linear-gradient(#6e0422, #48031a); }
+    .splash[open] { display: flex; }
+    .splash-body { --fly-x: 0px; --fly-y: 38dvh; display: block; flex: none; margin: auto; padding: 0; width: min(100%, calc(100dvh * 1388 / 695)); min-height: 0; aspect-ratio: 1388 / 695; container-type: inline-size; }
+    .splash-body * { --u: calc(100cqw / 1388); }
+    .s-br { display: inline; }
+    .s-car, .s-side, .s-podium, .s-rays, .s-ribbon { display: none; }
+    .s-art { display: block; position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent), linear-gradient(transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent), linear-gradient(transparent, #000 3%, #000 97%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+    .s-brand { position: absolute; left: calc(560 * var(--u)); top: calc(20 * var(--u)); width: calc(290 * var(--u)); }
+    .s-brand .s-icon { width: calc(42 * var(--u)); height: calc(36 * var(--u)); }
+    .s-brand b { font-size: calc(40 * var(--u)); }
+    .s-brand span { display: flex; align-items: center; gap: calc(8 * var(--u)); margin-top: calc(6 * var(--u)); white-space: nowrap; font-size: calc(11 * var(--u)); color: #fff; }
+    .s-brand span::before, .s-brand span::after { content: ""; width: calc(18 * var(--u)); height: 1px; background: #d9ad55; }
+    .s-head { position: absolute; inset: 0; display: block; max-width: none; }
+    .s-eyebrow { position: absolute; left: calc(188 * var(--u)); top: calc(115 * var(--u)); width: calc(318 * var(--u)); height: calc(40 * var(--u)); justify-content: center; gap: calc(11 * var(--u)); white-space: nowrap; font-size: calc(15 * var(--u)); letter-spacing: .2em; }
+    .s-eyebrow::before, .s-eyebrow::after { content: ""; width: calc(28 * var(--u)); height: 1px; flex: none; background: #d9ad55; }
+    .s-eyebrow .s-icon { width: calc(38 * var(--u)); height: calc(38 * var(--u)); }
+    .s-title { position: absolute; left: calc(95 * var(--u)); top: calc(156 * var(--u)); width: calc(520 * var(--u)); white-space: nowrap; font-size: calc(72 * var(--u)); line-height: 1.2; }
+    .s-lead { position: absolute; left: calc(118 * var(--u)); top: calc(253 * var(--u)); width: calc(457 * var(--u)); height: calc(75 * var(--u)); border-radius: 99px; padding: 0 0 0 calc(32 * var(--u)); gap: calc(26 * var(--u)); white-space: nowrap; font-size: calc(16.5 * var(--u)); line-height: calc(23 * var(--u)); }
+    .s-lead .s-icon { width: calc(44 * var(--u)); height: calc(44 * var(--u)); }
+    .s-prizes { position: absolute; left: calc(79 * var(--u)); top: calc(346 * var(--u)); max-width: none; display: grid; grid-template-columns: repeat(4, calc(126 * var(--u))); gap: calc(10 * var(--u)); font-size: calc(11.5 * var(--u)); line-height: calc(14 * var(--u)); text-align: left; }
+    .s-prizes li { height: calc(46 * var(--u)); gap: calc(8 * var(--u)); padding: 0 0 0 calc(13 * var(--u)); white-space: nowrap; }
+    .s-prizes .s-icon { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+    .s-easy { position: absolute; left: calc(229 * var(--u)); top: calc(414 * var(--u)); width: calc(234 * var(--u)); height: calc(31 * var(--u)); display: grid; place-content: center; padding: 0; white-space: nowrap; font-size: calc(14 * var(--u)); color: #f5d58a; }
+    .s-easy::before, .s-easy::after { content: ""; position: absolute; top: 50%; right: 100%; width: calc(93 * var(--u)); height: 1px; background: #d9ad5588; }
+    .s-easy::after { right: auto; left: 100%; }
+    .s-steps { position: absolute; left: calc(130 * var(--u)); top: calc(452 * var(--u)); max-width: none; width: auto; grid-template-columns: repeat(3, calc(108 * var(--u))); column-gap: calc(53 * var(--u)); font-size: calc(12 * var(--u)); }
+    .s-steps li { position: relative; height: calc(100 * var(--u)); gap: calc(7 * var(--u)); padding: 0; border-radius: calc(54 * var(--u)) calc(54 * var(--u)) 0 0; background: linear-gradient(#ffffff12, transparent); }
+    .s-steps li::before { width: calc(28 * var(--u)); font-size: calc(14 * var(--u)); }
+    .s-steps li:not(:last-child)::after { content: "›"; position: absolute; left: calc(100% + 19 * var(--u)); top: calc(34 * var(--u)); font-size: calc(32 * var(--u)); line-height: 1; color: #f5d58a; }
+    .s-steps .s-icon { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+    .s-enter { position: absolute; left: calc(225 * var(--u)); top: calc(576 * var(--u)); bottom: auto; width: calc(243 * var(--u)); min-height: 0; height: calc(53 * var(--u)); font-size: calc(17 * var(--u)); }
+    /* медальон уже на картинке: здесь только его свечение и текст для скринридера */
+    .s-stage { position: absolute; inset: 0; max-width: none; height: 100%; min-height: 0; pointer-events: none; }
+    .s-badge { left: calc(1141 * var(--u)); top: calc(63 * var(--u)); right: auto; width: calc(184 * var(--u)); border: 0; outline: 0; background: none; color: transparent; font-size: 1px; }
+    .splash.play .splash-body .s-stage { animation: none; }
   }
   /* пока картинка не загрузилась, ничего не показываем */
   .splash:not(.play) .splash-body > :not(.s-enter) { opacity: 0; }
@@ -196,6 +225,8 @@
   .splash.play .s-brand { animation: logo-fly 2s cubic-bezier(.6,0,.2,1) both; }
   .splash.play .s-head { animation: rise 1s 1.9s both; }
   .splash.play .s-stage { animation: drive-in 1.5s 1.9s cubic-bezier(.2,.9,.25,1.12) both; }
+  .splash.play .s-art { animation: art-in 1.5s 1.9s ease-out both; }
+  .splash.play .s-easy { animation: rise .8s 2.5s both; }
   .splash.play .s-prizes { animation: rise .8s 2.4s both; }
   .splash.play .s-steps { animation: rise .8s 2.6s both; }
   .splash.play .s-badge { animation: pop .7s 3.1s cubic-bezier(.2,1.6,.4,1) both, glow 2s 3.8s infinite; }
@@ -234,6 +265,7 @@ h1, h2, .section-title { font-family: var(--font-display); }
 @keyframes slide-in { from { transform: translateX(-100%); } }
 @keyframes logo-fly { 0% { opacity: 0; transform: translate(var(--fly-x), var(--fly-y)) scale(1.3); } 25%, 55% { opacity: 1; transform: translate(var(--fly-x), var(--fly-y)) scale(1.9); } 100% { transform: none; } }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 12px 2px #f5d58a55; } 50% { box-shadow: 0 0 36px 12px #f5d58aaa; } }
+@keyframes art-in { from { opacity: 0; transform: scale(1.07); } }
 @keyframes drive-in { from { opacity: 0; transform: translateY(12%) scale(.55); } }
 @keyframes pop { from { opacity: 0; transform: scale(0) rotate(-40deg); } }
 @keyframes spin { to { rotate: 1turn; } }

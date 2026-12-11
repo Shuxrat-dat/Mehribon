@@ -14,6 +14,8 @@
   <svg class="s-ribbon s-ribbon-end" viewBox="0 0 200 200" aria-hidden="true"><path d="M0 120C50 105 90 55 105 0h22C112 70 65 128 0 146zM0 158C70 140 128 80 152 0h6C138 90 80 156 0 166z"/></svg>
 
   <div class="splash-body" tabindex="-1" autofocus>
+    {# компьютер: картинная часть образца без текстов; на телефоне скрыта #}
+    <img class="s-art" data-src="/static/img/aksiya-art.webp" alt="Sovg‘a lentali Chevrolet Damas va maishiy texnika" width="2082" height="1042">
     <div class="s-brand">
       {{ icon("cake") }}
       <b>Mehribon</b>
@@ -22,7 +24,7 @@
     <div class="s-head">
       <p class="s-eyebrow">Yangi Yil {{ icon("gift") }} aksiyasi</p>
       <h2 id="splash-title" class="s-title">Katta Aksiya!</h2>
-      <p class="s-lead">{{ icon("cart") }}<span>Mehribon do‘konidan xarid qiling va ajoyib sovrinlar yutib oling!</span></p>
+      <p class="s-lead">{{ icon("cart") }}<span>Mehribon do‘konidan xarid qiling va <br class="s-br">ajoyib sovrinlar yutib oling!</span></p>
     </div>
     <div class="s-stage">
       <div class="s-rays"></div>
@@ -33,15 +35,16 @@
       <p class="s-badge"><span aria-hidden="true">♛</span>Bosh sovrin <strong>DAMAS</strong></p>
     </div>
     <ul class="s-prizes" aria-label="Sovrinlar">
-      <li>{{ icon("tv") }}Televizorlar</li>
-      <li>{{ icon("fridge") }}Sovutkichlar</li>
-      <li>{{ icon("washer") }}Kir yuvish mashinalari</li>
-      <li>{{ icon("gift") }}Va boshqa sovrinlar</li>
+      <li>{{ icon("tv") }}<span>Televizorlar</span></li>
+      <li>{{ icon("fridge") }}<span>Sovutkichlar</span></li>
+      <li>{{ icon("washer") }}<span>Kir yuvish <br class="s-br">mashinalari</span></li>
+      <li>{{ icon("gift") }}<span>va boshqa <br class="s-br">sovrinlar</span></li>
     </ul>
-    <ol class="s-steps" aria-label="Ishtirok etish juda oson">
-      <li>{{ icon("cart") }}Xarid qiling</li>
-      <li>{{ icon("ticket") }}Aksiyada ishtirok eting</li>
-      <li>{{ icon("gift") }}Damasni yutib oling!</li>
+    <p class="s-easy">Ishtirok etish juda oson!</p>
+    <ol class="s-steps" aria-label="Ishtirok etish">
+      <li>{{ icon("cart") }}<span>Xarid qiling</span></li>
+      <li>{{ icon("ticket") }}<span>Aksiyada <br class="s-br">ishtirok eting</span></li>
+      <li>{{ icon("gift") }}<span>Damasni <br class="s-br">yutib oling!</span></li>
     </ol>
     <button type="button" class="s-enter" data-close>Sotuvga kirish <span aria-hidden="true">›</span></button>
   </div>
