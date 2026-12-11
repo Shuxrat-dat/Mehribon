@@ -1,0 +1,80 @@
+{% extends "sqladmin/layout.html" %}
+{% block head_tail %}
+{# доска обновляется сама раз в минуту: новые заказы видны без нажатий #}
+{% if not kitchen %}<meta http-equiv="refresh" content="60">{% endif %}
+<style>
+  .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: .75rem; overflow-x: auto; padding-bottom: .5rem; }
+  .kcol { background: var(--tblr-bg-surface-secondary); border-radius: 12px; padding: .6rem; min-height: 8rem; }
+  .kcol h4 { display: flex; justify-content: space-between; margin: 0 0 .5rem; font-size: .95rem; }
+  .korder { display: block; background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); border-radius: 10px; padding: .55rem .65rem; margin-bottom: .5rem; color: inherit; }
+  .korder:hover { border-color: var(--tblr-primary); text-decoration: none; }
+  .korder .time { font-size: 1.15rem; font-weight: 700; }
+  .korder ul { margin: .3rem 0 0; padding-left: 1rem; font-size: .85rem; }
+  .kcol.rejected .korder { opacity: .6; }
+  .done-line td { color: var(--tblr-secondary); text-decoration: line-through; }
+  @media print {
+    .navbar, aside, header, .no-print, .page-header { display: none !important; }
+    .page-wrapper, .page-body, .container-xl { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    .card { border: 0 !important; box-shadow: none !important; }
+    body { font-size: 12pt; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="col-12">
+  <div class="card">
+    <div class="card-header flex-wrap gap-2">
+      <h3 class="card-title me-auto">{{ day.strftime("%d.%m.%Y") }}{% if day == today %} — bugun{% endif %}: {{ count }} ta buyurtma</h3>
+      <div class="btn-group no-print">
+        <a class="btn{% if not kitchen %} btn-primary{% endif %}" href="?date={{ day }}">Buyurtmalar doskasi</a>
+        <a class="btn{% if kitchen %} btn-primary{% endif %}" href="?date={{ day }}&view=kitchen">Oshxona ro‘yxati</a>
+      </div>
+      <form class="d-flex gap-2 no-print" method="get">
+        {% if kitchen %}<input type="hidden" name="view" value="kitchen">{% endif %}
+        <a class="btn" href="?date={{ prev }}{% if kitchen %}&view=kitchen{% endif %}" aria-label="Oldingi kun">◀</a>
+        <input class="form-control" type="date" name="date" value="{{ day }}" onchange="this.form.submit()" aria-label="Sana">
+        <a class="btn" href="?date={{ next }}{% if kitchen %}&view=kitchen{% endif %}" aria-label="Keyingi kun">▶</a>
+      </form>
+      {% if kitchen %}<button class="btn btn-outline-primary no-print" onclick="print()">🖨 Chop etish</button>{% endif %}
+    </div>
+    <div class="card-body">
+      {% if not kitchen %}
+      <p class="text-secondary no-print">Holatni Telegram guruhidagi tugmalar bilan o‘zgartiring — doska har daqiqada o‘zi yangilanadi.</p>
+      <div class="kanban">
+        {% for status, label, orders in columns %}
+        <section class="kcol {{ status }}">
+          <h4><span>{{ label }}</span><span class="badge">{{ orders | length }}</span></h4>
+          {% for order in orders %}
+          <a class="korder" href="{{ url_for('admin:details', identity='order', pk=order.id) }}">
+            <div class="d-flex justify-content-between"><span class="time">{{ order.due_at.astimezone(tz).strftime("%H:%M") }}</span><span class="text-secondary">№{{ order.id }}</span></div>
+            <div>{{ order.customer_name }} · {{ "🚚 yetkazish" if order.delivery_type == "delivery" else "🏠 olib ketish" }}</div>
+            <ul>{% for item in order.items %}<li>{{ item.product_name }} — {{ amount(item.quantity, item.unit) }}</li>{% endfor %}</ul>
+            <div class="mt-1 fw-bold">{{ money(order.total_price) }}</div>
+          </a>
+          {% endfor %}
+        </section>
+        {% endfor %}
+      </div>
+      {% else %}
+      <h4>Jami tayyorlash kerak</h4>
+      <table class="table table-sm mb-4">
+        <thead><tr><th>Mahsulot</th><th>Miqdor</th></tr></thead>
+        <tbody>
+          {% for name, total in summary %}<tr><td>{{ name }}</td><td class="text-nowrap fw-bold">{{ total }}</td></tr>
+          {% else %}<tr><td colspan="2" class="text-secondary">Bu kunga buyurtma yo‘q</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      <h4>Vaqt bo‘yicha</h4>
+      <table class="table table-sm">
+        <thead><tr><th>Vaqt</th><th>№</th><th>Mahsulot</th><th>Miqdor</th><th>Yozuv / dizayn</th></tr></thead>
+        <tbody>
+          {% for time, number, name, quantity, details, done in lines %}
+          <tr{% if done %} class="done-line"{% endif %}><td class="fw-bold">{{ time }}</td><td>{{ number }}</td><td>{{ name }}</td><td class="text-nowrap">{{ quantity }}</td><td>{{ details }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

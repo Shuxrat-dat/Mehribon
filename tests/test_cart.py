@@ -20,6 +20,7 @@ from app.db.models import (
 )
 from app.services import orders
 from app.web.main import create_app
+from tests.conftest import TEST_PASSWORD
 
 BASE = "https://testserver"
 
@@ -246,3 +247,27 @@ async def test_closed_day_and_day_limit(client, sweets, session_maker):
         (await session.scalar(select(Order))).status = OrderStatus.REJECTED
         await session.commit()
     assert (await client.post("/checkout", data=checkout_form(page))).status_code == 303
+
+
+async def test_day_board_kitchen_and_customers(client, sweets, session_maker):
+    page = await fill_cart(client, *sweets)
+    form = checkout_form(page)
+    assert (await client.post("/checkout", data=form)).status_code == 303
+    day = form["day"]
+    login = {"username": "admin", "password": TEST_PASSWORD}
+    assert (await client.get(f"/admin/day?date={day}")).status_code == 302  # без входа нельзя
+    await client.post("/admin/login", data=login)
+
+    board = (await client.get(f"/admin/day?date={day}")).text
+    assert "DEMO mijoz" in board and "DEMO tort" in board and "1 ta buyurtma" in board
+    kitchen = (await client.get(f"/admin/day?date={day}&view=kitchen")).text
+    assert "1,5 kg" in kitchen and "3 dona" in kitchen and "«Tabrik»" in kitchen
+    assert (
+        "Bu kunga buyurtma yo‘q"
+        in (await client.get("/admin/day?date=2000-01-01&view=kitchen")).text
+    )
+
+    customers = (await client.post("/admin/customers", data={"query": "90 123"})).text
+    assert "DEMO mijoz" in customers and "+998901234567" in customers
+    nobody = (await client.post("/admin/customers", data={"query": "DEMO yo‘q"})).text
+    assert "Mijoz topilmadi" in nobody

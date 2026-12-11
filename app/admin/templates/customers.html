@@ -1,0 +1,34 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<div class="col-12">
+  <div class="card">
+    <form method="post" class="card-header flex-wrap gap-2">
+      <h3 class="card-title me-auto">Mijozlar: {{ total }}</h3>
+      <input class="form-control w-auto" type="search" name="query" value="{{ query }}" maxlength="50" placeholder="Ism yoki telefon" aria-label="Qidiruv">
+      <select class="form-select w-auto" name="sort" aria-label="Tartib">
+        {% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary">Ko‘rsatish</button>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table">
+        <thead><tr><th>Mijoz</th><th>Telefon</th><th>Buyurtmalar</th><th>Bajarilganlar summasi</th><th>Oxirgi buyurtma</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td class="text-nowrap"><a href="tel:{{ row.phone }}">{{ row.phone }}</a></td>
+            <td>{{ row.orders }}{% if row.orders >= 3 %} <span class="badge bg-green-lt">doimiy</span>{% endif %}</td>
+            <td class="text-nowrap">{{ money(row.spent) }}</td>
+            <td class="text-nowrap">{{ row.last_at.astimezone(tz).strftime("%d.%m.%Y") }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-secondary">Mijoz topilmadi</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if total > rows | length %}<div class="card-footer text-secondary">Birinchi {{ rows | length }} tasi ko‘rsatilgan. Qidiruvdan foydalaning.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

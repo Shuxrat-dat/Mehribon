@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqladmin import Admin
 
 from app.admin.auth import AdminAuth
+from app.admin.daywork import CustomersView, DayView
 from app.admin.security import AdminGuardMiddleware, LoginLimiter
 from app.admin.stats import StatsView
 from app.admin.views import (
@@ -72,8 +73,10 @@ def create_app() -> FastAPI:
         templates_dir=str(Path(__file__).parent.parent / "admin" / "templates"),
     )
     StatsView.sessions = app.state.session_maker
+    DayView.sessions = CustomersView.sessions = app.state.session_maker
     for view in (
-        *(StatsView, CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin),
+        *(DayView, StatsView, CustomersView),
+        *(CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin),
         *(CakeOptionAdmin, CakeDesignAdmin),
         *(BannerAdmin, ReviewAdmin, ClosedDayAdmin, SiteSettingsAdmin),
     ):
