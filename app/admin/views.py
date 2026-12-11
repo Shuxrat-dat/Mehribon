@@ -1,15 +1,19 @@
 import anyio
 from argon2 import PasswordHasher
 from markupsafe import Markup
-from sqladmin import ModelView
+from sqladmin import ModelView, expose
 from sqladmin.fields import FileField
+from sqlalchemy import func, select, update
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
 from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
 from wtforms import FloatField, PasswordField, SelectField, SelectMultipleField
 from wtforms.validators import Length, NumberRange, Optional, Regexp
+from wtforms.widgets import CheckboxInput, ListWidget
 
 from app.admin.images import MAX_BYTES, save_product_image, webp_path
-from app.business import OCCASIONS, TASHKENT
+from app.business import OCCASIONS, TASHKENT, money
 from app.config import get_settings
 from app.db.models import Branch, CakeDesign, CakeOption, Category, Courier, Order, Product
 from app.services.cakes import KINDS, MODELS, valid_key
@@ -74,6 +78,11 @@ class ProductAdmin(ModelView, model=Product):
     ]
     column_searchable_list = [Product.name]
     column_default_sort = "sort_order"
+    # список товаров: карточки по вкладкам категорий, порядок перетаскиванием
+    list_template = "product_board.html"
+    create_template = "product_create.html"
+    edit_template = "product_edit.html"
+    # место в категории задаётся на доске, вручную номер не вводится
     form_columns = [
         Product.category,
         Product.name,
@@ -82,7 +91,6 @@ class ProductAdmin(ModelView, model=Product):
         Product.unit,
         Product.allows_inscription,
         Product.image_path,
-        Product.sort_order,
         Product.is_hit,
         Product.occasions,
         Product.is_active,
@@ -110,8 +118,8 @@ class ProductAdmin(ModelView, model=Product):
         Product.image_path: "Rasm",
         Product.sort_order: "Tartib",
         Product.is_hit: "Xit",
-        Product.occasions: "Bayramlar (Ctrl bilan bir nechtasi)",
-        Product.is_active: "Faol",
+        Product.occasions: "Bayramlar",
+        Product.is_active: "Saytda ko‘rinadi",
     }
     column_formatters = {Product.unit: _uz}
     column_formatters_detail = {
@@ -125,9 +133,114 @@ class ProductAdmin(ModelView, model=Product):
     }
     form_args = {
         "unit": {"choices": [("piece", "dona"), ("kg", "kg")]},
-        "occasions": {"choices": list(OCCASIONS.items())},
-        "price": {"validators": [NumberRange(min=1, max=100_000_000)]},
+        # галочки вместо списка с Ctrl
+        "occasions": {
+            "choices": list(OCCASIONS.items()),
+            "widget": ListWidget(prefix_label=False),
+            "option_widget": CheckboxInput(),
+        },
+        "price": {
+            "validators": [NumberRange(min=1, max=100_000_000)],
+            "description": "Faqat raqam, masalan 120000. Kg uchun: 1 kg narxi.",
+        },
+        "allows_inscription": {"description": "Mijoz tort ustiga yozuv buyurtma qila oladi."},
+        "is_hit": {"description": "Bosh sahifadagi «Xitlar» vitrinasida chiqadi."},
     }
+
+    async def list_context(self, request: Request) -> dict:
+        async with self.session_maker() as session:
+            categories = list(
+                await session.scalars(select(Category).order_by(Category.sort_order, Category.id))
+            )
+            products = list(
+                await session.scalars(select(Product).order_by(Product.sort_order, Product.id))
+            )
+        tab = request.query_params.get("category", "")
+        current = next((c for c in categories if str(c.id) == tab), None)
+        current = current or (categories[0] if categories else None)
+        counts = {c.id: 0 for c in categories}
+        for product in products:
+            counts[product.category_id] = counts.get(product.category_id, 0) + 1
+        return {
+            "categories": categories,
+            "current": current,
+            "counts": counts,
+            "products": [p for p in products if current and p.category_id == current.id],
+            "photo": lambda p: f"/media/{webp_path(p.image_path)}" if p.image_path else "",
+            "money": money,
+            "unit": lambda p: UZ[p.unit],
+        }
+
+    async def _product(self, session, form) -> Product:
+        raw = str(form.get("product_id", ""))
+        product = (
+            await session.get(Product, int(raw)) if raw.isdecimal() and len(raw) < 10 else None
+        )
+        if product is None:
+            raise HTTPException(status_code=404)
+        return product
+
+    @expose("/board/order", methods=["POST"])
+    async def board_order(self, request: Request) -> Response:
+        """Новый порядок товаров одной категории: места 1, 2, 3… по присланному списку."""
+        form = await request.form()
+        raw = str(form.get("ids", ""))[:5000].split(",")
+        if not all(item.isdecimal() and len(item) < 10 for item in raw):
+            raise HTTPException(status_code=400)
+        ids = [int(item) for item in raw]
+        async with self.session_maker() as session:
+            found = await session.scalars(select(Product.category_id).where(Product.id.in_(ids)))
+            # все товары из одной категории и без повторов, иначе это не перестановка
+            if len(set(ids)) != len(ids) or len(set(found.all())) != 1:
+                raise HTTPException(status_code=400)
+            for place, product_id in enumerate(ids, start=1):
+                await session.execute(
+                    update(Product).where(Product.id == product_id).values(sort_order=place)
+                )
+            await session.commit()
+        return Response(status_code=204)
+
+    @expose("/board/toggle", methods=["POST"])
+    async def board_toggle(self, request: Request) -> Response:
+        """Переключатель на карточке: показывать на сайте или «Xit»."""
+        form = await request.form()
+        field = str(form.get("field", ""))
+        if field not in ("is_active", "is_hit"):
+            raise HTTPException(status_code=400)
+        async with self.session_maker() as session:
+            product = await self._product(session, form)
+            setattr(product, field, form.get("value") == "1")
+            await session.commit()
+            return JSONResponse({"value": getattr(product, field)})
+
+    @expose("/board/price", methods=["POST"])
+    async def board_price(self, request: Request) -> Response:
+        form = await request.form()
+        raw = str(form.get("price", "")).replace(" ", "")
+        if not (raw.isdecimal() and 1 <= int(raw) <= 100_000_000):
+            return JSONResponse({"error": "Narx 1 dan 100 000 000 gacha bo‘lsin"}, status_code=400)
+        async with self.session_maker() as session:
+            product = await self._product(session, form)
+            product.price = int(raw)
+            await session.commit()
+            return JSONResponse({"price": product.price, "text": money(product.price)})
+
+    async def after_model_change(
+        self, data: dict, model: Product, is_created: bool, request: Request
+    ) -> None:
+        if not is_created:
+            return
+        # новый товар встаёт последним в своей категории
+        async with self.session_maker() as session:
+            last = await session.scalar(
+                select(func.max(Product.sort_order)).where(
+                    Product.category_id == model.category_id, Product.id != model.id
+                )
+            )
+            await session.execute(
+                update(Product).where(Product.id == model.id).values(sort_order=(last or 0) + 1)
+            )
+            await session.commit()
 
     async def on_model_change(
         self, data: dict, model: Product, is_created: bool, request: Request

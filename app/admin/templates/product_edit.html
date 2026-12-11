@@ -1,0 +1,6 @@
+{% extends "sqladmin/edit.html" %}
+{% block tail %}
+{{ super() }}
+{% if obj is defined and obj.image_path %}<script>window.productPhoto = {{ ("/media/" ~ obj.image_path) | tojson }};</script>{% endif %}
+<script src="/static/admin-products.js"></script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "sqladmin/layout.html" %}
+{% block head_tail %}
+<style>
+  .board { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+  @media (max-width: 575px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } }
+  .pcard { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--tblr-border-color); border-radius: 14px; background: var(--tblr-bg-surface); transition: box-shadow .2s, opacity .2s; }
+  .pcard.off { opacity: .55; }
+  .pcard.dragging { box-shadow: 0 16px 40px -12px rgb(0 0 0 / .45); outline: 2px solid var(--tblr-primary); z-index: 2; }
+  .pcard-photo { aspect-ratio: 1; width: 100%; object-fit: cover; background: var(--tblr-bg-surface-secondary); display: grid; place-items: center; color: var(--tblr-secondary); font-size: .85rem; }
+  .pcard-place { position: absolute; top: .5rem; left: .5rem; min-width: 2.2rem; height: 2.2rem; padding: 0 .5rem; border-radius: 999px; display: grid; place-items: center; background: #7a0f2a; color: #fff; font-weight: 700; font-size: 1.05rem; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
+  .pcard-handle { position: absolute; top: .5rem; right: .5rem; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 999px; background: rgb(255 255 255 / .92); color: #333; font-size: 1.2rem; cursor: grab; touch-action: none; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+  .pcard-body { display: grid; gap: .45rem; padding: .7rem .75rem .8rem; }
+  .pcard-name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .pcard-price { display: flex; align-items: center; gap: .35rem; }
+  .pcard-price input { min-width: 0; }
+  .pcard-moves { display: flex; gap: .35rem; }
+  .pcard-moves .btn { flex: 1; min-height: 2.3rem; padding: 0; }
+  .ptabs { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
+  .ptabs a { white-space: nowrap; }
+  .board-hint { color: var(--tblr-secondary); font-size: .85rem; }
+  .saved { position: fixed; bottom: 1rem; left: 50%; translate: -50% 0; z-index: 1080; padding: .5rem 1rem; border-radius: 999px; background: #1f7a3a; color: #fff; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .saved.show { opacity: 1; }
+  .saved.bad { background: #b42318; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="col-12">
+  <div class="card">
+    <div class="card-header flex-wrap gap-2">
+      <h3 class="card-title me-auto">Mahsulotlar</h3>
+      <a class="btn" href="{{ url_for('admin:list', identity='category') }}">Kategoriyalar</a>
+      {% if current %}
+      <a class="btn btn-primary" href="{{ url_for('admin:create', identity=model_view.identity) }}?category={{ current.id }}">+ Mahsulot qo‘shish</a>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      {% if not categories %}
+      <p>Avval kategoriya qo‘shing: <a href="{{ url_for('admin:create', identity='category') }}">+ Kategoriya</a></p>
+      {% else %}
+      <nav class="ptabs mb-3" aria-label="Kategoriyalar">
+        {% for category in categories %}
+        <a class="btn btn-sm {{ 'btn-primary' if current and category.id == current.id else 'btn-outline-secondary' }}"
+           href="?category={{ category.id }}"{% if current and category.id == current.id %} aria-current="page"{% endif %}>
+          {{ category.name }} <span class="badge ms-1 {{ 'bg-white text-primary' if current and category.id == current.id else 'bg-secondary-lt' }}">{{ counts[category.id] }}</span>
+          {% if not category.is_active %}<span class="ms-1" title="Saytda yashirin">🙈</span>{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+      <p class="board-hint mb-3">Tartibni o‘zgartirish: ✥ tugmasini ushlab suring yoki ◀ ▶ bilan suring. Raqam — saytdagi o‘rni. Narxni o‘zgartirib Enter bosing.</p>
+
+      {% if products %}
+      <ul class="board list-unstyled m-0" data-board data-category="{{ current.id }}"
+          data-order-url="{{ request.url_for('admin:view-product-board_order') }}"
+          data-toggle-url="{{ request.url_for('admin:view-product-board_toggle') }}"
+          data-price-url="{{ request.url_for('admin:view-product-board_price') }}">
+        {% for product in products %}
+        <li class="pcard{% if not product.is_active %} off{% endif %}" data-id="{{ product.id }}">
+          {% if photo(product) %}<img class="pcard-photo" src="{{ photo(product) }}" alt="" loading="lazy">{% else %}<div class="pcard-photo">Rasm yo‘q</div>{% endif %}
+          <span class="pcard-place" data-place>{{ loop.index }}</span>
+          <button type="button" class="pcard-handle" data-handle aria-label="Surish">✥</button>
+          <div class="pcard-body">
+            <a class="pcard-name" href="{{ url_for('admin:edit', identity=model_view.identity, pk=product.id) }}">{{ product.name }}</a>
+            <label class="pcard-price">
+              <input class="form-control form-control-sm" inputmode="numeric" value="{{ product.price }}" data-price aria-label="Narx, so‘m">
+              <span class="text-secondary small">/{{ unit(product) }}</span>
+            </label>
+            <label class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" data-toggle="is_active"{% if product.is_active %} checked{% endif %}>
+              <span class="form-check-label">Saytda</span>
+            </label>
+            <label class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" data-toggle="is_hit"{% if product.is_hit %} checked{% endif %}>
+              <span class="form-check-label">Xit 🔥</span>
+            </label>
+            <div class="pcard-moves">
+              <button type="button" class="btn btn-sm" data-move="-1" aria-label="Oldinga">◀</button>
+              <a class="btn btn-sm" href="{{ url_for('admin:edit', identity=model_view.identity, pk=product.id) }}" aria-label="Tahrirlash">✏️</a>
+              <button type="button" class="btn btn-sm" data-move="1" aria-label="Orqaga">▶</button>
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-secondary">Bu kategoriyada hali mahsulot yo‘q.</p>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+<div class="saved" data-saved role="status" aria-live="polite"></div>
+{% endblock %}
+{% block tail %}
+<script src="/static/admin-products.js"></script>
+{% endblock %}

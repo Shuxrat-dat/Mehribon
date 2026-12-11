@@ -286,3 +286,86 @@ async def test_demo_photos_do_not_overwrite(session_maker, tmp_path):
         rows = (await session.scalars(select(Product).order_by(Product.id))).all()
     assert rows[0].image_path and (tmp_path / webp_path(rows[0].image_path)).is_file()
     assert (rows[1].image_path, rows[1].price) == ("own.jpg", 7)
+
+
+async def board_products(session_maker) -> tuple[int, list[int]]:
+    async with session_maker() as session:
+        cakes, buns = Category(name="DEMO tortlar"), Category(name="DEMO bulochkalar")
+        items = [Product(name=f"DEMO {n}", price=1000, category=cakes) for n in range(3)]
+        items.append(Product(name="DEMO bulochka", price=500, category=buns))
+        session.add_all(items)
+        await session.commit()
+        return cakes.id, [item.id for item in items]
+
+
+async def test_board_shows_one_category_as_numbered_cards(client, session_maker):
+    cakes_id, ids = await board_products(session_maker)
+    await login(client)
+    page = (await client.get(f"/admin/product/list?category={cakes_id}")).text
+    assert "DEMO tortlar" in page and "DEMO bulochkalar" in page  # вкладки
+    assert page.count("<li class=\"pcard") == 3 and "DEMO bulochka<" not in page
+    assert f"/admin/product/create?category={cakes_id}" in page
+
+
+async def test_board_order_toggle_and_price(client, session_maker):
+    cakes_id, ids = await board_products(session_maker)
+    await login(client)
+    new_order = ",".join(map(str, [ids[2], ids[0], ids[1]]))
+    response = await client.post(
+        "/admin/product/board/order", data={"ids": new_order}, headers=ORIGIN
+    )
+    assert response.status_code == 204
+    async with session_maker() as session:
+        places = dict((await session.execute(select(Product.id, Product.sort_order))).all())
+    assert [places[ids[2]], places[ids[0]], places[ids[1]]] == [1, 2, 3]
+
+    # товары разных категорий или повторы — не перестановка
+    for bad in (f"{ids[0]},{ids[3]}", f"{ids[0]},{ids[0]}", "1;drop", ""):
+        response = await client.post(
+            "/admin/product/board/order", data={"ids": bad}, headers=ORIGIN
+        )
+        assert response.status_code == 400
+
+    toggle = {"product_id": ids[0], "field": "is_active", "value": "0"}
+    response = await client.post("/admin/product/board/toggle", data=toggle, headers=ORIGIN)
+    assert response.json() == {"value": False}
+    bad_field = toggle | {"field": "price"}
+    response = await client.post("/admin/product/board/toggle", data=bad_field, headers=ORIGIN)
+    assert response.status_code == 400
+
+    price = {"product_id": ids[0], "price": "125 000"}
+    response = await client.post("/admin/product/board/price", data=price, headers=ORIGIN)
+    assert response.json()["price"] == 125000
+    for bad in ("0", "abc", "999999999"):
+        response = await client.post(
+            "/admin/product/board/price", data=price | {"price": bad}, headers=ORIGIN
+        )
+        assert response.status_code == 400
+    async with session_maker() as session:
+        product = await session.get(Product, ids[0])
+        assert (product.is_active, product.price) == (False, 125000)
+
+
+async def test_board_actions_need_login_and_same_site(client, session_maker):
+    _, ids = await board_products(session_maker)
+    data = {"product_id": ids[0], "field": "is_active", "value": "0"}
+    response = await client.post("/admin/product/board/toggle", data=data, headers=ORIGIN)
+    assert response.status_code == 302  # без входа — на страницу входа
+    await login(client)
+    foreign = {"Origin": "https://evil.example"}
+    response = await client.post("/admin/product/board/toggle", data=data, headers=foreign)
+    assert response.status_code == 403
+
+
+async def test_new_product_goes_last_in_its_category(client, session_maker):
+    cakes_id, ids = await board_products(session_maker)
+    await login(client)
+    await client.post(
+        "/admin/product/board/order", data={"ids": ",".join(map(str, ids[:3]))}, headers=ORIGIN
+    )
+    form = product_form(cakes_id, name="DEMO yangi", occasions=["toy", "sovga"])
+    response = await client.post("/admin/product/create", data=form, headers=ORIGIN)
+    assert response.status_code == 302, response.text
+    async with session_maker() as session:
+        new = await session.scalar(select(Product).where(Product.name == "DEMO yangi"))
+        assert new.sort_order == 4 and new.occasions == ["toy", "sovga"]
