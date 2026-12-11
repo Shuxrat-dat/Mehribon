@@ -2,10 +2,11 @@
 
 Строка корзины это словарь, чтобы он помещался и в cookie, и в состояние бота:
 n — номер строки, id — товар, q — штуки или граммы, p — цена, которую видел клиент,
-t — надпись.
+t — надпись, d — дизайн торта из 3D-конструктора (такой торт считается штуками).
 """
 
 import secrets
+import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -13,9 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app import business
-from app.db.models import Branch, Product, Unit
+from app.db.models import Branch, CakeDesign, Product, Unit
+from app.services import cakes
 from app.services.menu import get_product
 from app.services.orders import InputError, check_quantity, line_total
+
+# описание каждого дизайна длинное, а всё уходит одним сообщением Telegram
+MAX_CART_DESIGNS = 5
 
 
 @dataclass
@@ -24,10 +29,35 @@ class Line:
     product: Product
     quantity: int
     inscription: str | None
+    design: CakeDesign | None = None
+    design_price: int = 0
+
+    @property
+    def unit(self) -> str:
+        return Unit.PIECE if self.design else self.product.unit
+
+    @property
+    def price(self) -> int:
+        return self.design_price if self.design else self.product.price
 
     @property
     def total(self) -> int:
-        return line_total(self.product.price, self.quantity, self.product.unit)
+        return line_total(self.price, self.quantity, self.unit)
+
+
+def add_design(
+    items: list[dict], product: Product, design_id: uuid.UUID, price: int, text: str, replace: str
+) -> list[dict]:
+    """Новая строка с дизайном; replace — номер строки, которую клиент переделал."""
+    result = [item for item in items if not (item["n"] == replace and "d" in item)]
+    if len(result) >= business.MAX_CART_LINES:
+        raise InputError(f"Savatda ko‘pi bilan {business.MAX_CART_LINES} xil mahsulot bo‘ladi")
+    if sum("d" in item for item in result) >= MAX_CART_DESIGNS:
+        raise InputError(f"Savatda ko‘pi bilan {MAX_CART_DESIGNS} ta dizayn torti bo‘ladi")
+    line = {"n": secrets.token_hex(3), "id": product.id, "q": 1, "p": price, "d": str(design_id)}
+    if text:
+        line["t"] = text
+    return [*result, line]
 
 
 def add(items: list[dict], product: Product, quantity: int, inscription: str | None) -> list[dict]:
@@ -35,7 +65,7 @@ def add(items: list[dict], product: Product, quantity: int, inscription: str | N
     inscription = inscription if product.allows_inscription else None
     result = [dict(item) for item in items]
     for item in result:
-        if item["id"] == product.id and item.get("t") == inscription:
+        if item["id"] == product.id and item.get("t") == inscription and "d" not in item:
             item["q"] = check_quantity(item["q"] + quantity, product.unit)
             item["p"] = product.price
             return result
@@ -60,7 +90,7 @@ def count(items: list[dict]) -> int:
 
 def change(items: list[dict], lines: list[Line], number: str, step: int) -> list[dict]:
     """Кнопки «+» и «−». За пределы разрешённого количества не выходит."""
-    units = {line.number: line.product.unit for line in lines}
+    units = {line.number: line.unit for line in lines}
     result = [dict(item) for item in items]
     for item in result:
         if item["n"] != number or number not in units:
@@ -81,12 +111,23 @@ async def load(session: AsyncSession, items: list[dict]) -> tuple[list[dict], li
     """Убирает исчезнувшие товары и берёт актуальные цены."""
     kept: list[dict] = []
     lines: list[Line] = []
+    options = await cakes.load_options(session) if any("d" in item for item in items) else {}
     for item in items:
         product = await get_product(session, product_id=item["id"])
         if product is None:
             continue
-        kept.append({**item, "p": product.price})
-        lines.append(Line(item["n"], product, item["q"], item.get("t")))
+        line = Line(item["n"], product, item["q"], item.get("t"))
+        if "d" in item:
+            line.design = await session.get(CakeDesign, uuid.UUID(item["d"]))
+            if line.design is None:
+                continue
+            try:
+                design = cakes.clean(line.design.data, options)
+            except InputError:
+                continue  # какой-то элемент больше не делают: такой торт из корзины уходит
+            line.design_price = sum(amount for _, amount in cakes.quote(design, product, options))
+        kept.append({**item, "p": line.price})
+        lines.append(line)
     return kept, lines
 
 

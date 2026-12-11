@@ -1,17 +1,22 @@
 """Корзина и оформление заказа на сайте. Без JavaScript: обычные формы."""
 
+import json
 import uuid
 from datetime import date, timedelta
 
+import anyio
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from starlette.datastructures import UploadFile
 
 from app import business
-from app.db.models import DeliveryType
-from app.services import cart, delivery, orders
+from app.admin.images import MAX_BYTES, save_product_image
+from app.config import get_settings
+from app.db.models import CakeDesign, DeliveryType
+from app.services import cakes, cart, delivery, orders
 from app.services.menu import get_product
 from app.web.cookie import read_cart, read_orders, write_cart, write_orders
-from app.web.routes import load_nav, product_response, render
+from app.web.routes import _number, load_nav, product_response, render
 
 router = APIRouter(default_response_class=HTMLResponse, dependencies=[Depends(load_nav)])
 
@@ -63,11 +68,11 @@ async def cart_page(request: Request):
 @router.post("/cart/add")
 async def add(request: Request):
     form = await _form(request)
-    product_id = form.get("product_id", "")
-    if not product_id.isascii() or not product_id.isdigit() or len(product_id) > 9:
+    product_id = _number(form.get("product_id", ""))
+    if product_id is None:
         raise HTTPException(status_code=404)
     async with request.app.state.session_maker() as session:
-        product = await get_product(session, product_id=int(product_id))
+        product = await get_product(session, product_id=product_id)
     if product is None:
         raise HTTPException(status_code=404)
 
@@ -84,6 +89,72 @@ async def add(request: Request):
         response = JSONResponse({"count": cart.count(items)})
     else:
         response = _redirect("/cart")
+    write_cart(response, {"items": items})
+    return response
+
+
+async def _cake(session, form: dict):
+    """Торт и проверенный дизайн из формы конструктора."""
+    number = _number(form.get("product_id", ""))
+    product = await get_product(session, product_id=number) if number else None
+    if product is None or not product.allows_inscription:
+        raise HTTPException(status_code=404)
+    text = form.get("design", "")
+    try:
+        raw = json.loads(text) if len(text) <= 20_000 else None
+    except (ValueError, RecursionError):
+        raw = None
+    options = await cakes.load_options(session)
+    return product, cakes.clean(raw, options), options
+
+
+@router.post("/cake/quote", response_class=JSONResponse)
+async def cake_quote(request: Request):
+    form = await _form(request)
+    async with request.app.state.session_maker() as session:
+        try:
+            product, design, options = await _cake(session, form)
+        except orders.InputError as error:
+            return JSONResponse({"error": str(error)}, status_code=400)
+    rows = cakes.quote(design, product, options)
+    return {
+        "rows": [[name, business.money(amount)] for name, amount in rows],
+        "total": business.money(sum(amount for _, amount in rows)),
+    }
+
+
+@router.post("/cart/cake", response_class=JSONResponse)
+async def add_cake(request: Request):
+    form = await request.form()
+    values = {key: value for key, value in form.items() if isinstance(value, str)}
+    client = request.client.host if request.client else "?"
+    try:
+        # каждый дизайн это запись в базе и картинка на диске
+        if not request.app.state.design_limiter.try_acquire(client):
+            raise orders.InputError(f"Juda ko‘p urinish. Qo‘ng‘iroq qiling: {business.PHONE_TEXT}")
+        async with request.app.state.session_maker() as session:
+            product, design, options = await _cake(session, values)
+            price = sum(amount for _, amount in cakes.quote(design, product, options))
+            text = design["text"]["value"]
+            stored = CakeDesign(id=uuid.uuid4(), product_id=product.id, data=design)
+            data = read_cart(request)
+            items = cart.add_design(
+                data["items"], product, stored.id, price, text, values.get("line", "")
+            )
+            preview = form.get("preview")
+            if isinstance(preview, UploadFile):
+                content = await preview.read(MAX_BYTES + 1)
+                try:
+                    stored.preview_path = await anyio.to_thread.run_sync(
+                        save_product_image, content, get_settings().media_dir
+                    )
+                except ValueError as error:
+                    raise orders.InputError(str(error)) from error
+            session.add(stored)
+            await session.commit()
+    except orders.InputError as error:
+        return JSONResponse({"error": str(error)}, status_code=400)
+    response = JSONResponse({"count": cart.count(items)})
     write_cart(response, {"items": items})
     return response
 

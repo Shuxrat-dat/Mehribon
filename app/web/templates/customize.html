@@ -1,7 +1,11 @@
 {% extends "base.html" %}
 {% block title %}3D Tort konstruktori | {{ product.name }}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@400;700&family=Montserrat:wght@400;700&family=Caveat:wght@400;700&family=Oswald:wght@400;700&family=Dancing+Script:wght@400;700&display=swap">
+{# по отдельной ссылке: шрифт без жирного начертания не ломает остальные #}
+{% for font in fonts %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family={{ font | urlencode }}:400,700&display=swap">
+{% endfor %}
+<script type="application/json" id="catalog">{{ catalog | tojson }}</script>
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.170.0/build/three.module.min.js",
@@ -15,8 +19,13 @@
     <a class="text-sm text-muted underline" href="/product/{{ product.slug }}">← {{ product.name }}</a>
   </div>
 
-  <div class="cake-editor" id="editor" data-product="{{ product.id }}">
+  <div class="cake-editor sheet-closed" id="editor" data-product="{{ product.id }}">
     <aside class="cake-tools panel">
+      <div class="cake-buy lg:hidden">
+        <p>Jami (DEMO): <b class="js-total">—</b></p>
+        <button type="button" class="btn js-buy" disabled>Savatga</button>
+      </div>
+      <p class="js-error alert lg:hidden" role="alert" hidden></p>
       <div class="cake-tabs" role="tablist" aria-label="Sozlamalar">
         {% for key, label in [("shape", "Shakl"), ("color", "Rang"), ("candle", "Sham"), ("item", "Bezak"), ("text", "Yozuv")] %}
         <button type="button" role="tab" data-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
@@ -54,8 +63,13 @@
     <aside class="cake-summary panel">
       <h2 class="text-lg">Tarkibi</h2>
       <dl id="summary"></dl>
-      <button type="button" class="btn w-full" id="shot">Rasmini yuklab olish</button>
-      <p class="mt-3 text-sm text-muted">Dizayn shu qurilmada avtomatik saqlanadi. Narx hisobi va savatga qo‘shish hozircha yo‘q: buyurtma uchun <a class="text-accent underline" href="tel:{{ cafe.PHONE }}">qo‘ng‘iroq qiling</a>.</p>
+      <h2 class="text-lg">Narx (DEMO)</h2>
+      <ul class="cake-price" id="price"></ul>
+      <p class="mb-3 text-xl font-bold">Jami: <span class="js-total text-accent">—</span></p>
+      <p class="js-error alert" role="alert" hidden></p>
+      <button type="button" class="btn js-buy w-full" disabled>Savatga qo‘shish</button>
+      <button type="button" class="btn-quiet mt-2 w-full" id="shot">Rasmini yuklab olish</button>
+      <p class="mt-3 text-sm text-muted">Dizayn shu qurilmada avtomatik saqlanadi. Savol bo‘lsa <a class="text-accent underline" href="tel:{{ cafe.PHONE }}">qo‘ng‘iroq qiling</a>.</p>
     </aside>
   </div>
 </div>

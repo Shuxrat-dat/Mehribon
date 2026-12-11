@@ -5,6 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     CheckConstraint,
     Column,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     false,
     func,
 )
@@ -244,6 +246,48 @@ class Order(Base):
         return f"№{self.id}"
 
 
+class CakeOption(Base):
+    """Элемент 3D-конструктора с ценой: форма, цвет, свеча, украшение и так далее."""
+
+    __tablename__ = "cake_options"
+    __table_args__ = (
+        UniqueConstraint("kind", "key"),
+        CheckConstraint("price >= 0", name="price_not_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    key: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(60))
+    price: Mapped[int] = mapped_column(default=0)
+    sort_order: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class CakeDesign(Base):
+    """Собранный клиентом торт. Id случайный: по нему и открывается ссылка на дизайн."""
+
+    __tablename__ = "cake_designs"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    data: Mapped[dict] = mapped_column(JSON)
+    preview_path: Mapped[str | None] = mapped_column(String(200))
+    # дизайн с названием виден всем как готовый образец
+    name: Mapped[str | None] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    product: Mapped[Product] = relationship()
+
+    def __str__(self) -> str:
+        return self.name or str(self.id)[:8]
+
+
 class OrderItem(Base):
     __tablename__ = "order_items"
     __table_args__ = (
@@ -262,9 +306,15 @@ class OrderItem(Base):
     quantity: Mapped[int]  # штуки или граммы
     inscription: Mapped[str | None] = mapped_column(String(100))
     line_total: Mapped[int] = mapped_column(BigInteger)
+    # торт из конструктора: ссылка на дизайн и его описание на момент заказа
+    design_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cake_designs.id", ondelete="SET NULL")
+    )
+    design_summary: Mapped[str | None] = mapped_column(String(320))
 
     order: Mapped[Order] = relationship(back_populates="items")
 
     def __str__(self) -> str:
         amount = f"{self.quantity / 1000:g} kg" if self.unit == Unit.KG else f"{self.quantity} dona"
-        return f"{self.product_name}, {amount}, {self.line_total} so‘m"
+        design = f" ({self.design_summary})" if self.design_summary else ""
+        return f"{self.product_name}, {amount}, {self.line_total} so‘m{design}"

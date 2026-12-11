@@ -70,7 +70,10 @@ def order_lines(order: Order) -> str:
             f"{item.product_name}: {amount_text(item.quantity, item.unit)} × "
             f"{money(item.unit_price)} = {money(item.line_total)}"
         )
-        if item.inscription:
+        # в описании торта из конструктора надпись уже есть
+        if item.design_summary:
+            lines.append(item.design_summary)
+        elif item.inscription:
             lines.append(f"Yozuv: {item.inscription}")
     if order.branch_name:
         lines.append(f"Filial: {order.branch_name}")

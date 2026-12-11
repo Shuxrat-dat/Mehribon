@@ -10,6 +10,8 @@ from app.admin.security import AdminGuardMiddleware, LoginLimiter
 from app.admin.stats import StatsView
 from app.admin.views import (
     BranchAdmin,
+    CakeDesignAdmin,
+    CakeOptionAdmin,
     CategoryAdmin,
     CourierAdmin,
     OrderAdmin,
@@ -45,6 +47,8 @@ def create_app() -> FastAPI:
     # защита группы админов от потока ложных заказов с одного адреса
     app.state.order_limiter = LoginLimiter(max_attempts=10, window=60 * 60)
 
+    app.state.design_limiter = LoginLimiter(max_attempts=30, window=60 * 60)
+
     @app.exception_handler(404)
     async def not_found(request: Request, _: Exception):
         return render(request, "404.html", status_code=404)
@@ -63,7 +67,10 @@ def create_app() -> FastAPI:
         templates_dir=str(Path(__file__).parent.parent / "admin" / "templates"),
     )
     StatsView.sessions = app.state.session_maker
-    for view in (StatsView, CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin):
+    for view in (
+        *(StatsView, CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin),
+        *(CakeOptionAdmin, CakeDesignAdmin),
+    ):
         admin.add_view(view)
 
     return app

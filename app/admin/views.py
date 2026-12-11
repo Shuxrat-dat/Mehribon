@@ -1,5 +1,6 @@
 import anyio
 from argon2 import PasswordHasher
+from markupsafe import Markup
 from sqladmin import ModelView
 from sqladmin.fields import FileField
 from starlette.datastructures import UploadFile
@@ -7,10 +8,11 @@ from starlette.requests import Request
 from wtforms import FloatField, PasswordField, SelectField
 from wtforms.validators import Length, NumberRange, Optional, Regexp
 
-from app.admin.images import MAX_BYTES, save_product_image
+from app.admin.images import MAX_BYTES, save_product_image, webp_path
 from app.business import TASHKENT
 from app.config import get_settings
-from app.db.models import Branch, Category, Courier, Order, Product
+from app.db.models import Branch, CakeDesign, CakeOption, Category, Courier, Order, Product
+from app.services.cakes import KINDS, MODELS, valid_key
 
 LOGIN_PATTERN = r"^[a-z0-9_.-]{3,30}$"
 LOGIN_HINT = "Login: 3–30 ta kichik lotin harfi, raqam yoki _ . -"
@@ -226,6 +228,95 @@ class CourierAdmin(ModelView, model=Courier):
             data["password_hash"] = await anyio.to_thread.run_sync(PasswordHasher().hash, password)
         if data["login"] and not (password or model.password_hash):
             raise ValueError("Login uchun parol kiriting")
+
+
+def _design_url(product_id: int, design_id) -> str:
+    return f"/catalog/cakes/{product_id}/customize?design={design_id}"
+
+
+class CakeOptionAdmin(ModelView, model=CakeOption):
+    """Что конструктор предлагает клиенту и сколько это стоит."""
+
+    name = "Konstruktor elementi"
+    name_plural = "Konstruktor"
+    can_export = False
+    can_import = False
+    page_size = 100
+    column_list = [CakeOption.kind, CakeOption.name, CakeOption.price, CakeOption.is_active]
+    column_searchable_list = [CakeOption.name, CakeOption.kind]
+    column_sortable_list = [CakeOption.kind, CakeOption.name, CakeOption.price]
+    column_default_sort = "kind"
+    form_columns = [
+        CakeOption.kind,
+        CakeOption.key,
+        CakeOption.name,
+        CakeOption.price,
+        CakeOption.sort_order,
+        CakeOption.is_active,
+    ]
+    column_details_list = form_columns
+    column_labels = {
+        CakeOption.kind: "Turi",
+        CakeOption.key: "Kalit (rang: #rrggbb, diametr: sm, shrift: Google Fonts nomi)",
+        CakeOption.name: "Nomi",
+        CakeOption.price: "Qo‘shimcha narx (so‘m)",
+        CakeOption.sort_order: "Tartib",
+        CakeOption.is_active: "Faol (tayyorlay olamiz)",
+    }
+    column_formatters = {CakeOption.kind: lambda model, _: KINDS.get(model.kind, model.kind)}
+    column_formatters_detail = column_formatters
+    form_overrides = {"kind": SelectField}
+    form_args = {
+        "kind": {"choices": list(KINDS.items())},
+        "price": {"validators": [NumberRange(min=0, max=100_000_000)]},
+    }
+
+    async def on_model_change(
+        self, data: dict, model: CakeOption, is_created: bool, request: Request
+    ) -> None:
+        data["key"] = data["key"].strip()
+        if data["kind"] in ("color", "size"):
+            data["key"] = data["key"].lower()
+        if not valid_key(data["kind"], data["key"]):
+            known = ", ".join(MODELS.get(data["kind"], ()))
+            hint = f" Mumkin: {known}" if known else ""
+            raise ValueError(f"Bu kalit uchun 3D model yo‘q.{hint}")
+
+
+class CakeDesignAdmin(ModelView, model=CakeDesign):
+    """Дизайны клиентов. Название превращает дизайн в готовый образец в конструкторе."""
+
+    name = "Dizayn"
+    name_plural = "Dizaynlar"
+    can_create = False
+    can_delete = False  # на дизайн ссылаются заказы
+    can_export = False
+    can_import = False
+    column_list = [CakeDesign.preview_path, CakeDesign.product, CakeDesign.name, "created_at"]
+    column_default_sort = ("created_at", True)
+    column_details_list = column_list
+    form_columns = [CakeDesign.name]
+    column_labels = {
+        CakeDesign.preview_path: "Rasm / 3D",
+        CakeDesign.product: "Tort",
+        CakeDesign.name: "Namuna nomi (bo‘sh: namuna emas)",
+        CakeDesign.created_at: "Yaratilgan",
+    }
+    column_formatters = {
+        CakeDesign.preview_path: lambda model, _: Markup(
+            '<a href="{}" target="_blank"><img src="/media/{}" width="96" alt="3D"></a>'
+        ).format(
+            _design_url(model.product_id, model.id),
+            webp_path(model.preview_path) if model.preview_path else "",
+        ),
+        CakeDesign.created_at: _local_time,
+    }
+    column_formatters_detail = column_formatters
+
+    async def on_model_change(
+        self, data: dict, model: CakeDesign, is_created: bool, request: Request
+    ) -> None:
+        data["name"] = (data.get("name") or "").strip() or None
 
 
 class OrderAdmin(ModelView, model=Order):

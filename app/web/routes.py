@@ -1,14 +1,17 @@
+import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app import business
 from app.admin.images import webp_path
 from app.config import get_settings
-from app.db.models import Order, OrderStatus
+from app.db.models import CakeDesign, Order, OrderStatus
+from app.services import cakes
 from app.services.cart import active_branches
 from app.services.cart import count as cart_count
 from app.services.menu import get_categories, get_menu, get_product, sales
@@ -163,14 +166,35 @@ async def product_page(request: Request, slug: str):
 
 
 @router.get("/catalog/cakes/{product_id}/customize")
-async def customize(request: Request, product_id: str):
+async def customize(request: Request, product_id: str, design: str = "", line: str = ""):
     number = _number(product_id)
     async with request.app.state.session_maker() as session:
         product = await get_product(session, product_id=number) if number else None
-    # торт от прочих товаров отличает возможность сделать на нём надпись
-    if product is None or not product.allows_inscription:
-        raise HTTPException(status_code=404)
-    return render(request, "customize.html", product=product)
+        # торт от прочих товаров отличает возможность сделать на нём надпись
+        if product is None or not product.allows_inscription:
+            raise HTTPException(status_code=404)
+        options = await cakes.load_options(session)
+        saved = None
+        try:
+            saved = await session.get(CakeDesign, uuid.UUID(design)) if design else None
+        except ValueError:
+            pass
+        templates_found = await session.scalars(
+            select(CakeDesign)
+            .where(CakeDesign.product_id == product.id, CakeDesign.name.is_not(None))
+            .order_by(CakeDesign.name)
+        )
+        catalog = {
+            "options": [
+                {"kind": option.kind, "key": option.key, "name": option.name}
+                for option in options.values()
+            ],
+            "design": saved.data if saved and saved.product_id == product.id else None,
+            "templates": [{"name": item.name, "data": item.data} for item in templates_found],
+            "line": line[:12],
+        }
+    fonts = [key for kind, key in options if kind == "font"]
+    return render(request, "customize.html", product=product, catalog=catalog, fonts=fonts)
 
 
 @router.get("/favorites")
@@ -186,7 +210,10 @@ async def account(request: Request):
     if numbers:
         async with request.app.state.session_maker() as session:
             result = await session.scalars(
-                select(Order).where(Order.id.in_(numbers)).order_by(Order.id.desc())
+                select(Order)
+                .options(selectinload(Order.items))
+                .where(Order.id.in_(numbers))
+                .order_by(Order.id.desc())
             )
             orders = list(result)
     return render(request, "account.html", orders=orders, labels=STATUS_TEXT)

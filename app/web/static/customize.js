@@ -4,35 +4,25 @@
 const editor = document.getElementById("editor");
 const stage = document.getElementById("stage");
 
-const SHAPES = { round: "Dumaloq", square: "Kvadrat", heart: "Yurak" };
-const SIZES = [16, 20, 24, 28];
+// что можно выбрать сейчас: названия и доступность задаются в админке
+const catalog = JSON.parse(document.getElementById("catalog").textContent);
+const available = (kind) => Object.fromEntries(
+  catalog.options.filter((o) => o.kind === kind).map((o) => [o.key, o.name]));
+const SHAPES = available("shape");
+const SIZES = available("size");
+const TIER_NAMES = available("tiers");
 const TIERS = { 1: [1], 2: [1, 0.68], 3: [1, 0.72, 0.48] };
-const COLORS = {
-  "#fbf4e8": "Oq", "#f4b6c2": "Pushti", "#b3122f": "Qizil", "#5a3321": "Shokolad",
-  "#e5cfa8": "Bej", "#b8e0c8": "Yalpiz", "#a9cbe8": "Ko‘k", "#c3a9dd": "Binafsha",
+const { custom: CUSTOM_COLOR, ...COLORS } = available("color");
+const COATINGS = available("coating");
+const CANDLES = available("candle");
+const ITEM_NAMES = available("item");
+const ITEM_GROUPS = {
+  Mevalar: ["strawberry", "raspberry", "blueberry", "cherry", "kiwi", "banana"],
+  Shokolad: ["ball", "curl", "choco_heart", "shard"],
+  Bezaklar: ["flower", "pearls", "sprinkles", "macaron", "rosette", "leaf", "topper"],
 };
-const COATINGS = {
-  smooth: "Silliq", buttercream: "Moyli krem", glaze: "Shokolad glazur",
-  drip: "Oqma (drip)", ruffled: "Burmali krem", textured: "Fakturali",
-};
-const CANDLES = {
-  plain: "Oddiy", gold: "Oltin", silver: "Kumush", color: "Rangli",
-  digit: "Raqam", star: "Yulduz", heart: "Yurak",
-};
-const ITEMS = {
-  Mevalar: { strawberry: "Qulupnay", raspberry: "Malina", blueberry: "Chernika", cherry: "Gilos", kiwi: "Kivi", banana: "Banan" },
-  Shokolad: { ball: "Sharcha", curl: "Jingalak", choco_heart: "Yurakcha", shard: "Plitka bezak" },
-  Bezaklar: { flower: "Gul", pearls: "Marvarid", sprinkles: "Sepma", macaron: "Makaron", rosette: "Krem atirgul", leaf: "Oltin barg", topper: "Topper" },
-};
-const ITEM_NAMES = Object.assign({}, ...Object.values(ITEMS));
-const POSITIONS = {
-  center: "Ustida, markazda", edge: "Ustida, chetda", side: "Old tomonda",
-  diagonal: "Diagonal", curved: "Yoy bo‘ylab", plaque: "Shokolad taxtacha",
-};
-const FONTS = {
-  "Great Vibes": "Nafis", "Playfair Display": "Klassik", Montserrat: "Zamonaviy",
-  Caveat: "Qo‘lyozma", Oswald: "Qalin", "Dancing Script": "Romantik",
-};
+const POSITIONS = available("position");
+const FONTS = available("font");
 const MAX_CANDLES = 30;
 const MAX_ITEMS = 60;
 
@@ -50,16 +40,34 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 // сохранённое могло остаться от старой версии: недостающее берётся из DEFAULT
 const complete = (value) => ({ ...copy(DEFAULT), ...value, text: { ...DEFAULT.text, ...value?.text } });
 
+// то, что кондитеры больше не делают, заменяется первым доступным или убирается
+function fit(design) {
+  const first = (names, value) => (value in names ? value : Object.keys(names)[0]);
+  design.shape = first(SHAPES, design.shape);
+  design.size = Number(first(SIZES, design.size));
+  design.tiers = Number(first(TIER_NAMES, design.tiers));
+  design.coating = first(COATINGS, design.coating);
+  if (!(design.color in COLORS) && !CUSTOM_COLOR) design.color = Object.keys(COLORS)[0];
+  if (!(design.glaze in COLORS) && !CUSTOM_COLOR) design.glaze = Object.keys(COLORS)[0];
+  design.candles = design.candles.filter((c) => c.type in CANDLES);
+  design.items = design.items.filter((i) => i.type in ITEM_NAMES);
+  design.text.pos = first(POSITIONS, design.text.pos);
+  design.text.font = first(FONTS, design.text.font);
+  return design;
+}
+
 let state = copy(DEFAULT);
 try {
-  const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved && SHAPES[saved.shape] && TIERS[saved.tiers]) state = complete(saved);
+  // дизайн из ссылки (корзина, кабинет, админка) важнее черновика в браузере
+  const saved = catalog.design ?? JSON.parse(localStorage.getItem(KEY));
+  if (saved && TIERS[saved.tiers]) state = complete(saved);
 } catch {}
+state = fit(state);
 let history = [JSON.stringify(state)];
 let step = 0;
 let tab = "shape";
 let selected = null; // { list: "items" | "candles", index }
-const draft = { type: "plain", color: "#f4b6c2", height: 6, count: 1, digit: "1" };
+const draft = { type: Object.keys(CANDLES)[0], color: "#f4b6c2", height: 6, count: 1, digit: "1" };
 
 function fail(error) {
   console.error(error);
@@ -672,7 +680,7 @@ function place(taken) {
   for (let i = 0; i < 90; i++) {
     const r = Math.sqrt(i / 90) * 0.75;
     const x = Math.cos(i * 2.4) * r, z = Math.sin(i * 2.4) * r;
-    if ((!written || Math.abs(z - line) > 0.42) &&taken.every((p) => Math.hypot(p.x - x, p.z - z) > 0.22) && inside(x * topRadius(), z * topRadius())) return { x, z };
+    if ((!written || Math.abs(z - line) > 0.42) && taken.every((p) => Math.hypot(p.x - x, p.z - z) > 0.22) && inside(x * topRadius(), z * topRadius())) return { x, z };
   }
   return { x: (Math.random() - 0.5) * 0.6, z: (Math.random() - 0.5) * 0.6 };
 }
@@ -710,7 +718,8 @@ function choices(values, current, pick, extra) {
     return button;
   }));
 }
-const swatches = (current, pick) => el("div", { className: "cake-choices" },
+// custom = false: свой цвет для этого поля не изготавливают
+const swatches = (current, pick, custom = true) => el("div", { className: "cake-choices" },
   ...Object.entries(COLORS).map(([value, label]) => {
     const button = el("button", { type: "button", className: "cake-swatch", title: label, onclick: () => pick(value) });
     button.style.background = value;
@@ -718,7 +727,7 @@ const swatches = (current, pick) => el("div", { className: "cake-choices" },
     button.setAttribute("aria-pressed", value === current);
     return button;
   }),
-  el("input", { type: "color", value: current, title: "O‘z rangingiz", ariaLabel: "O‘z rangingiz", onchange: (e) => pick(e.target.value) }),
+  ...(custom ? [el("input", { type: "color", value: current, title: "O‘z rangingiz", ariaLabel: "O‘z rangingiz", onchange: (e) => pick(e.target.value) })] : []),
 );
 // пока ползунок тянут, меняется только сцена; в историю попадает отпущенное значение
 function slider(title, value, min, max, set) {
@@ -732,15 +741,19 @@ const pickDraft = (values) => { Object.assign(draft, values); options(); };
 
 const PANELS = {
   shape: () => [
+    ...(catalog.templates.length
+      ? [group("Tayyor namunalar", choices(Object.fromEntries(catalog.templates.map((t, i) => [i, t.name])), null,
+        (i) => { selected = null; change(fit(complete(copy(catalog.templates[i].data)))); }))]
+      : []),
     group("Shakli", choices(SHAPES, state.shape, (shape) => change({ shape }))),
-    group("Diametri", choices(Object.fromEntries(SIZES.map((s) => [s, `${s} sm`])), state.size, (size) => change({ size: Number(size) }))),
-    group("Qavatlar", choices({ 1: "1 qavat", 2: "2 qavat", 3: "3 qavat" }, state.tiers, (tiers) => change({ tiers: Number(tiers) }))),
+    group("Diametri", choices(SIZES, state.size, (size) => change({ size: Number(size) }))),
+    group("Qavatlar", choices(TIER_NAMES, state.tiers, (tiers) => change({ tiers: Number(tiers) }))),
     slider("Balandligi", state.height, 7, 15, (height) => { state.height = height; }),
   ],
   color: () => [
-    group("Rangi", swatches(state.color, (color) => change({ color }))),
+    group("Rangi", swatches(state.color, (color) => change({ color }), Boolean(CUSTOM_COLOR))),
     group("Qoplama", choices(COATINGS, state.coating, (coating) => change({ coating }))),
-    ...(["glaze", "drip"].includes(state.coating) ? [group("Glazur rangi", swatches(state.glaze, (glaze) => change({ glaze })))] : []),
+    ...(["glaze", "drip"].includes(state.coating) ? [group("Glazur rangi", swatches(state.glaze, (glaze) => change({ glaze }), Boolean(CUSTOM_COLOR)))] : []),
   ],
   candle: () => [
     group("Turi", choices(CANDLES, draft.type, (type) => pickDraft({ type }))),
@@ -750,12 +763,15 @@ const PANELS = {
     ...(["gold", "silver"].includes(draft.type) ? [] : [group("Rangi", swatches(draft.color, (color) => pickDraft({ color })))]),
     el("label", { className: "field" }, "Balandligi", el("input", { type: "range", min: 3, max: 9, value: draft.height, onchange: (e) => { draft.height = Number(e.target.value); } })),
     el("label", { className: "field" }, "Soni", el("input", { type: "number", min: 1, max: MAX_CANDLES, value: draft.count, onchange: (e) => { draft.count = Math.min(Math.max(Math.round(e.target.value) || 1, 1), MAX_CANDLES); e.target.value = draft.count; } })),
-    el("button", { type: "button", className: "btn", textContent: "Sham qo‘shish", disabled: state.candles.length >= MAX_CANDLES, onclick: addCandles }),
+    el("button", { type: "button", className: "btn", textContent: "Sham qo‘shish", disabled: !draft.type || state.candles.length >= MAX_CANDLES, onclick: addCandles }),
     el("button", { type: "button", className: "btn-quiet", textContent: "Shamlarni olib tashlash", disabled: !state.candles.length, onclick: () => change({ candles: [] }) }),
   ],
   item: () => [
     el("p", { className: "text-sm text-muted", textContent: "Qo‘shing, so‘ng tort ustida sudrab joylang." }),
-    ...Object.entries(ITEMS).map(([title, values]) => group(title, choices(values, null, addItem))),
+    ...Object.entries(ITEM_GROUPS).flatMap(([title, keys]) => {
+      const values = Object.fromEntries(keys.filter((key) => key in ITEM_NAMES).map((key) => [key, ITEM_NAMES[key]]));
+      return Object.keys(values).length ? [group(title, choices(values, null, addItem))] : [];
+    }),
   ],
   text: () => {
     const text = state.text;
@@ -801,7 +817,78 @@ function summary() {
   ];
   document.getElementById("summary").replaceChildren(...rows.map(([name, value]) =>
     el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: value }))));
+  reprice();
 }
+
+/* ---------- цена и корзина ---------- */
+
+const body = (extra = {}) => new URLSearchParams({
+  product_id: editor.dataset.product, design: JSON.stringify(state), ...extra,
+});
+const buyButtons = [...document.querySelectorAll(".js-buy")];
+let pricing = 0;
+let latest = 0;
+
+function show(error, total = "—", rows = []) {
+  for (const node of document.querySelectorAll(".js-error")) {
+    node.textContent = error;
+    node.hidden = !error;
+  }
+  for (const node of document.querySelectorAll(".js-total")) node.textContent = total;
+  document.getElementById("price").replaceChildren(...rows.map(([name, amount]) =>
+    el("li", {}, el("span", { textContent: name }), el("span", { textContent: amount }))));
+  for (const button of buyButtons) button.disabled = Boolean(error);
+}
+
+// цену считает сервер: в браузере ей нельзя доверять и незачем дублировать расчёт
+function reprice() {
+  clearTimeout(pricing);
+  for (const button of buyButtons) button.disabled = true;
+  pricing = setTimeout(async () => {
+    const request = ++latest;
+    try {
+      const response = await fetch("/cake/quote", { method: "POST", body: body() });
+      const data = await response.json();
+      if (request === latest) show(data.error ?? "", data.total, data.rows);
+    } catch {
+      if (request === latest) show("Narxni hisoblab bo‘lmadi. Internetni tekshiring.");
+    }
+  }, 300);
+}
+
+// картинка для корзины: прозрачный фон сцены в JPEG стал бы чёрным
+function snapshot() {
+  view("preview");
+  highlight.visible = false;
+  renderer.render(scene, camera);
+  const source = renderer.domElement;
+  const scale = Math.min(1, 900 / Math.max(source.width, source.height));
+  const canvas = el("canvas", { width: source.width * scale, height: source.height * scale });
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#f7eee2";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(source, 0, 0, canvas.width, canvas.height);
+  showSelection();
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+}
+
+async function buy() {
+  for (const button of buyButtons) button.disabled = true;
+  try {
+    const form = new FormData();
+    for (const [name, value] of body({ line: catalog.line })) form.set(name, value);
+    const preview = await snapshot();
+    if (preview) form.set("preview", preview, "tort.jpg");
+    const response = await fetch("/cart/cake", { method: "POST", body: form });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    location.href = "/cart";
+  } catch (error) {
+    show(error.message || "Savatga qo‘shib bo‘lmadi. Qayta urinib ko‘ring.");
+    for (const button of buyButtons) button.disabled = false;
+  }
+}
+for (const button of buyButtons) button.onclick = buy;
 
 /* ---------- камера ---------- */
 

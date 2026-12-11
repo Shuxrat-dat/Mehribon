@@ -343,6 +343,10 @@ h1, h2, .section-title { font-family: var(--font-display); }
 .cake-summary dl { @apply my-3 grid gap-2 text-sm; }
 .cake-summary dt { @apply text-muted; }
 .cake-summary dd { @apply break-words font-bold; }
+.cake-buy { @apply flex items-center justify-between gap-3; }
+.cake-price { @apply my-2 grid gap-1 text-sm; }
+.cake-price li { @apply flex justify-between gap-3; }
+.js-error[hidden] { display: none; }
 /* на телефоне и планшете настройки это выезжающая снизу панель */
 @media (max-width: 1023px) {
   .cake-stage { height: 46svh; }
@@ -360,6 +364,8 @@ h1, h2, .section-title { font-family: var(--font-display); }
   .cake-stage { order: 0; height: auto; min-height: 0; }
   .cake-tools, .cake-summary { @apply min-h-0 overflow-y-auto; }
   .cake-tabs { @apply flex-wrap; }
+  /* на компьютере цена и кнопка в правой колонке */
+  .cake-buy, .cake-tools .js-error { display: none; }
   .cake-options { @apply min-h-0 flex-1; max-height: none; }
 }
 

@@ -14,6 +14,9 @@
     </div>
     <p class="mt-2 text-sm text-muted">{{ order.due_at | local }} · {{ "Yetkazib berish" if order.delivery_type == "delivery" else "Olib ketish" }}</p>
     <p class="mt-2 font-bold text-accent">{{ order.total_price | money }}</p>
+    {% for item in order.items if item.design_id and item.product_id %}
+    <a class="mt-1 block text-sm text-accent underline" href="/catalog/cakes/{{ item.product_id }}/customize?design={{ item.design_id }}">{{ item.product_name }}: dizaynni ochish</a>
+    {% endfor %}
   </article>
   {% else %}
   <p class="text-muted">Hali buyurtma yo‘q.</p>

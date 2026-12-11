@@ -12,7 +12,15 @@ from sqlalchemy.orm import selectinload
 
 from app import business
 from app.business import TASHKENT
-from app.db.models import Branch, DeliveryType, Order, OrderItem, OrderStatus, Unit
+from app.db.models import (
+    Branch,
+    CakeDesign,
+    DeliveryType,
+    Order,
+    OrderItem,
+    OrderStatus,
+    Unit,
+)
 from app.services.menu import get_product
 
 
@@ -187,6 +195,9 @@ async def create_order(
         raise InputError("Bu filial hozir ishlamayapti. Boshqasini tanlang.")
     stopped = {product.id for product in branch.stopped}
 
+    # импорт здесь: cakes сам берёт InputError из этого модуля
+    from app.services import cakes
+
     items = []
     for line in draft.items:
         product = await get_product(session, product_id=line["id"])
@@ -194,18 +205,34 @@ async def create_order(
             raise ProductGone
         if product.id in stopped:
             raise ProductGone(product.name)
-        if product.price != line["p"]:
-            raise PriceChanged(product.price)
-        quantity = check_quantity(line["q"], product.unit)
+        name, unit, price = product.name, product.unit, product.price
+        design_id, summary = None, None
+        if "d" in line:
+            stored = await session.get(CakeDesign, uuid.UUID(line["d"]))
+            if stored is None:
+                raise ProductGone(product.name)
+            options = await cakes.load_options(session)
+            try:
+                design = cakes.clean(stored.data, options)
+            except InputError as error:
+                raise ProductGone(product.name) from error
+            name, unit = f"{product.name} (3D)"[:100], Unit.PIECE
+            price = sum(amount for _, amount in cakes.quote(design, product, options))
+            design_id, summary = stored.id, cakes.summary(design, options)
+        if price != line["p"]:
+            raise PriceChanged(price)
+        quantity = check_quantity(line["q"], unit)
         items.append(
             OrderItem(
                 product_id=product.id,
-                product_name=product.name,
-                unit=product.unit,
-                unit_price=product.price,
+                product_name=name,
+                unit=unit,
+                unit_price=price,
                 quantity=quantity,
                 inscription=line.get("t") if product.allows_inscription else None,
-                line_total=line_total(product.price, quantity, product.unit),
+                line_total=line_total(price, quantity, unit),
+                design_id=design_id,
+                design_summary=summary,
             )
         )
     check_due(draft.due_at, current, branch.open_hour, branch.close_hour)
