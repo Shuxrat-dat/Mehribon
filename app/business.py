@@ -42,6 +42,9 @@ CATEGORY_PICTURES = {
     "Shirinliklar": "shirinlik",
 }
 
+# новогоднее оформление сайта: False убирает его целиком
+NEW_YEAR_THEME = True
+
 PROMO_RULES =("DEMO: shartlar tez orada e‘lon qilinadi",)
 
 

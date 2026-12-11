@@ -102,6 +102,19 @@ async def test_home_shows_hits_cards_with_webp(client, session_maker, monkeypatc
     assert (await client.get("/static/img/hero.webp")).status_code == 200
 
 
+async def test_new_year_theme_has_one_switch(client, monkeypatch):
+    page = (await client.get("/")).text
+    assert "new_year.css" in page and 'class="ny"' in page and "ny-snow" in page
+    # где клиент занят заказом, снег не падает
+    assert "ny-snow" not in (await client.get("/cart")).text
+    for path in ("/static/new_year.css", "/static/img/ny/fir.svg"):
+        assert (await client.get(path)).status_code == 200
+
+    monkeypatch.setattr("app.business.NEW_YEAR_THEME", False)
+    page = (await client.get("/")).text
+    assert "new_year.css" not in page and "ny-snow" not in page and 'class="ny' not in page
+
+
 async def test_3d_constructor_opens_only_for_cakes(client, session_maker):
     cake = (await seed(session_maker))["cake"]
     url = f"/catalog/cakes/{cake.id}/customize"

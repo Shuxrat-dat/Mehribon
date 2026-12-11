@@ -11,6 +11,7 @@
 <title>{% block title %}Mehribon Boutique Cafe{% endblock %}</title>
 <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{ asset('style.css') }}">
+{% if cafe.NEW_YEAR_THEME %}<link rel="stylesheet" href="{{ asset('new_year.css') }}">{% endif %}
 <script>
   // тема и анимации выбираются до отрисовки, чтобы страница не мигала
   (() => {
@@ -23,7 +24,9 @@
   })();
 </script>
 </head>
-<body>
+{% set busy = path == "/cart" or path.endswith("/customize") or path.startswith("/courier") or path.startswith("/owner") %}
+<body{% if cafe.NEW_YEAR_THEME %} class="ny{% if busy %} ny-calm{% endif %}{% if path.startswith('/aksiya') %} ny-aksiya{% endif %}"{% endif %}>
+{% if cafe.NEW_YEAR_THEME and not busy %}{% include "_new_year.html" %}{% endif %}
 <div class="topbar">
   <div class="wrap-wide flex items-center justify-between gap-4 py-1.5">
     <p class="flex items-center gap-1.5">{{ icon("pin") }} {{ cafe.ADDRESS }}</p>
