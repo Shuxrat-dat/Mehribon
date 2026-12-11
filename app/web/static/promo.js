@@ -23,16 +23,20 @@
     images.forEach((image) => { image.src = image.dataset.src; }); // постер грузится только когда заставка нужна
     splash.showModal();
     // анимация и таймер стартуют, когда картинка уже загрузилась
-    images[0].decode().catch(() => {}).then(() => {
+    Promise.all(images.map((image) => image.decode().catch(() => {}))).then(() => {
       splash.classList.add("play");
-      for (let i = 0; !still && i < 36; i++) {
+      for (let i = 0; !still && i < 24; i++) {
         const piece = splash.appendChild(document.createElement("i"));
         piece.className = "confetti";
         piece.style.left = `${Math.random() * 100}%`;
         piece.style.animationDelay = `${2 + Math.random() * 4}s`;
         piece.style.animationDuration = `${3 + Math.random() * 3}s`;
       }
-      setTimeout(collapse, 10000);
+      // сама сворачивается, только пока человек ничего не трогает
+      const timer = setTimeout(collapse, 15000);
+      for (const type of ["pointerdown", "wheel", "keydown", "touchstart"]) {
+        splash.addEventListener(type, () => clearTimeout(timer), { once: true, passive: true });
+      }
     });
   }
   splash.querySelector("[data-close]").addEventListener("click", collapse);

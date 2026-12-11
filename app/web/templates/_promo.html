@@ -1,28 +1,49 @@
-{# Новогодняя акция: заставка с логотипом, пульсирующая коробка и панель с условиями #}
+{# Новогодняя акция: заставка при входе, пульсирующая коробка и панель с условиями #}
+{% macro icon(name) %}<svg class="s-icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
 <dialog id="promo-splash" class="splash" aria-labelledby="splash-title">
-  <div class="splash-body">
+  <svg hidden>
+    <symbol id="i-cake" viewBox="0 0 24 24"><path d="M4 21h16v-7H4zM6 14v-4h12v4M12 10V7m0-2v-1M4 17q2 2 4 0t4 0 4 0 4 0"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C7 7 6 3 9 3s3 4 3 4 0-4 3-4 2 4-3 4z"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h3l2 11h10l3-8H7M9 20h.01M17 20h.01"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></symbol>
+    <symbol id="i-fridge" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM6 10h12M9 6v2M9 13v3"/></symbol>
+    <symbol id="i-washer" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 6h.01M11 6h.01M12 10a4 4 0 1 0 .01 0"/></symbol>
+  </svg>
+  <svg class="s-ribbon" viewBox="0 0 200 200" aria-hidden="true"><path d="M0 120C50 105 90 55 105 0h22C112 70 65 128 0 146zM0 158C70 140 128 80 152 0h6C138 90 80 156 0 166z"/></svg>
+  <svg class="s-ribbon s-ribbon-end" viewBox="0 0 200 200" aria-hidden="true"><path d="M0 120C50 105 90 55 105 0h22C112 70 65 128 0 146zM0 158C70 140 128 80 152 0h6C138 90 80 156 0 166z"/></svg>
+
+  <div class="splash-body" tabindex="-1" autofocus>
     <div class="s-brand">
+      {{ icon("cake") }}
       <b>Mehribon</b>
       <span>Konditerlik do‘koni</span>
     </div>
     <div class="s-head">
-      <p class="s-eyebrow">Yangi Yil aksiyasi</p>
+      <p class="s-eyebrow">Yangi Yil {{ icon("gift") }} aksiyasi</p>
       <h2 id="splash-title" class="s-title">Katta Aksiya!</h2>
-      <p class="s-lead">Mehribon do‘konidan xarid qiling va ajoyib sovrinlar yutib oling!</p>
+      <p class="s-lead">{{ icon("cart") }}<span>Mehribon do‘konidan xarid qiling va ajoyib sovrinlar yutib oling!</span></p>
     </div>
     <div class="s-stage">
       <div class="s-rays"></div>
       <div class="s-podium"></div>
-      <img data-src="/static/img/damas.webp" alt="Sovg‘a lentasi bog‘langan oq Damas" width="825" height="1165">
-      <p class="s-badge">Bosh sovrin <strong>DAMAS</strong></p>
+      <img class="s-side s-left" data-src="/static/img/prizes-left.webp" alt="Sovg‘alar: muzlatgich, kir yuvish mashinasi, mikroto‘lqinli pech" width="220" height="385">
+      <img class="s-car" data-src="/static/img/damas.webp" alt="Sovg‘a lentasi bog‘langan oq Chevrolet Damas" width="825" height="1165">
+      <img class="s-side s-right" data-src="/static/img/prizes-right.webp" alt="Sovg‘alar: televizor, blender, changyutgich" width="235" height="340">
+      <p class="s-badge"><span aria-hidden="true">♛</span>Bosh sovrin <strong>DAMAS</strong></p>
     </div>
-    <ul class="s-prizes">
-      <li>Muzlatgich</li><li>Kir yuvish mashinasi</li><li>Televizor</li><li>Changyutgich</li><li>va boshqa sovrinlar</li>
+    <ul class="s-prizes" aria-label="Sovrinlar">
+      <li>{{ icon("tv") }}Televizorlar</li>
+      <li>{{ icon("fridge") }}Sovutkichlar</li>
+      <li>{{ icon("washer") }}Kir yuvish mashinalari</li>
+      <li>{{ icon("gift") }}Va boshqa sovrinlar</li>
     </ul>
-    <ol class="s-steps">
-      <li>Xarid qiling</li><li>Aksiyada ishtirok eting</li><li>Damasni yutib oling</li>
+    <ol class="s-steps" aria-label="Ishtirok etish juda oson">
+      <li>{{ icon("cart") }}Xarid qiling</li>
+      <li>{{ icon("ticket") }}Aksiyada ishtirok eting</li>
+      <li>{{ icon("gift") }}Damasni yutib oling!</li>
     </ol>
-    <button type="button" class="btn-light s-enter" data-close>Saytga kirish</button>
+    <button type="button" class="s-enter" data-close>Sotuvga kirish <span aria-hidden="true">›</span></button>
   </div>
 </dialog>
 
