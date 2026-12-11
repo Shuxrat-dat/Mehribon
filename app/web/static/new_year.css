@@ -86,6 +86,18 @@
   background: url("img/ny/snowcap.svg") no-repeat center / 100% 100%;
   filter: drop-shadow(0 1px 1px rgb(60 80 120 / .35));
 }
+/* снег ложится по-разному: где-то слева, где-то справа или посередине; scaleX зеркалит сугроб */
+.ny .btn::after { right: 38%; }
+.ny .btn ~ .btn::after, .ny form:nth-of-type(even) .btn::after { left: 42%; right: 6px; transform: scaleX(-1); }
+.ny .btn-light::after { left: 12%; right: 30%; top: -7px; }
+.ny .btn-light + a::after { left: 40%; right: 4px; top: -5px; height: 12px; transform: scaleX(-1); }
+.ny .header-cart::after { left: 2px; right: 42%; height: 12px; }
+.ny .mega-button::after { left: 46%; right: 4px; transform: scaleX(-1); }
+.ny .btn-quiet::after { left: 24%; right: 22%; height: 11px; top: -5px; }
+/* у соседних карточек сугробы тоже не повторяются */
+.ny .card:nth-child(3n + 1) .btn-card::after { left: 6px; right: 46%; }
+.ny .card:nth-child(3n + 2) .btn-card::after { left: 38%; right: 6px; transform: scaleX(-1); }
+.ny .card:nth-child(3n) .btn-card::after { left: 22%; right: 18%; height: 11px; top: -5px; }
 /* золотой блик пробегает по кнопке при наведении */
 .ny .btn, .ny .btn-light, .ny .btn-card, .ny .header-cart {
   background-image: linear-gradient(110deg, transparent 38%, rgb(245 213 138 / .55) 50%, transparent 62%);
