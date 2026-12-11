@@ -1,13 +1,28 @@
 {# Новогодняя акция: заставка с логотипом, пульсирующая коробка и панель с условиями #}
 <dialog id="promo-splash" class="splash" aria-labelledby="splash-title">
   <div class="splash-body">
-    <h2 id="splash-title" class="sr-only">Katta aksiya! Mehribon do‘konidan xarid qiling va ajoyib sovrinlar yutib oling. Bosh sovrin: Damas.</h2>
-    {# две копии одного постера: нижняя проявляется, верхняя показывает только логотип и «взлетает» на место #}
-    <div class="poster">
-      <img data-src="/static/img/aksiya.webp" alt="" width="523" height="690">
-      <img data-src="/static/img/aksiya.webp" alt="" width="523" height="690" class="poster-logo">
+    <div class="s-brand">
+      <b>Mehribon</b>
+      <span>Konditerlik do‘koni</span>
     </div>
-    <button type="button" class="btn-light" data-close>Saytga kirish</button>
+    <div class="s-head">
+      <p class="s-eyebrow">Yangi Yil aksiyasi</p>
+      <h2 id="splash-title" class="s-title">Katta Aksiya!</h2>
+      <p class="s-lead">Mehribon do‘konidan xarid qiling va ajoyib sovrinlar yutib oling!</p>
+    </div>
+    <div class="s-stage">
+      <div class="s-rays"></div>
+      <div class="s-podium"></div>
+      <img data-src="/static/img/damas.webp" alt="Sovg‘a lentasi bog‘langan oq Damas" width="825" height="1165">
+      <p class="s-badge">Bosh sovrin <strong>DAMAS</strong></p>
+    </div>
+    <ul class="s-prizes">
+      <li>Muzlatgich</li><li>Kir yuvish mashinasi</li><li>Televizor</li><li>Changyutgich</li><li>va boshqa sovrinlar</li>
+    </ul>
+    <ol class="s-steps">
+      <li>Xarid qiling</li><li>Aksiyada ishtirok eting</li><li>Damasni yutib oling</li>
+    </ol>
+    <button type="button" class="btn-light s-enter" data-close>Saytga kirish</button>
   </div>
 </dialog>
 

@@ -25,7 +25,14 @@
     // анимация и таймер стартуют, когда картинка уже загрузилась
     images[0].decode().catch(() => {}).then(() => {
       splash.classList.add("play");
-      setTimeout(collapse, 9000);
+      for (let i = 0; !still && i < 36; i++) {
+        const piece = splash.appendChild(document.createElement("i"));
+        piece.className = "confetti";
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.animationDelay = `${2 + Math.random() * 4}s`;
+        piece.style.animationDuration = `${3 + Math.random() * 3}s`;
+      }
+      setTimeout(collapse, 10000);
     });
   }
   splash.querySelector("[data-close]").addEventListener("click", collapse);
