@@ -185,7 +185,7 @@
   .s-icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .s-brand { grid-area: brand; position: relative; z-index: 3; display: grid; justify-items: center; line-height: 1; }
   /* тёмные буквы логотипа на бордовом не видны: он на светлой плашке */
-  .s-brand img { height: clamp(3.4rem, 9vh, 5.5rem); width: auto; border-radius: 1rem; background: #fffaf4; padding: .2rem .6rem; box-shadow: 0 4px 24px #0006; }
+  .s-brand img { height: clamp(3.4rem, 9vh, 5.5rem); width: auto; /* логотип светлый, без белой плашки: сливается с фоном заставки */ filter: brightness(0) invert(1) drop-shadow(0 2px 12px #0008); }
   .s-head { grid-area: head; display: grid; justify-items: center; gap: .5rem; width: 100%; max-width: 38rem; }
   .s-eyebrow { display: flex; align-items: center; gap: .6rem; font-size: .75rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #f5d58a; }
   .s-title { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: clamp(2.6rem, min(12vw, 11vh), 6.5rem); line-height: 1.1; padding: 0 .15em .12em; background: linear-gradient(100deg, #d9ad55 0%, #f5d58a 30%, #fff8dc 40%, #d9ad55 55%, #f5d58a 80%, #d9ad55 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 10px #0006); }

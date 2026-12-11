@@ -4,9 +4,9 @@
 <section class="hero">
   <div class="hero-grid">
     <div class="text-center md:text-left">
-      <p class="rise inline-block rounded-full bg-white/80 px-4 py-1.5 text-sm font-bold text-[#790d27]">Juma shahri · har kuni {{ cafe.HOURS_TEXT }}</p>
-      <h1 class="rise mt-4" style="animation-delay:.1s">Bayramingizga atab pishiramiz</h1>
-      <p class="rise mt-4 max-w-md text-lg md:mx-0" style="animation-delay:.2s">Tortlar, pirojniylar va shirinliklar: saytda tanlang, biz tayyorlab yetkazamiz.</p>
+      <p class="rise inline-flex items-center gap-2 rounded-full border border-[#f5cf7a]/70 bg-white/90 px-5 py-1.5 text-sm font-bold text-[#790d27] shadow-md">🕗 Har kuni <span class="text-base">{{ "%02d"|format(cafe.OPEN_HOUR) }}:00</span> dan <span class="text-base">{{ cafe.CLOSE_HOUR }}:00</span> gacha</p>
+      <h1 class="rise mt-4" style="animation-delay:.1s">Yaqinlaringizni shirinlik bilan xursand qiling</h1>
+      <p class="rise mt-4 max-w-md text-lg md:mx-0" style="animation-delay:.2s">Bayram dasturxoni yoki yaqinlaringizga sovg‘a uchun tort, pirojniy va shirinliklarni tanlang. Buyurtmangizni yetkazib beramiz.</p>
       <div class="rise mt-7 flex flex-wrap justify-center gap-3 md:justify-start" style="animation-delay:.3s">
         <a class="btn-light" href="/menu">Buyurtma berish</a>
         <a class="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#f5cf7a]/60 px-7 font-semibold text-[#f5cf7a] transition hover:bg-white/10" href="tel:{{ cafe.PHONE }}">Qo‘ng‘iroq qilish</a>
@@ -14,7 +14,7 @@
     </div>
     <div class="hero-photo">
       <img src="/static/img/hero.webp" alt="Rezavorlar bilan bezatilgan shokoladli tort" fetchpriority="high" class="size-full rounded-full border-8 border-white/70 object-cover shadow-2xl">
-      <span class="hero-chip -right-2 top-6">Yangi pishgan</span>
+      <span class="hero-chip -right-2 top-6">Yangi tayyorlangan</span>
       <span class="hero-chip -left-3 bottom-24" style="animation-delay:-2s">Yetkazib berish</span>
       <span class="stamp"><img src="/static/img/logo.svg" alt="" width="800" height="543"></span>
     </div>
