@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,6 +21,7 @@ from app.db.models import (
     OrderItem,
     OrderStatus,
     Product,
+    PromoCode,
     SiteSettings,
     Unit,
 )
@@ -194,6 +195,36 @@ async def open_dates(
     return result
 
 
+def clean_promo(text: str) -> str:
+    code = text.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9-]{3,30}", code):
+        raise InputError("Promokod lotin harflari va raqamlardan iborat bo‘ladi")
+    return code
+
+
+async def quote_promo(
+    session: AsyncSession, code: str, goods_total: int, current: datetime
+) -> tuple[PromoCode, int]:
+    """Промокод и скидка в сумах на товары. Неподходящий код — понятная ошибка."""
+    promo = await session.scalar(
+        select(PromoCode).where(PromoCode.code == code, PromoCode.is_active)
+    )
+    today = current.astimezone(TASHKENT).date()
+    if (
+        promo is None
+        or (promo.starts_on and today < promo.starts_on)
+        or (promo.ends_on and today > promo.ends_on)
+    ):
+        raise InputError("Bunday promokod yo‘q yoki muddati tugagan")
+    if promo.max_uses is not None and promo.used >= promo.max_uses:
+        raise InputError("Bu promokod tugagan")
+    # сумма заказа после скидки остаётся больше нуля
+    minimum = max(promo.min_total, (promo.amount or 0) + 1)
+    if goods_total < minimum:
+        raise InputError(f"Bu promokod {business.money(minimum)} dan katta buyurtmaga ishlaydi")
+    return promo, promo.amount or goods_total * promo.percent // 100
+
+
 def normalize_phone(text: str) -> str:
     digits = re.sub(r"[\s()+-]", "", text)
     if len(digits) == 9:
@@ -223,6 +254,7 @@ class Draft:
     phone: str
     point: tuple[float, float] | None = None  # точка доставки на карте
     comment: str | None = None
+    promo: str | None = None  # код уже очищен clean_promo
 
 
 async def get_order(session: AsyncSession, *where) -> Order | None:
@@ -300,8 +332,26 @@ async def create_order(
     point = draft.point if delivering else None
     meters, delivery_fee = delivery.quote(branch, point) or (None, None)
 
+    goods_total = sum(item.line_total for item in items)
+    promo, discount = None, None
+    if draft.promo:
+        promo, discount = await quote_promo(session, draft.promo, goods_total, current)
+        # одно использование списывается вместе с заказом: при откате вернётся само
+        taken = await session.execute(
+            update(PromoCode)
+            .where(
+                PromoCode.id == promo.id,
+                or_(PromoCode.max_uses.is_(None), PromoCode.used < PromoCode.max_uses),
+            )
+            .values(used=PromoCode.used + 1)
+        )
+        if taken.rowcount == 0:
+            raise InputError("Bu promokod tugagan")
+
     order = Order(
         idempotency_key=draft.key,
+        promo_code=promo.code if promo else None,
+        discount=discount,
         lat=point[0] if point else None,
         lon=point[1] if point else None,
         distance_m=meters,
@@ -316,7 +366,7 @@ async def create_order(
         address=draft.address if draft.delivery_type == DeliveryType.DELIVERY else None,
         comment=draft.comment,
         due_at=draft.due_at,
-        total_price=sum(item.line_total for item in items) + (delivery_fee or 0),
+        total_price=goods_total - (discount or 0) + (delivery_fee or 0),
         items=items,
     )
     session.add(order)

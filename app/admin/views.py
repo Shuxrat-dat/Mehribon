@@ -27,6 +27,7 @@ from app.db.models import (
     Courier,
     Order,
     Product,
+    PromoCode,
     Review,
     SiteSettings,
 )
@@ -438,6 +439,76 @@ class BannerAdmin(ModelView, model=Banner):
             raise ValueError("Tugash sanasi boshlanishidan oldin bo‘lmasin")
 
 
+class PromoCodeAdmin(ModelView, model=PromoCode):
+    """Промокоды: скидка в процентах или суммой, срок, лимит использований."""
+
+    name = "Promokod"
+    name_plural = "Promokodlar"
+    icon = "fa-solid fa-ticket"
+    can_export = False
+    can_import = False
+    column_list = [
+        PromoCode.code,
+        PromoCode.percent,
+        PromoCode.amount,
+        PromoCode.ends_on,
+        PromoCode.used,
+        PromoCode.max_uses,
+        PromoCode.is_active,
+    ]
+    column_default_sort = ("id", True)
+    form_columns = [
+        PromoCode.code,
+        PromoCode.percent,
+        PromoCode.amount,
+        PromoCode.min_total,
+        PromoCode.starts_on,
+        PromoCode.ends_on,
+        PromoCode.max_uses,
+        PromoCode.is_active,
+    ]
+    column_details_list = [*form_columns, PromoCode.used]
+    column_labels = {
+        PromoCode.code: "Kod",
+        PromoCode.percent: "Chegirma, %",
+        PromoCode.amount: "Chegirma, so‘m",
+        PromoCode.min_total: "Eng kam buyurtma (so‘m)",
+        PromoCode.starts_on: "Boshlanishi",
+        PromoCode.ends_on: "Tugashi",
+        PromoCode.max_uses: "Necha marta ishlatish mumkin",
+        PromoCode.used: "Ishlatildi",
+        PromoCode.is_active: "Faol",
+    }
+    form_args = {
+        "code": {
+            "validators": [
+                Regexp(r"^[A-Za-z0-9-]{3,30}$", message="3–30 ta lotin harfi, raqam yoki -")
+            ],
+            "description": "Masalan: YANGIYIL10. Katta-kichik harf farqi yo‘q.",
+        },
+        "percent": {
+            "validators": [Optional(), NumberRange(min=1, max=90)],
+            "description": "Foiz YOKI so‘m — faqat bittasini to‘ldiring.",
+        },
+        "amount": {"validators": [Optional(), NumberRange(min=1, max=10_000_000)]},
+        "min_total": {"validators": [NumberRange(min=0, max=100_000_000)]},
+        "max_uses": {
+            "validators": [Optional(), NumberRange(min=1, max=1_000_000)],
+            "description": "Bo‘sh — cheklovsiz.",
+        },
+    }
+
+    async def on_model_change(
+        self, data: dict, model: PromoCode, is_created: bool, request: Request
+    ) -> None:
+        data["code"] = (data.get("code") or "").strip().upper()
+        if (data.get("percent") is None) == (data.get("amount") is None):
+            raise ValueError("Chegirmani foizda YOKI so‘mda kiriting (faqat bittasini)")
+        start, end = data.get("starts_on"), data.get("ends_on")
+        if start and end and end < start:
+            raise ValueError("Tugash sanasi boshlanishidan oldin bo‘lmasin")
+
+
 class SiteSettingsAdmin(ModelView, model=SiteSettings):
     """Одна строка: оформление сайта и лимит заказов на день."""
 
@@ -704,6 +775,8 @@ class OrderAdmin(ModelView, model=Order):
         Order.delivery_type,
         Order.address,
         Order.delivery_fee,
+        Order.promo_code,
+        Order.discount,
         Order.distance_m,
         Order.due_at,
         Order.items,
@@ -725,6 +798,8 @@ class OrderAdmin(ModelView, model=Order):
         Order.items: "Tarkibi",
         Order.branch_name: "Filial",
         Order.delivery_fee: "Yetkazish narxi (so‘m)",
+        Order.promo_code: "Promokod",
+        Order.discount: "Chegirma (so‘m)",
         Order.distance_m: "Masofa (m)",
         Order.decided_at: "Qaror vaqti",
         Order.courier: "Kuryer",

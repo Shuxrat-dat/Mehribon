@@ -16,6 +16,7 @@ BACK = "⬅️ Orqaga"
 CANCEL = "❌ Bekor qilish"
 CONFIRM = "✅ Tasdiqlash"
 SKIP = "Yozuvsiz"
+NO_PROMO = "Promokodsiz"
 PICKUP = "🏃 Olib ketaman"
 DELIVERY = "🚗 Yetkazib berish"
 SEND_PHONE = "📱 Raqamimni yuborish"
@@ -98,6 +99,7 @@ def admin_text(order: Order) -> str:
         f"🆕 Buyurtma №{order.id}{source}\n{order_lines(order)}\n"
         f"Mijoz: {order.customer_name}\nTelefon: {order.phone}\n"
         + (f"Izoh: {order.comment}\n" if order.comment else "")
+        + (f"Promokod {order.promo_code}: −{money(order.discount)}\n" if order.discount else "")
         + f"Jami: {money(order.total_price)}"
     )
 

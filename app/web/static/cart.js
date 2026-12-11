@@ -94,3 +94,14 @@
     button.disabled = false;
   });
 })();
+
+// промокод: проверка до отправки заказа
+document.querySelector("[data-promo-check]")?.addEventListener("click", async () => {
+  const input = document.getElementById("promo");
+  const result = document.querySelector("[data-promo-result]");
+  if (!input.value.trim()) { input.focus(); return; }
+  const response = await fetch("/cart/promo", { method: "POST", body: new URLSearchParams({ promo: input.value }) });
+  const data = await response.json().catch(() => ({ text: "Tekshirib bo‘lmadi", ok: false }));
+  // знак вместо цвета: читается в светлой и тёмной теме
+  result.textContent = `${data.ok ? "✓" : "✕"} ${data.text}`;
+});

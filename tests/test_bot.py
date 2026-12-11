@@ -19,7 +19,7 @@ from sqlalchemy import select, update
 
 from app.bot import ui
 from app.bot.main import resend_pending
-from app.db.models import Branch, Category, Order, OrderStatus, Product, Unit
+from app.db.models import Branch, Category, Order, OrderStatus, Product, PromoCode, Unit
 from app.services import orders
 
 GROUP, ADMIN, CLIENT, STRANGER = -100500, 111, 222, 333
@@ -155,6 +155,7 @@ async def fill_until_confirm(chat: Chatting, cake: int):
     await chat.say(ui.NO_LOCATION)
     await chat.say("DEMO ko‘cha 1-uy")
     await chat.say("90 123 45 67")
+    await chat.say(ui.NO_PROMO)
 
 
 async def place_order(chat: Chatting, cake: int) -> int:
@@ -187,6 +188,8 @@ async def test_wrong_input_keeps_the_step(chat, cake):
 async def test_back_and_cancel(chat, cake, session_maker):
     await fill_until_confirm(chat, cake)
     await chat.say(ui.BACK)
+    assert "Promokod" in chat.last()
+    await chat.say(ui.BACK)
     assert "Telefon" in chat.last()
     await chat.say(ui.BACK)
     assert "Manzil" in chat.last()
@@ -197,6 +200,7 @@ async def test_back_and_cancel(chat, cake, session_maker):
 
 async def test_foreign_contact_is_rejected(chat, cake):
     await fill_until_confirm(chat, cake)
+    await chat.say(ui.BACK)
     await chat.say(ui.BACK)
     await chat.say(contact=Contact(phone_number="998901112233", first_name="X", user_id=STRANGER))
     assert "O‘zingizning" in chat.last()
@@ -261,7 +265,8 @@ async def test_cart_keeps_lines_and_asks_branch(chat, cake, session_maker):
 
     await chat.press("co")
     assert chat.last() == "Qaysi filialdan?"
-    for text in ("DEMO ikkinchi", a_day(), "15:00", ui.PICKUP, "90 123 45 67", ui.CONFIRM):
+    steps = ("DEMO ikkinchi", a_day(), "15:00", ui.PICKUP, "90 123 45 67", ui.NO_PROMO, ui.CONFIRM)
+    for text in steps:
         await chat.say(text)
     [order] = await all_orders(session_maker)
     assert (order.branch_name, order.total_price) == ("DEMO ikkinchi", 294_000)
@@ -373,3 +378,19 @@ async def test_failed_photo_falls_back_to_text(chat, session_maker, caplog):
     await chat.say(f"/start p_{first}")
     assert "DEMO 0" in chat.last()
     assert "фото не отправлено: TelegramBadRequest" in caplog.text
+
+
+async def test_promo_code_in_bot(chat, cake, session_maker):
+    async with session_maker() as session:
+        session.add(PromoCode(code="DEMO10", percent=10, max_uses=1))
+        await session.commit()
+    await fill_until_confirm(chat, cake)
+    await chat.say(ui.BACK)
+    await chat.say("demo-yoq")
+    assert "promokod yo‘q" in chat.last()
+    await chat.say("demo10")
+    assert "Promokod DEMO10: −18 000 so‘m" in chat.last()
+    await chat.say(ui.CONFIRM)
+    [order] = await all_orders(session_maker)
+    assert (order.discount, order.total_price) == (18_000, 162_000)
+    assert "Promokod DEMO10" in chat.telegram.texts(GROUP)[0]

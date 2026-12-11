@@ -49,6 +49,14 @@
       <input name="name" required maxlength="150" autocomplete="name" value="{{ values.get('name', '') }}"></label>
     <label class="field">Telefon
       <input type="tel" name="phone" required maxlength="20" autocomplete="tel" placeholder="+998 90 123 45 67" value="{{ values.get('phone', '') }}"></label>
+    <div class="field">
+      <label for="promo">Promokod (ixtiyoriy)</label>
+      <div class="flex gap-2">
+        <input id="promo" name="promo" maxlength="30" autocomplete="off" class="uppercase" value="{{ values.get('promo', '') }}">
+        <button type="button" class="btn-quiet shrink-0" data-promo-check>Qo‘llash</button>
+      </div>
+      <p class="text-sm" data-promo-result role="status" aria-live="polite"></p>
+    </div>
     <label class="field">Izoh (ixtiyoriy)
       <textarea name="comment" maxlength="300" rows="3">{{ values.get('comment', '') }}</textarea></label>
     <fieldset class="grid gap-2 sm:grid-cols-2">

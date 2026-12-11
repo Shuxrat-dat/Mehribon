@@ -19,6 +19,7 @@ from app.admin.views import (
     CourierAdmin,
     OrderAdmin,
     ProductAdmin,
+    PromoCodeAdmin,
     ReviewAdmin,
     SiteSettingsAdmin,
 )
@@ -78,7 +79,7 @@ def create_app() -> FastAPI:
         *(DayView, StatsView, CustomersView),
         *(CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin),
         *(CakeOptionAdmin, CakeDesignAdmin),
-        *(BannerAdmin, ReviewAdmin, ClosedDayAdmin, SiteSettingsAdmin),
+        *(PromoCodeAdmin, BannerAdmin, ReviewAdmin, ClosedDayAdmin, SiteSettingsAdmin),
     ):
         admin.add_view(view)
 

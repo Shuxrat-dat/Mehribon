@@ -228,6 +228,31 @@ class Banner(Base):
         return self.title
 
 
+class PromoCode(Base):
+    """Промокод: скидка в процентах или суммой на товары (доставка без скидки)."""
+
+    __tablename__ = "promo_codes"
+    __table_args__ = (
+        CheckConstraint("(percent IS NULL) <> (amount IS NULL)", name="one_kind"),
+        CheckConstraint("percent IS NULL OR percent BETWEEN 1 AND 90", name="percent_range"),
+        CheckConstraint("amount IS NULL OR amount > 0", name="amount_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)  # заглавными буквами
+    percent: Mapped[int | None]
+    amount: Mapped[int | None]
+    min_total: Mapped[int] = mapped_column(default=0)
+    starts_on: Mapped[date | None]
+    ends_on: Mapped[date | None]
+    max_uses: Mapped[int | None]  # пусто — без ограничения
+    used: Mapped[int] = mapped_column(default=0, server_default="0")
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    def __str__(self) -> str:
+        return self.code
+
+
 class SiteSettings(Base):
     """Одна строка настроек, которые владелец меняет сам в админке."""
 
@@ -298,6 +323,8 @@ class Order(Base):
     lon: Mapped[float | None]
     distance_m: Mapped[int | None]
     delivery_fee: Mapped[int | None]  # входит в total_price
+    promo_code: Mapped[str | None] = mapped_column(String(30))
+    discount: Mapped[int | None]  # скидка по промокоду, уже вычтена из total_price
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[OrderStatus] = mapped_column(
         _enum(OrderStatus, "status"), default=OrderStatus.NEW, index=True

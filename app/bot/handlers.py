@@ -46,6 +46,7 @@ class Ordering(StatesGroup):
     location = State()
     address = State()
     phone = State()
+    promo = State()
     confirm = State()
 
 
@@ -60,7 +61,7 @@ def steps(data: dict) -> list[State]:
     result += [Ordering.date, Ordering.time, Ordering.delivery]
     if data.get("delivery_type") == DeliveryType.DELIVERY:
         result += [Ordering.location, Ordering.address]
-    return result + [Ordering.phone, Ordering.confirm]
+    return result + [Ordering.phone, Ordering.promo, Ordering.confirm]
 
 
 async def reset(state: FSMContext) -> None:
@@ -298,6 +299,9 @@ async def ask(message: Message, state: FSMContext, step: State) -> None:
     elif step == Ordering.phone:
         text = "Telefon raqamingizni yuboring yoki yozing."
         keyboard = ui.reply([KeyboardButton(text=ui.SEND_PHONE, request_contact=True)])
+    elif step == Ordering.promo:
+        text = "Promokodingiz bormi? Yozing yoki «Promokodsiz» tugmasini bosing."
+        keyboard = ui.reply([ui.NO_PROMO])
     else:
         text = summary(data)
         keyboard = ui.reply([ui.CONFIRM])
@@ -314,11 +318,16 @@ def summary(data: dict) -> str:
         if data.get("quote"):
             meters, price = data["quote"]
             lines.append(f"Yetkazib berish: {money(price)} ({meters / 1000:.1f} km)")
-            lines.append(f"To‘lanadi: {money(data['goods_total'] + price)}")
         else:
             lines.append("Yetkazib berish narxini operator aniqlaydi.")
     else:
         lines.append("Olib ketish")
+    discount = data.get("discount") or 0
+    if discount:
+        lines.append(f"Promokod {data['promo']}: −{money(discount)}")
+    if discount or data.get("quote"):
+        fee = data["quote"][1] if data.get("quote") else 0
+        lines.append(f"To‘lanadi: {money(data['goods_total'] - discount + fee)}")
     lines += [f"Telefon: {data['phone']}", "To‘lov buyurtmani olganda."]
     return "\n".join(lines)
 
@@ -475,6 +484,22 @@ async def set_phone(message: Message, state: FSMContext) -> None:
     await advance(message, state)
 
 
+@customer.message(Ordering.promo, F.text == ui.NO_PROMO)
+async def skip_promo(message: Message, state: FSMContext) -> None:
+    await state.update_data(promo=None, discount=None)
+    await advance(message, state)
+
+
+@customer.message(Ordering.promo, F.text)
+async def set_promo(message: Message, state: FSMContext, session_maker: async_sessionmaker) -> None:
+    data = await state.get_data()
+    code = orders.clean_promo(message.text)
+    async with session_maker() as session:
+        _, discount = await orders.quote_promo(session, code, data["goods_total"], orders.now())
+    await state.update_data(promo=code, discount=discount)
+    await advance(message, state)
+
+
 @customer.message(Ordering.confirm, F.text == ui.CONFIRM)
 async def confirm(
     message: Message,
@@ -495,6 +520,7 @@ async def confirm(
         address=data.get("address"),
         phone=data["phone"],
         point=data.get("point"),
+        promo=data.get("promo"),
     )
     try:
         async with session_maker() as session:

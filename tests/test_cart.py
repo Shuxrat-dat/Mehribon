@@ -15,6 +15,7 @@ from app.db.models import (
     Order,
     OrderStatus,
     Product,
+    PromoCode,
     SiteSettings,
     Unit,
 )
@@ -271,3 +272,39 @@ async def test_day_board_kitchen_and_customers(client, sweets, session_maker):
     assert "DEMO mijoz" in customers and "+998901234567" in customers
     nobody = (await client.post("/admin/customers", data={"query": "DEMO yo‘q"})).text
     assert "Mijoz topilmadi" in nobody
+
+
+async def test_promo_code_on_site(client, sweets, session_maker):
+    today = orders.now().date()
+    async with session_maker() as session:
+        session.add_all(
+            [
+                PromoCode(code="DEMO10", percent=10, max_uses=1),
+                PromoCode(code="DEMOSUM", amount=500_000),
+                PromoCode(code="DEMOOLD", percent=5, ends_on=today - timedelta(days=1)),
+            ]
+        )
+        await session.commit()
+    page = await fill_cart(client, *sweets)  # товары на 234 000
+    check = (await client.post("/cart/promo", data={"promo": "demo10"})).json()
+    assert check["ok"] and "−23 400 so‘m" in check["text"]
+    for code, message in [
+        ("DEMOOLD", "muddati tugagan"),
+        ("DEMOSUM", "dan katta buyurtmaga"),
+        ("<script>", "lotin harflari"),
+    ]:
+        check = (await client.post("/cart/promo", data={"promo": code})).json()
+        assert not check["ok"] and message in check["text"], code
+
+    response = await client.post("/checkout", data=checkout_form(page, promo="demo10"))
+    assert response.status_code == 303
+    [order] = await all_orders(session_maker)
+    assert (order.promo_code, order.discount) == ("DEMO10", 23_400)
+    assert order.total_price == 234_000 - 23_400 + (order.delivery_fee or 0)
+    async with session_maker() as session:
+        assert (await session.scalar(select(PromoCode).where(PromoCode.code == "DEMO10"))).used == 1
+
+    # лимит в одно использование исчерпан
+    page = await fill_cart(client, *sweets)
+    response = await client.post("/checkout", data=checkout_form(page, promo="DEMO10"))
+    assert response.status_code == 400 and "tugagan" in response.text

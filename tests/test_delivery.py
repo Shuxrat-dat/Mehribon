@@ -63,6 +63,7 @@ async def test_bot_location(chat, cake, session_maker, located):  # noqa: F811
     await chat.say(location=Location(latitude=NEAR[0], longitude=NEAR[1]))
     await chat.say("DEMO ko‘cha 1-uy")
     await chat.say("90 123 45 67")
+    await chat.say(ui.NO_PROMO)
     assert "To‘lanadi: 139 000 so‘m" in chat.last()
     await chat.say(ui.CONFIRM)
     [order] = await all_orders(session_maker)

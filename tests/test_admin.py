@@ -9,7 +9,7 @@ from sqlalchemy.orm import selectinload
 
 from app.admin.images import MAX_BYTES, webp_path
 from app.config import get_settings
-from app.db.models import Banner, Branch, Category, Product, SiteSettings
+from app.db.models import Banner, Branch, Category, Product, PromoCode, SiteSettings
 from app.seed import add_demo_photos
 from app.services import orders
 from app.web.main import create_app
@@ -429,3 +429,18 @@ async def test_banner_dates_and_safe_link(client, session_maker):
     form = {"title": "DEMO", "link": "javascript:alert(1)", "sort_order": "0", "save": "Save"}
     response = await client.post("/admin/banner/create", data=form, headers=ORIGIN)
     assert response.status_code == 400
+
+
+async def test_promo_admin_needs_one_kind_and_uppercases(client, session_maker):
+    await login(client)
+    base = {"code": "demo5", "min_total": "0", "is_active": "y", "save": "Save"}
+    both = base | {"percent": "5", "amount": "1000"}
+    assert (
+        await client.post("/admin/promo-code/create", data=both, headers=ORIGIN)
+    ).status_code == 400
+    response = await client.post(
+        "/admin/promo-code/create", data=base | {"percent": "5"}, headers=ORIGIN
+    )
+    assert response.status_code == 302, response.text
+    async with session_maker() as session:
+        assert (await session.scalar(select(PromoCode))).code == "DEMO5"

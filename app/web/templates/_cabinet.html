@@ -65,6 +65,7 @@
     <p class="text-3xl font-bold text-accent">{{ order.total_price | money }}</p>
     {% if order.delivery_fee %}<p class="text-sm text-muted">shundan yetkazish: {{ order.delivery_fee | money }}</p>
     {% elif order.delivery_fee is none %}<p class="text-sm text-muted">Yetkazish narxi qo‘shilmagan: operatordan so‘rang.</p>{% endif %}
+    {% if order.discount %}<p class="text-sm text-muted">promokod {{ order.promo_code }}: −{{ order.discount | money }}</p>{% endif %}
   </section>
 
   {% if order.status == "ready" %}

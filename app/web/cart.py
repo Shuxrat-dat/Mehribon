@@ -245,7 +245,9 @@ async def _draft(request: Request, form: dict, items: list[dict], current) -> or
         address = orders.clean_text(form.get("address", ""), 5, 300)
         point = delivery.parse_point(form.get("lat"), form.get("lon"))
     comment = form.get("comment", "").strip()
+    promo = form.get("promo", "").strip()
     return orders.Draft(
+        promo=orders.clean_promo(promo) if promo else None,
         comment=orders.clean_text(comment, 1, 300) if comment else None,
         point=point,
         key=key,
@@ -282,6 +284,25 @@ async def delivery_quote(request: Request):
     text = (
         f"Yetkazib berish: {business.money(price)} ({meters / 1000:.1f} km). "
         f"Jami: {business.money(total)}"
+    )
+    return {"text": text, "ok": True}
+
+
+@router.post("/cart/promo", response_class=JSONResponse)
+async def promo_check(request: Request):
+    """Проверка промокода до оформления: скидка и сумма товаров после неё."""
+    form = await _form(request)
+    async with request.app.state.session_maker() as session:
+        _, lines = await cart.load(session, read_cart(request)["items"])
+        goods = sum(line.total for line in lines)
+        try:
+            code = orders.clean_promo(form.get("promo", ""))
+            _, discount = await orders.quote_promo(session, code, goods, orders.now())
+        except orders.InputError as error:
+            return {"text": str(error), "ok": False}
+    text = (
+        f"Chegirma: −{business.money(discount)}. "
+        f"Mahsulotlar: {business.money(goods - discount)} (yetkazish alohida)"
     )
     return {"text": text, "ok": True}
 
