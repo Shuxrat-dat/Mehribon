@@ -1,27 +1,12 @@
 {# Новогодняя акция: заставка с логотипом, пульсирующая коробка и панель с условиями #}
 <dialog id="promo-splash" class="splash" aria-labelledby="splash-title">
   <div class="splash-body">
-    <div class="splash-logo"><img data-src="/static/img/logo.svg" alt="Mehribon cake" width="800" height="543"></div>
-    <h2 id="splash-title" class="splash-title">Yangi Yil aksiyasi</h2>
-    <ul class="prizes">
-      <li>
-        <svg viewBox="0 0 120 80" aria-hidden="true">
-          <path d="M10 62V28q0-12 14-14h62q10 0 16 12l8 16q2 4 2 8v12z" fill="#fff"/>
-          <path d="M18 24h20v18H18zM44 24h24v18H44zM74 24h14q6 0 14 18H74z" fill="#7a0e22"/>
-          <path d="M10 52h102" stroke="#d9a441" stroke-width="4"/>
-          <circle cx="32" cy="63" r="10" fill="#2b1f1b" stroke="#d9a441" stroke-width="3"/><circle cx="92" cy="63" r="10" fill="#2b1f1b" stroke="#d9a441" stroke-width="3"/>
-        </svg>Damas
-      </li>
-      <li>
-        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="40" y="4" width="40" height="72" rx="5" fill="#fff"/><path d="M40 30h40" stroke="#7a0e22" stroke-width="3"/><path d="M47 14v10M47 36v16" stroke="#d9a441" stroke-width="4" stroke-linecap="round"/></svg>Muzlatgich
-      </li>
-      <li>
-        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="30" y="6" width="60" height="68" rx="6" fill="#fff"/><path d="M30 24h60" stroke="#d9a441" stroke-width="3"/><circle cx="42" cy="15" r="4" fill="#7a0e22"/><circle cx="60" cy="49" r="18" fill="#7a0e22" stroke="#d9a441" stroke-width="4"/></svg>Kir yuvish mashinasi
-      </li>
-      <li>
-        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="12" y="8" width="96" height="56" rx="5" fill="#fff"/><rect x="18" y="14" width="84" height="44" fill="#7a0e22"/><path d="M46 74h28M60 64v10" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/></svg>Televizor
-      </li>
-    </ul>
+    <h2 id="splash-title" class="sr-only">Katta aksiya! Mehribon do‘konidan xarid qiling va ajoyib sovrinlar yutib oling. Bosh sovrin: Damas.</h2>
+    {# две копии одного постера: нижняя проявляется, верхняя показывает только логотип и «взлетает» на место #}
+    <div class="poster">
+      <img data-src="/static/img/aksiya.webp" alt="" width="523" height="690">
+      <img data-src="/static/img/aksiya.webp" alt="" width="523" height="690" class="poster-logo">
+    </div>
     <button type="button" class="btn-light" data-close>Saytga kirish</button>
   </div>
 </dialog>

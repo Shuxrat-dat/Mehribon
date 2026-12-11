@@ -19,10 +19,14 @@
   if (seen) {
     showGift();
   } else {
-    const logo = splash.querySelector("img");
-    logo.src = logo.dataset.src; // логотип грузится только когда заставка нужна
+    const images = [...splash.querySelectorAll("img")];
+    images.forEach((image) => { image.src = image.dataset.src; }); // постер грузится только когда заставка нужна
     splash.showModal();
-    setTimeout(collapse, 7000);
+    // анимация и таймер стартуют, когда картинка уже загрузилась
+    images[0].decode().catch(() => {}).then(() => {
+      splash.classList.add("play");
+      setTimeout(collapse, 9000);
+    });
   }
   splash.querySelector("[data-close]").addEventListener("click", collapse);
   splash.addEventListener("cancel", (event) => { event.preventDefault(); collapse(); });
