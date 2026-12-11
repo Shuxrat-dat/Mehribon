@@ -19,7 +19,16 @@ from sqlalchemy import select, update
 
 from app.bot import ui
 from app.bot.main import resend_pending
-from app.db.models import Branch, Category, Order, OrderStatus, Product, PromoCode, Unit
+from app.db.models import (
+    Branch,
+    Category,
+    Order,
+    OrderStatus,
+    Product,
+    ProductVariant,
+    PromoCode,
+    Unit,
+)
 from app.services import orders
 
 GROUP, ADMIN, CLIENT, STRANGER = -100500, 111, 222, 333
@@ -394,3 +403,18 @@ async def test_promo_code_in_bot(chat, cake, session_maker):
     [order] = await all_orders(session_maker)
     assert (order.discount, order.total_price) == (18_000, 162_000)
     assert "Promokod DEMO10" in chat.telegram.texts(GROUP)[0]
+
+
+async def test_variant_step_in_bot(chat, cake, session_maker):
+    async with session_maker() as session:
+        product = await session.get(Product, cake)
+        product.variants = [ProductVariant(name="DEMO katta", price=150_000)]
+        await session.commit()
+    await chat.press(f"b:{cake}")
+    assert chat.last() == "Qaysi biri?"
+    await chat.say("boshqa")
+    assert "Tugmalardan" in chat.last()
+    await chat.say("DEMO katta — 150 000 so‘m")
+    await chat.say("2")
+    await chat.say(ui.SKIP)
+    assert "DEMO tort (DEMO katta): 2 kg = 300 000 so‘m" in "\n".join(chat.telegram.texts(CLIENT))

@@ -444,3 +444,32 @@ async def test_promo_admin_needs_one_kind_and_uppercases(client, session_maker):
     assert response.status_code == 302, response.text
     async with session_maker() as session:
         assert (await session.scalar(select(PromoCode))).code == "DEMO5"
+
+
+async def test_variants_from_product_form(client, session_maker):
+    cakes_id, _ = await board_products(session_maker)
+    await login(client)
+    text = "Kichik = 150 000\n\nKatta = 250000"
+    form = product_form(cakes_id, name="DEMO variant") | {"variants_text": text}
+    assert (
+        await client.post("/admin/product/create", data=form, headers=ORIGIN)
+    ).status_code == 302
+    async with session_maker() as session:
+        product = await session.scalar(select(Product).where(Product.name == "DEMO variant"))
+        small = product.variants[0].id
+        assert [(v.name, v.price) for v in product.variants] == [
+            ("Kichik", 150_000),
+            ("Katta", 250_000),
+        ]
+        assert product.price == 150_000  # в карточке «от»
+
+    edit = f"/admin/product/edit/{product.id}"
+    assert "Katta = 250000" in (await client.get(edit)).text
+    bad = form | {"variants_text": "Kichik 150000"}
+    response = await client.post(edit, data=bad, headers=ORIGIN)
+    assert response.status_code == 400 and "1-qator" in response.text
+    form["variants_text"] = "Kichik = 160000"
+    assert (await client.post(edit, data=form, headers=ORIGIN)).status_code == 302
+    async with session_maker() as session:
+        product = await session.get(Product, product.id, populate_existing=True)
+        assert [(v.id, v.price) for v in product.variants] == [(small, 160_000)]

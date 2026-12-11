@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 
 
 class Ordering(StatesGroup):
+    variant = State()
     quantity = State()
     inscription = State()
     branch = State()
@@ -53,7 +54,8 @@ class Ordering(StatesGroup):
 def steps(data: dict) -> list[State]:
     """Два коротких диалога: добавить товар в корзину или оформить заказ."""
     if data.get("flow") == "item":
-        result = [Ordering.quantity]
+        result = [Ordering.variant] if data.get("variants") else []
+        result.append(Ordering.quantity)
         if data.get("allows_inscription"):
             result.append(Ordering.inscription)
         return result
@@ -154,8 +156,12 @@ async def add_button(
         product_id=product.id,
         unit=str(product.unit),
         allows_inscription=product.allows_inscription,
+        # кнопка «Kichik — 150 000 so‘m» → номер варианта
+        variants={
+            f"{variant.name} — {money(variant.price)}": variant.id for variant in product.variants
+        },
     )
-    await ask(callback.message, state, Ordering.quantity)
+    await ask(callback.message, state, steps(await state.get_data())[0])
 
 
 # --- корзина ---
@@ -165,7 +171,7 @@ def cart_text(lines: list[cart.Line]) -> list[str]:
     result = []
     for index, line in enumerate(lines, 1):
         amount = orders.amount_text(line.quantity, line.product.unit)
-        result.append(f"{index}. {line.product.name}: {amount} = {money(line.total)}")
+        result.append(f"{index}. {line.name}: {amount} = {money(line.total)}")
         if line.inscription:
             result.append(f"   Yozuv: {line.inscription}")
     result.append(f"Jami: {money(sum(line.total for line in lines))}")
@@ -180,8 +186,7 @@ async def show_cart(message: Message, state: FSMContext, session_maker: async_se
         await message.answer(ui.EMPTY_CART, reply_markup=ui.inline([[(ui.MENU, "m")]]))
         return
     rows = [
-        [(f"❌ {index}. {line.product.name}", f"x:{line.number}")]
-        for index, line in enumerate(lines, 1)
+        [(f"❌ {index}. {line.name}", f"x:{line.number}")] for index, line in enumerate(lines, 1)
     ]
     rows += [[("✅ Buyurtmani rasmiylashtirish", "co")], [(ui.MENU, "m")]]
     text = "\n".join(["Savatingiz:", *cart_text(lines)])
@@ -264,7 +269,10 @@ def stopped_text(names: list[str]) -> str:
 async def ask(message: Message, state: FSMContext, step: State) -> None:
     await state.set_state(step)
     data = await state.get_data()
-    if step == Ordering.quantity:
+    if step == Ordering.variant:
+        text = "Qaysi biri?"
+        keyboard = ui.reply(*[[label] for label in data["variants"]])
+    elif step == Ordering.quantity:
         if data["unit"] == Unit.KG:
             text, rows = "Og‘irligi necha kg?", [["1", "1,5", "2"], ["2,5", "3", "4"]]
         else:
@@ -349,7 +357,13 @@ async def finish_item(
         await reset(state)
         await message.answer(ui.GONE, reply_markup=ui.reply_menu())
         return
-    items = cart.add(data.get("cart", []), product, data["quantity"], data.get("inscription"))
+    items = cart.add(
+        data.get("cart", []),
+        product,
+        data["quantity"],
+        data.get("inscription"),
+        data.get("variant_id"),
+    )
     await reset(state)
     await state.update_data(cart=items)
     await message.answer("✅ Savatga qo‘shildi.", reply_markup=ui.reply_menu())
@@ -377,6 +391,15 @@ async def back(
             await show_product(message, data["product_id"], session_maker, media_dir)
         else:
             await show_cart(message, state, session_maker)
+
+
+@customer.message(Ordering.variant, F.text)
+async def set_variant(message: Message, state: FSMContext) -> None:
+    variants = (await state.get_data())["variants"]
+    if message.text not in variants:
+        raise orders.InputError("Tugmalardan birini tanlang")
+    await state.update_data(variant_id=variants[message.text])
+    await advance(message, state)
 
 
 @customer.message(Ordering.quantity, F.text)

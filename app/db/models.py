@@ -130,6 +130,33 @@ class Product(Base):
         return value
 
     category: Mapped[Category] = relationship(back_populates="products")
+    # размер или начинка со своей ценой; товары грузятся всегда вместе с ними
+    variants: Mapped[list["ProductVariant"]] = relationship(
+        order_by="ProductVariant.sort_order",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    @property
+    def variants_text(self) -> str:
+        """Варианты строками «Nomi = narx» для формы админки."""
+        return "\n".join(f"{variant.name} = {variant.price}" for variant in self.variants)
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ProductVariant(Base):
+    __tablename__ = "product_variants"
+    __table_args__ = (CheckConstraint("price > 0", name="price_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(40))
+    price: Mapped[int]  # как у товара: за штуку или за килограмм
+    sort_order: Mapped[int] = mapped_column(default=0)
 
     def __str__(self) -> str:
         return self.name
@@ -415,6 +442,9 @@ class OrderItem(Base):
         ForeignKey("cake_designs.id", ondelete="SET NULL")
     )
     design_summary: Mapped[str | None] = mapped_column(String(320))
+    variant_id: Mapped[int | None] = mapped_column(
+        ForeignKey("product_variants.id", ondelete="SET NULL")
+    )
 
     order: Mapped[Order] = relationship(back_populates="items")
 

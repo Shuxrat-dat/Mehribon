@@ -15,6 +15,7 @@ from app.db.models import (
     Order,
     OrderStatus,
     Product,
+    ProductVariant,
     PromoCode,
     SiteSettings,
     Unit,
@@ -308,3 +309,34 @@ async def test_promo_code_on_site(client, sweets, session_maker):
     page = await fill_cart(client, *sweets)
     response = await client.post("/checkout", data=checkout_form(page, promo="DEMO10"))
     assert response.status_code == 400 and "tugagan" in response.text
+
+
+async def test_variants_on_site_and_in_order(client, sweets, session_maker):
+    cake_id, _ = sweets
+    async with session_maker() as session:
+        cake = await session.get(Product, cake_id)
+        cake.variants = [
+            ProductVariant(name="DEMO kichik", price=100_000, sort_order=1),
+            ProductVariant(name="DEMO katta", price=150_000, sort_order=2),
+        ]
+        await session.commit()
+        small, big = (variant.id for variant in cake.variants)
+    menu = (await client.get("/menu")).text
+    assert "2 xil · Tanlash" in menu
+    page = (await client.get("/product/" + cake.slug)).text
+    assert "DEMO katta — <b>150 000 so‘m</b>" in page
+
+    add = {"product_id": cake_id, "quantity": "1.5"}
+    response = await client.post("/cart/add", data=add)
+    assert response.status_code == 400 and "Variantni tanlang" in response.text
+    await client.post("/cart/add", data=add | {"variant": big})
+    await client.post("/cart/add", data=add | {"variant": big})  # та же строка
+    await client.post("/cart/add", data=add | {"variant": small})
+    page = (await client.get("/cart")).text
+    assert "DEMO tort (DEMO katta)" in page and "450 000 so‘m" in page  # 3 kg × 150 000
+
+    assert (await client.post("/checkout", data=checkout_form(page))).status_code == 303
+    [order] = await all_orders(session_maker)
+    items = {item.product_name: item for item in order.items}
+    assert items["DEMO tort (DEMO katta)"].unit_price == 150_000
+    assert items["DEMO tort (DEMO kichik)"].variant_id == small

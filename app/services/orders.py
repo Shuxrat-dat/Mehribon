@@ -293,7 +293,7 @@ async def create_order(
             raise ProductGone(product.name)
         check_in_stock(product, current)
         name, unit, price = product.name, product.unit, product.price
-        design_id, summary = None, None
+        design_id, summary, variant_id = None, None, None
         if "d" in line:
             stored = await session.get(CakeDesign, uuid.UUID(line["d"]))
             if stored is None:
@@ -306,6 +306,15 @@ async def create_order(
             name, unit = f"{product.name} (3D)"[:100], Unit.PIECE
             price = sum(amount for _, amount in cakes.quote(design, product, options))
             design_id, summary = stored.id, cakes.summary(design, options)
+        elif "v" in line or product.variants:
+            variant = next((v for v in product.variants if v.id == line.get("v")), None)
+            if variant is None:
+                raise ProductGone(product.name)
+            name, price, variant_id = (
+                f"{product.name} ({variant.name})"[:100],
+                variant.price,
+                variant.id,
+            )
         if price != line["p"]:
             raise PriceChanged(price)
         quantity = check_quantity(line["q"], unit)
@@ -320,6 +329,7 @@ async def create_order(
                 line_total=line_total(price, quantity, unit),
                 design_id=design_id,
                 design_summary=summary,
+                variant_id=variant_id,
             )
         )
     check_due(draft.due_at, current, branch.open_hour, branch.close_hour)

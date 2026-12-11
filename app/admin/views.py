@@ -27,6 +27,7 @@ from app.db.models import (
     Courier,
     Order,
     Product,
+    ProductVariant,
     PromoCode,
     Review,
     SiteSettings,
@@ -90,6 +91,32 @@ class CategoryAdmin(ModelView, model=Category):
         Category.sort_order: "Tartib",
         Category.is_active: "Faol",
     }
+
+
+def parse_variants(text: str) -> list[tuple[str, int]]:
+    """Строки «Nomi = narx» → [(имя, цена)]. Ошибка видна владельцу над формой."""
+    result: list[tuple[str, int]] = []
+    for number, row in enumerate(text.splitlines(), 1):
+        if not row.strip():
+            continue
+        name, sign, price = row.rpartition("=")
+        name, price = name.strip(), price.replace(" ", "").strip()
+        if not sign or not 1 <= len(name) <= 40 or not price.isdigit():
+            raise ValueError(f"Variantlar, {number}-qator: «Nomi = narx» ko‘rinishida yozing")
+        if not 1 <= int(price) <= 100_000_000:
+            raise ValueError(f"Variantlar, {number}-qator: narx noto‘g‘ri")
+        if name in dict(result):
+            raise ValueError(f"Variantlar: «{name}» ikki marta yozilgan")
+        result.append((name, int(price)))
+    if len(result) > 10:
+        raise ValueError("Ko‘pi bilan 10 ta variant")
+    return result
+
+
+def _variant(old: ProductVariant | None, name: str, price: int, place: int) -> ProductVariant:
+    variant = old or ProductVariant(name=name)
+    variant.price, variant.sort_order = price, place
+    return variant
 
 
 class ProductAdmin(ModelView, model=Product):
@@ -289,6 +316,10 @@ class ProductAdmin(ModelView, model=Product):
                 allows_inscription=source.allows_inscription,
                 image_path=source.image_path,
                 occasions=list(source.occasions),
+                variants=[
+                    ProductVariant(name=v.name, price=v.price, sort_order=v.sort_order)
+                    for v in source.variants
+                ],
                 is_active=False,
                 sort_order=(last or 0) + 1,
             )
@@ -326,10 +357,34 @@ class ProductAdmin(ModelView, model=Product):
             )
             await session.commit()
 
+    async def scaffold_form(self, rules=None):
+        form = await super().scaffold_form(rules)
+        # не колонка таблицы: правится текстом, сохраняется в on_model_change
+        form.variants_text = TextAreaField(
+            "Variantlar (o‘lcham yoki ichi)",
+            description="Har qatorda bittasi: «Nomi = narx», masalan «Kichik, 1 kg = 150000». "
+            "Bo‘sh qolsa — variantsiz. Variant bo‘lsa, kartada eng arzon narx «dan» bilan chiqadi.",
+            render_kw={
+                "rows": 4,
+                "class": "form-control",
+                "placeholder": "Kichik = 150000\nKatta = 250000",
+            },
+        )
+        return form
+
     async def on_model_change(
         self, data: dict, model: Product, is_created: bool, request: Request
     ) -> None:
         await _take_photo(data, request)
+        variants = parse_variants(data.pop("variants_text", None) or "")
+        # тот же вариант по имени сохраняет номер: строки корзин клиентов не теряются
+        old = {variant.name: variant for variant in model.variants}
+        model.variants = [
+            _variant(old.get(name), name, price, index)
+            for index, (name, price) in enumerate(variants, 1)
+        ]
+        if variants:
+            data["price"] = min(price for _, price in variants)
 
 
 THEMES = [

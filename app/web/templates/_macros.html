@@ -93,8 +93,11 @@
     {% if product.description %}<span class="mt-1 line-clamp-2 break-words px-1 text-sm text-muted">{{ product.description }}</span>{% endif %}
   </a>
   <div class="mt-auto px-1 pt-3">
-    <p class="price">{{ product.price | money }} <span class="whitespace-nowrap text-sm font-normal text-muted">/ {{ unit_label(product.unit) }}</span></p>
-    {# надпись на торте пишут на странице товара #}
+    <p class="price">{{ product.price | money }}{% if product.variants %} dan{% endif %} <span class="whitespace-nowrap text-sm font-normal text-muted">/ {{ unit_label(product.unit) }}</span></p>
+    {# надпись на торте и вариант выбирают на странице товара #}
+    {% if product.variants %}
+    <a class="btn-card mt-2 block text-center" href="/product/{{ product.slug }}">{{ product.variants | length }} xil · Tanlash</a>
+    {% else %}
     <form method="post" action="/cart/add" class="mt-2 grid gap-2" data-quick>
       <input type="hidden" name="product_id" value="{{ product.id }}">
       <div class="stepper">
@@ -104,6 +107,7 @@
       </div>
       <button class="btn-card"{% if gone %} disabled{% endif %}>{{ "Ertaga bo‘ladi" if gone else "Savatga qo‘shish" }}</button>
     </form>
+    {% endif %}
   </div>
 </li>
 {% endmacro %}
@@ -124,12 +128,16 @@
       <a class="photo-frame block overflow-hidden rounded-[2rem]" href="/product/{{ product.slug }}">{{ photo(product, "card-photo aspect-[4/5] w-full") }}</a>
       <div class="mt-4 text-center">
         <a class="block break-words font-display text-2xl font-semibold" href="/product/{{ product.slug }}">{{ product.name }}</a>
-        <p class="price mt-2">{{ product.price | money }} <span class="font-sans text-sm font-normal text-muted">/ {{ unit_label(product.unit) }}</span></p>
+        <p class="price mt-2">{{ product.price | money }}{% if product.variants %} dan{% endif %} <span class="font-sans text-sm font-normal text-muted">/ {{ unit_label(product.unit) }}</span></p>
+        {% if product.variants %}
+        <a class="btn-card mx-auto mt-3 block max-w-56 text-center" href="/product/{{ product.slug }}">Tanlash</a>
+        {% else %}
         <form method="post" action="/cart/add" class="mx-auto mt-3 max-w-56" data-quick>
           <input type="hidden" name="product_id" value="{{ product.id }}">
           <input type="hidden" name="quantity" value="{{ first }}">
           <button class="btn-card"{% if sold_out(product) %} disabled{% endif %}>{{ "Bugun tugadi" if sold_out(product) else "Savatga qo‘shish" }}</button>
         </form>
+        {% endif %}
       </div>
     </li>
     {% endfor %}

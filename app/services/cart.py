@@ -2,7 +2,8 @@
 
 Строка корзины это словарь, чтобы он помещался и в cookie, и в состояние бота:
 n — номер строки, id — товар, q — штуки или граммы, p — цена, которую видел клиент,
-t — надпись, d — дизайн торта из 3D-конструктора (такой торт считается штуками).
+t — надпись, d — дизайн торта из 3D-конструктора (такой торт считается штуками),
+v — вариант товара (размер или начинка со своей ценой).
 """
 
 import secrets
@@ -14,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app import business
-from app.db.models import Branch, CakeDesign, Product, Unit
+from app.db.models import Branch, CakeDesign, Product, ProductVariant, Unit
 from app.services import cakes
 from app.services.menu import get_product
 from app.services.orders import InputError, check_in_stock, check_quantity, line_total, now
@@ -31,6 +32,13 @@ class Line:
     inscription: str | None
     design: CakeDesign | None = None
     design_price: int = 0
+    variant: ProductVariant | None = None
+
+    @property
+    def name(self) -> str:
+        if self.variant:
+            return f"{self.product.name} ({self.variant.name})"
+        return f"{self.product.name} (3D)" if self.design else self.product.name
 
     @property
     def unit(self) -> str:
@@ -38,7 +46,9 @@ class Line:
 
     @property
     def price(self) -> int:
-        return self.design_price if self.design else self.product.price
+        if self.design:
+            return self.design_price
+        return self.variant.price if self.variant else self.product.price
 
     @property
     def total(self) -> int:
@@ -61,15 +71,30 @@ def add_design(
     return [*result, line]
 
 
-def add(items: list[dict], product: Product, quantity: int, inscription: str | None) -> list[dict]:
+def find_variant(product: Product, variant_id: int | None) -> ProductVariant | None:
+    return next((variant for variant in product.variants if variant.id == variant_id), None)
+
+
+def add(
+    items: list[dict],
+    product: Product,
+    quantity: int,
+    inscription: str | None,
+    variant_id: int | None = None,
+) -> list[dict]:
     """Возвращает новую корзину. Одинаковый товар с той же надписью складывается."""
     check_in_stock(product, now())
+    variant = find_variant(product, variant_id)
+    if product.variants and variant is None:
+        raise InputError("Variantni tanlang")
+    price = variant.price if variant else product.price
     inscription = inscription if product.allows_inscription else None
     result = [dict(item) for item in items]
     for item in result:
-        if item["id"] == product.id and item.get("t") == inscription and "d" not in item:
+        same = item["id"] == product.id and item.get("v") == (variant and variant.id)
+        if same and item.get("t") == inscription and "d" not in item:
             item["q"] = check_quantity(item["q"] + quantity, product.unit)
-            item["p"] = product.price
+            item["p"] = price
             return result
     if len(result) >= business.MAX_CART_LINES:
         raise InputError(f"Savatda ko‘pi bilan {business.MAX_CART_LINES} xil mahsulot bo‘ladi")
@@ -77,8 +102,10 @@ def add(items: list[dict], product: Product, quantity: int, inscription: str | N
         "n": secrets.token_hex(3),
         "id": product.id,
         "q": check_quantity(quantity, product.unit),
-        "p": product.price,
+        "p": price,
     }
+    if variant:
+        line["v"] = variant.id
     if inscription:
         line["t"] = inscription
     return [*result, line]
@@ -128,6 +155,10 @@ async def load(session: AsyncSession, items: list[dict]) -> tuple[list[dict], li
             except InputError:
                 continue  # какой-то элемент больше не делают: такой торт из корзины уходит
             line.design_price = sum(amount for _, amount in cakes.quote(design, product, options))
+        elif "v" in item or product.variants:
+            line.variant = find_variant(product, item.get("v"))
+            if line.variant is None:
+                continue  # такого варианта больше нет: строка уходит, цену клиент увидит заново
         kept.append({**item, "p": line.price})
         lines.append(line)
     return kept, lines
@@ -146,4 +177,4 @@ async def active_branches(session: AsyncSession) -> list[Branch]:
 
 def stopped_names(branch: Branch, lines: list[Line]) -> list[str]:
     stopped = {product.id for product in branch.stopped}
-    return [line.product.name for line in lines if line.product.id in stopped]
+    return [line.name for line in lines if line.product.id in stopped]

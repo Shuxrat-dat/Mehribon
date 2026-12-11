@@ -128,6 +128,11 @@ async def _show_card(
 ) -> None:
     product = products[index]
     caption = f"{product.name}\n{money(product.price)} / {business.unit_label(product.unit)}"
+    if product.variants:
+        unit = business.unit_label(product.unit)
+        caption = f"{product.name}\n" + "\n".join(
+            f"• {variant.name}: {money(variant.price)} / {unit}" for variant in product.variants
+        )
     if product.description:
         caption += f"\n\n{product.description[:700]}"
     if product.ingredients:

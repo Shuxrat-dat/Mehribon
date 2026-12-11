@@ -83,7 +83,8 @@ async def add(request: Request):
         quantity = orders.parse_quantity(form.get("quantity", ""), product.unit)
         text = form.get("inscription", "").strip()
         inscription = orders.clean_text(text, 1, business.MAX_INSCRIPTION) if text else None
-        items = cart.add(data["items"], product, quantity, inscription)
+        variant = _number(form.get("variant", ""))
+        items = cart.add(data["items"], product, quantity, inscription, variant)
     except orders.InputError as error:
         return product_response(request, product, str(error), status_code=400)
     # скрипту карточек нужно только новое число; без JavaScript открывается корзина
@@ -331,7 +332,8 @@ async def repeat(request: Request):
                     text = item.inscription or ""
                     items = cart.add_design(items, product, item.design_id, 0, text, "")
                 else:
-                    items = cart.add(items, product, item.quantity, item.inscription)
+                    variant = item.variant_id
+                    items = cart.add(items, product, item.quantity, item.inscription, variant)
             except orders.InputError:
                 continue  # корзина полна: остальное клиент добавит сам
     response = _redirect("/cart")
