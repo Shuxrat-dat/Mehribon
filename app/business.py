@@ -31,6 +31,9 @@ DELIVERY_KM_FEE = 3_000  # за каждый начатый километр с�
 DELIVERY_MAX_M = 10_000
 MAX_CART_LINES = 10  # больше не поместится в одно сообщение Telegram
 
+# новогодняя акция: критерии участия напишет владелец, по строке на пункт
+PROMO_RULES = ("DEMO: shartlar tez orada e‘lon qilinadi",)
+
 
 def money(value: int) -> str:
     return f"{value:,}".replace(",", " ") + " so‘m"

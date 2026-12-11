@@ -1,0 +1,50 @@
+{# Новогодняя акция: заставка с логотипом, пульсирующая коробка и панель с условиями #}
+<dialog id="promo-splash" class="splash" aria-labelledby="splash-title">
+  <div class="splash-body">
+    <div class="splash-logo"><img data-src="/static/img/logo.svg" alt="Mehribon cake" width="800" height="543"></div>
+    <h2 id="splash-title" class="splash-title">Yangi Yil aksiyasi</h2>
+    <ul class="prizes">
+      <li>
+        <svg viewBox="0 0 120 80" aria-hidden="true">
+          <path d="M10 62V28q0-12 14-14h62q10 0 16 12l8 16q2 4 2 8v12z" fill="#fff"/>
+          <path d="M18 24h20v18H18zM44 24h24v18H44zM74 24h14q6 0 14 18H74z" fill="#7a0e22"/>
+          <path d="M10 52h102" stroke="#d9a441" stroke-width="4"/>
+          <circle cx="32" cy="63" r="10" fill="#2b1f1b" stroke="#d9a441" stroke-width="3"/><circle cx="92" cy="63" r="10" fill="#2b1f1b" stroke="#d9a441" stroke-width="3"/>
+        </svg>Damas
+      </li>
+      <li>
+        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="40" y="4" width="40" height="72" rx="5" fill="#fff"/><path d="M40 30h40" stroke="#7a0e22" stroke-width="3"/><path d="M47 14v10M47 36v16" stroke="#d9a441" stroke-width="4" stroke-linecap="round"/></svg>Muzlatgich
+      </li>
+      <li>
+        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="30" y="6" width="60" height="68" rx="6" fill="#fff"/><path d="M30 24h60" stroke="#d9a441" stroke-width="3"/><circle cx="42" cy="15" r="4" fill="#7a0e22"/><circle cx="60" cy="49" r="18" fill="#7a0e22" stroke="#d9a441" stroke-width="4"/></svg>Kir yuvish mashinasi
+      </li>
+      <li>
+        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="12" y="8" width="96" height="56" rx="5" fill="#fff"/><rect x="18" y="14" width="84" height="44" fill="#7a0e22"/><path d="M46 74h28M60 64v10" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/></svg>Televizor
+      </li>
+    </ul>
+    <button type="button" class="btn-light" data-close>Saytga kirish</button>
+  </div>
+</dialog>
+
+<button type="button" id="gift" class="gift" aria-label="Yangi Yil aksiyasini ochish" hidden>
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <rect x="8" y="28" width="48" height="30" rx="3" fill="#7a0e22"/><rect x="4" y="18" width="56" height="12" rx="3" fill="#9d1b32"/>
+    <path d="M27 18h10v40H27z" fill="#e8bd62"/>
+    <path d="M32 18C20 18 16 12 18 8s11-3 14 10c3-13 12-14 14-10s-2 10-14 10z" fill="none" stroke="#e8bd62" stroke-width="4" stroke-linejoin="round"/>
+  </svg>
+  <span aria-hidden="true">›</span>
+</button>
+
+<dialog id="promo-panel" class="drawer" aria-labelledby="panel-title">
+  <button type="button" class="drawer-close" data-close aria-label="Yopish">×</button>
+  <p class="text-sm font-bold uppercase tracking-widest text-gold">Mehribon</p>
+  <h2 id="panel-title" class="mt-1 text-3xl">Yangi Yil aksiyasi</h2>
+  <p class="mt-3 text-lg">Qatnashishni xohlaysizmi?</p>
+  <h3 class="mt-6 text-lg">Ishtirok etish shartlari</h3>
+  <ol class="mt-2 grid list-decimal gap-2 pl-5">
+    {% for rule in cafe.PROMO_RULES %}<li>{{ rule }}</li>{% endfor %}
+  </ol>
+  <a class="btn mt-8 w-full" href="/menu">Buyurtma berish</a>
+  <a class="btn-quiet mt-3 w-full" href="tel:{{ cafe.PHONE }}">Qo‘ng‘iroq qilish</a>
+</dialog>
+<script src="/static/promo.js"></script>

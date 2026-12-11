@@ -80,5 +80,7 @@
 <script src="/static/cart.js"></script>
 {% endif %}
 <script src="/static/site.js"></script>
+{# в корзине коробка мешала бы оформлять заказ #}
+{% if path != "/cart" %}{% include "_promo.html" %}{% endif %}
 </body>
 </html>
