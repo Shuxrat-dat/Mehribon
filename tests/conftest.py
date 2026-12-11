@@ -60,7 +60,7 @@ async def session_maker(database):
         await connection.execute(
             text(
                 "TRUNCATE order_items, orders, couriers, branches, products, categories, "
-                "reviews, closed_days RESTART IDENTITY CASCADE"
+                "reviews, closed_days, banners RESTART IDENTITY CASCADE"
             )
         )
         # настройки сайта — как после миграции

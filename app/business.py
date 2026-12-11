@@ -55,6 +55,15 @@ OCCASIONS = {
     "sovga": "Sovg‘a",
 }
 
+# аллергены: отмечаются у товара галочками, на сайте и в боте видны покупателю
+ALLERGENS = {
+    "yongoq": "Yong‘oq",
+    "yeryongoq": "Yeryong‘oq",
+    "sut": "Sut (laktoza)",
+    "tuxum": "Tuxum",
+    "gluten": "Gluten (bug‘doy)",
+    "soya": "Soya",
+}
 
 PROMO_RULES =("DEMO: shartlar tez orada e‘lon qilinadi",)
 

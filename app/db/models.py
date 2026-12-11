@@ -113,6 +113,11 @@ class Product(Base):
     occasions: Mapped[list[str]] = mapped_column(
         ARRAY(String(20)), default=list, server_default="{}"
     )
+    ingredients: Mapped[str | None] = mapped_column(Text)  # состав для покупателя
+    # ключи из business.ALLERGENS
+    allergens: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), default=list, server_default="{}"
+    )
     # «Bugun tugadi»: в этот день (по Ташкенту) товар виден, но не заказывается
     sold_out_on: Mapped[date | None]
     # file_id фото, уже загруженного в Telegram: повторно файл не отправляется
@@ -202,6 +207,25 @@ class Review(Base):
 
     def __str__(self) -> str:
         return self.author
+
+
+class Banner(Base):
+    """Баннер акции на главной; показывается в свои даты."""
+
+    __tablename__ = "banners"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(80))
+    text: Mapped[str | None] = mapped_column(String(200))
+    image_path: Mapped[str | None] = mapped_column(String(200))
+    link: Mapped[str | None] = mapped_column(String(200))
+    starts_on: Mapped[date | None]  # пусто — с сегодняшнего дня
+    ends_on: Mapped[date | None]  # пусто — без конца
+    sort_order: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+
+    def __str__(self) -> str:
+        return self.title
 
 
 class SiteSettings(Base):

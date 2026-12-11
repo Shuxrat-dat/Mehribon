@@ -130,6 +130,11 @@ async def _show_card(
     caption = f"{product.name}\n{money(product.price)} / {business.unit_label(product.unit)}"
     if product.description:
         caption += f"\n\n{product.description[:700]}"
+    if product.ingredients:
+        caption += f"\n\nTarkibi: {product.ingredients[:200]}"
+    if product.allergens:
+        names = ", ".join(business.ALLERGENS.get(key, key) for key in product.allergens)
+        caption += f"\n⚠️ Allergenlar: {names}"
     keyboard = _keyboard(products, index)
 
     sources: list[str | FSInputFile] = []

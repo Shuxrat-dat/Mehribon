@@ -1,4 +1,5 @@
 import io
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -8,7 +9,7 @@ from sqlalchemy.orm import selectinload
 
 from app.admin.images import MAX_BYTES, webp_path
 from app.config import get_settings
-from app.db.models import Branch, Category, Product, SiteSettings
+from app.db.models import Banner, Branch, Category, Product, SiteSettings
 from app.seed import add_demo_photos
 from app.services import orders
 from app.web.main import create_app
@@ -390,3 +391,41 @@ async def test_owner_sections_open_and_sold_out_toggle(client, session_maker):
     async with session_maker() as session:
         assert (await session.get(Product, ids[0])).sold_out_on == orders.now().date()
         assert (await session.get(SiteSettings, 1)).theme == "navruz"
+
+
+async def test_copy_product_and_allergens(client, session_maker):
+    _, ids = await board_products(session_maker)
+    async with session_maker() as session:
+        product = await session.get(Product, ids[0])
+        product.allergens, product.ingredients = ["yongoq", "sut"], "DEMO un, sariyog‘"
+        await session.commit()
+        slug = product.slug
+    await login(client)
+    data = {"product_id": ids[0]}
+    response = await client.post("/admin/product/board/copy", data=data, headers=ORIGIN)
+    assert response.status_code == 303 and "/admin/product/edit/" in response.headers["location"]
+    async with session_maker() as session:
+        copy = await session.scalar(select(Product).where(Product.name == "DEMO 0 (nusxa)"))
+        assert copy.allergens == ["yongoq", "sut"] and not copy.is_active and copy.slug != slug
+    page = (await client.get(f"/product/{slug}")).text
+    assert "Yong‘oq" in page and "Sut (laktoza)" in page and "DEMO un, sariyog‘" in page
+
+
+async def test_banner_dates_and_safe_link(client, session_maker):
+    today = orders.now().date()
+    async with session_maker() as session:
+        session.add_all(
+            [
+                Banner(title="DEMO hozir", link="/menu"),
+                Banner(title="DEMO eski", ends_on=today - timedelta(days=1)),
+                Banner(title="DEMO keyin", starts_on=today + timedelta(days=1)),
+            ]
+        )
+        await session.commit()
+    page = (await client.get("/")).text
+    assert "DEMO hozir" in page and "DEMO eski" not in page and "DEMO keyin" not in page
+
+    await login(client)
+    form = {"title": "DEMO", "link": "javascript:alert(1)", "sort_order": "0", "save": "Save"}
+    response = await client.post("/admin/banner/create", data=form, headers=ORIGIN)
+    assert response.status_code == 400

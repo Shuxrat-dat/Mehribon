@@ -43,6 +43,23 @@
   </div>
 </div>
 
+{% if banners %}
+<section class="wrap-wide block-gap reveal" aria-label="Aksiyalar">
+  <ul class="banners">
+    {% for banner in banners %}
+    <li class="banner">
+      {% if banner.image_path %}<img src="/media/{{ banner.image_path | webp }}" alt="" loading="lazy">{% endif %}
+      <div class="banner-body">
+        <h2 class="font-display text-3xl font-semibold md:text-4xl">{{ banner.title }}</h2>
+        {% if banner.text %}<p class="mt-2 max-w-md">{{ banner.text }}</p>{% endif %}
+        {% if banner.link %}<a class="btn-light mt-4" href="{{ banner.link }}"{% if banner.link.startswith("https://") %} rel="noopener"{% endif %}>Batafsil</a>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <section class="wrap-wide block-gap reveal">
   <h2 class="section-title">Qanday bayramga?</h2>
   <ul class="occasions mt-6">

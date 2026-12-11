@@ -9,15 +9,16 @@ from sqlalchemy import func, select, update
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse, RedirectResponse, Response
 from wtforms import FloatField, PasswordField, SelectField, SelectMultipleField, TextAreaField
 from wtforms.validators import Length, NumberRange, Optional, Regexp
 from wtforms.widgets import CheckboxInput, ListWidget
 
 from app.admin.images import MAX_BYTES, save_product_image, webp_path
-from app.business import OCCASIONS, TASHKENT, money
+from app.business import ALLERGENS, OCCASIONS, TASHKENT, money
 from app.config import get_settings
 from app.db.models import (
+    Banner,
     Branch,
     CakeDesign,
     CakeOption,
@@ -54,6 +55,20 @@ UZ = {
     "delivering": "Yo‘lda",
     "done": "Bajarildi",
 }
+
+
+async def _take_photo(data: dict, request: Request) -> None:
+    """Новое фото проверяется и сохраняется; галочка «очистить» убирает старое."""
+    upload = data.pop("image_path", None)
+    content = b""
+    if isinstance(upload, UploadFile):
+        content = await upload.read(MAX_BYTES + 1)
+    if content:
+        data["image_path"] = await anyio.to_thread.run_sync(
+            save_product_image, content, get_settings().media_dir
+        )
+    elif (await request.form()).get("image_path_checkbox"):
+        data["image_path"] = None
 
 
 def _uz(model, name: str) -> str:
@@ -100,6 +115,8 @@ class ProductAdmin(ModelView, model=Product):
         Product.category,
         Product.name,
         Product.description,
+        Product.ingredients,
+        Product.allergens,
         Product.price,
         Product.unit,
         Product.allows_inscription,
@@ -112,6 +129,8 @@ class ProductAdmin(ModelView, model=Product):
         Product.category,
         Product.name,
         Product.description,
+        Product.ingredients,
+        Product.allergens,
         Product.price,
         Product.unit,
         Product.allows_inscription,
@@ -125,6 +144,8 @@ class ProductAdmin(ModelView, model=Product):
         Product.category: "Kategoriya",
         Product.name: "Nomi",
         Product.description: "Tavsif",
+        Product.ingredients: "Tarkibi",
+        Product.allergens: "Allergenlar",
         Product.price: "Narx (so‘m)",
         Product.unit: "O‘lchov",
         Product.allows_inscription: "Yozuv yozish mumkin",
@@ -138,11 +159,14 @@ class ProductAdmin(ModelView, model=Product):
     column_formatters_detail = {
         Product.unit: _uz,
         Product.occasions: lambda m, a: ", ".join(OCCASIONS.get(k, k) for k in m.occasions),
+        Product.allergens: lambda m, a: ", ".join(ALLERGENS.get(k, k) for k in m.allergens),
     }
     form_overrides = {
         "unit": SelectField,
         "image_path": FileField,
         "occasions": SelectMultipleField,
+        "allergens": SelectMultipleField,
+        "ingredients": TextAreaField,
     }
     form_args = {
         "unit": {"choices": [("piece", "dona"), ("kg", "kg")]},
@@ -157,6 +181,16 @@ class ProductAdmin(ModelView, model=Product):
             "description": "Faqat raqam, masalan 120000. Kg uchun: 1 kg narxi.",
         },
         "allows_inscription": {"description": "Mijoz tort ustiga yozuv buyurtma qila oladi."},
+        "allergens": {
+            "choices": list(ALLERGENS.items()),
+            "widget": ListWidget(prefix_label=False),
+            "option_widget": CheckboxInput(),
+            "description": "Mahsulotda bor bo‘lsa belgilang: saytda va botda ko‘rinadi.",
+        },
+        "ingredients": {
+            "validators": [Optional(), Length(max=1000)],
+            "description": "Masalan: un, sariyog‘, tuxum, qaymoq, qulupnay.",
+        },
         "is_hit": {"description": "Bosh sahifadagi «Xitlar» vitrinasida chiqadi."},
     }
 
@@ -232,6 +266,36 @@ class ProductAdmin(ModelView, model=Product):
             await session.commit()
         return JSONResponse({"value": on})
 
+    @expose("/board/copy", methods=["POST"])
+    async def board_copy(self, request: Request) -> Response:
+        """Копия товара: те же поля и фото, скрыта с сайта, пока её не поправят."""
+        form = await request.form()
+        async with self.session_maker() as session:
+            source = await self._product(session, form)
+            last = await session.scalar(
+                select(func.max(Product.sort_order)).where(
+                    Product.category_id == source.category_id
+                )
+            )
+            copy = Product(
+                category_id=source.category_id,
+                name=f"{source.name} (nusxa)"[:100],
+                description=source.description,
+                ingredients=source.ingredients,
+                allergens=list(source.allergens),
+                price=source.price,
+                unit=source.unit,
+                allows_inscription=source.allows_inscription,
+                image_path=source.image_path,
+                occasions=list(source.occasions),
+                is_active=False,
+                sort_order=(last or 0) + 1,
+            )
+            session.add(copy)
+            await session.commit()
+            url = request.url_for("admin:edit", identity=self.identity, pk=copy.id)
+        return RedirectResponse(url, status_code=303)
+
     @expose("/board/price", methods=["POST"])
     async def board_price(self, request: Request) -> Response:
         form = await request.form()
@@ -264,16 +328,7 @@ class ProductAdmin(ModelView, model=Product):
     async def on_model_change(
         self, data: dict, model: Product, is_created: bool, request: Request
     ) -> None:
-        upload = data.pop("image_path", None)
-        content = b""
-        if isinstance(upload, UploadFile):
-            content = await upload.read(MAX_BYTES + 1)
-        if content:
-            data["image_path"] = await anyio.to_thread.run_sync(
-                save_product_image, content, get_settings().media_dir
-            )
-        elif (await request.form()).get("image_path_checkbox"):
-            data["image_path"] = None
+        await _take_photo(data, request)
 
 
 THEMES = [
@@ -308,6 +363,79 @@ class ReviewAdmin(ModelView, model=Review):
         "author": {"validators": [Length(min=2, max=60)]},
         "text": {"validators": [Length(min=5, max=400)]},
     }
+
+
+class BannerAdmin(ModelView, model=Banner):
+    """Баннеры акций на главной: картинка, текст, ссылка и даты показа."""
+
+    name = "Banner"
+    name_plural = "Bannerlar"
+    icon = "fa-solid fa-image"
+    can_export = False
+    can_import = False
+    column_list = [
+        Banner.image_path,
+        Banner.title,
+        Banner.starts_on,
+        Banner.ends_on,
+        Banner.is_active,
+    ]
+    column_default_sort = "sort_order"
+    form_columns = [
+        Banner.title,
+        Banner.text,
+        Banner.image_path,
+        Banner.link,
+        Banner.starts_on,
+        Banner.ends_on,
+        Banner.sort_order,
+        Banner.is_active,
+    ]
+    column_details_list = form_columns
+    column_labels = {
+        Banner.title: "Sarlavha",
+        Banner.text: "Matn",
+        Banner.image_path: "Rasm",
+        Banner.link: "Havola",
+        Banner.starts_on: "Boshlanishi",
+        Banner.ends_on: "Tugashi",
+        Banner.sort_order: "Tartib",
+        Banner.is_active: "Faol",
+    }
+    column_formatters = {
+        Banner.image_path: lambda m, a: (
+            Markup(
+                f'<img src="/media/{webp_path(m.image_path)}" alt="" width="96" '
+                'style="border-radius:8px">'
+            )
+            if m.image_path
+            else ""
+        ),
+    }
+    form_overrides = {"image_path": FileField, "text": TextAreaField}
+    form_args = {
+        "title": {"validators": [Length(min=2, max=80)]},
+        "text": {"validators": [Optional(), Length(max=200)]},
+        "link": {
+            # только свои страницы или https: javascript: и прочее не пройдёт
+            "validators": [
+                Optional(),
+                Length(max=200),
+                Regexp(r"^(/[^\s]*|https://[^\s]+)$", message="Havola / yoki https:// bilan"),
+            ],
+            "description": "Masalan: /menu?occasion=toy yoki /aksiya",
+        },
+        "starts_on": {"description": "Bo‘sh — darhol ko‘rinadi."},
+        "ends_on": {"description": "Bo‘sh — muddatsiz. Shu kundan keyin o‘zi yashirinadi."},
+    }
+
+    async def on_model_change(
+        self, data: dict, model: Banner, is_created: bool, request: Request
+    ) -> None:
+        await _take_photo(data, request)
+        start, end = data.get("starts_on"), data.get("ends_on")
+        if start and end and end < start:
+            raise ValueError("Tugash sanasi boshlanishidan oldin bo‘lmasin")
 
 
 class SiteSettingsAdmin(ModelView, model=SiteSettings):

@@ -4,13 +4,13 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 
 from app import business
 from app.admin.images import webp_path
 from app.config import get_settings
-from app.db.models import CakeDesign, Order, OrderStatus, Review
+from app.db.models import Banner, CakeDesign, Order, OrderStatus, Review
 from app.services import cakes
 from app.services.cart import active_branches
 from app.services.cart import count as cart_count
@@ -105,7 +105,21 @@ async def index(request: Request):
             select(Review).where(Review.is_active).order_by(Review.sort_order, Review.id).limit(9)
         )
         reviews = list(reviews)
-    return render(request, "index.html", hits=hits, featured=newest, reviews=reviews)
+        today = now().date()
+        banners = await session.scalars(
+            select(Banner)
+            .where(
+                Banner.is_active,
+                or_(Banner.starts_on.is_(None), Banner.starts_on <= today),
+                or_(Banner.ends_on.is_(None), Banner.ends_on >= today),
+            )
+            .order_by(Banner.sort_order, Banner.id)
+            .limit(6)
+        )
+        banners = list(banners)
+    return render(
+        request, "index.html", hits=hits, featured=newest, reviews=reviews, banners=banners
+    )
 
 
 @router.get("/menu")

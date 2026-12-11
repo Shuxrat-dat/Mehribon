@@ -9,6 +9,7 @@ from app.admin.auth import AdminAuth
 from app.admin.security import AdminGuardMiddleware, LoginLimiter
 from app.admin.stats import StatsView
 from app.admin.views import (
+    BannerAdmin,
     BranchAdmin,
     CakeDesignAdmin,
     CakeOptionAdmin,
@@ -74,7 +75,7 @@ def create_app() -> FastAPI:
     for view in (
         *(StatsView, CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin),
         *(CakeOptionAdmin, CakeDesignAdmin),
-        *(ReviewAdmin, ClosedDayAdmin, SiteSettingsAdmin),
+        *(BannerAdmin, ReviewAdmin, ClosedDayAdmin, SiteSettingsAdmin),
     ):
         admin.add_view(view)
 

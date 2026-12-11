@@ -79,9 +79,13 @@
             </label>
             <div class="pcard-moves">
               <button type="button" class="btn btn-sm" data-move="-1" aria-label="Oldinga">◀</button>
-              <a class="btn btn-sm" href="{{ url_for('admin:edit', identity=model_view.identity, pk=product.id) }}" aria-label="Tahrirlash">✏️</a>
+              <a class="btn btn-sm" href="{{ url_for('admin:edit', identity=model_view.identity, pk=product.id) }}" aria-label="Tahrirlash" title="Tahrirlash">✏️</a>
+              <button class="btn btn-sm" form="copy-{{ product.id }}" aria-label="Nusxa olish" title="Nusxa olish">⧉</button>
               <button type="button" class="btn btn-sm" data-move="1" aria-label="Orqaga">▶</button>
             </div>
+            <form id="copy-{{ product.id }}" method="post" action="{{ request.url_for('admin:view-product-board_copy') }}" hidden>
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+            </form>
           </div>
         </li>
         {% endfor %}

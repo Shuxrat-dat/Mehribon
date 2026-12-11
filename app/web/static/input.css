@@ -566,6 +566,18 @@ body:has(.buy-bar.show) .gift { opacity: 0; pointer-events: none; }
 @media (max-width: 767px) { .season-fall i:nth-child(n + 8) { display: none; } }
 @keyframes season-fall { 0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; } 10%, 85% { opacity: .85; } 100% { transform: translate3d(40px, 105vh, 0) rotate(260deg); opacity: 0; } }
 
+/* баннеры акций: листаются пальцем, текст на тёмной подложке для контраста */
+.banners { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2; scrollbar-width: none; }
+.banner { @apply relative isolate flex min-h-56 w-[88%] shrink-0 snap-start items-end overflow-hidden rounded-[2rem] text-white md:min-h-72 md:w-[70%]; background: linear-gradient(135deg, #7a0f2a, #450817); }
+.banners .banner:only-child { @apply w-full; }
+.banner img { @apply absolute inset-0 -z-10 size-full object-cover; }
+.banner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(30 4 10 / .85), rgb(30 4 10 / .15) 70%); }
+.banner-body { @apply p-6 md:p-10; }
+
+/* состав: аллергены видны сразу */
+.allergens { @apply mt-3 flex flex-wrap gap-2 text-sm; }
+.allergens li { @apply rounded-full border border-gold/60 px-3 py-1 font-semibold; }
+
 /* «Bugun tugadi»: товар виден, но не заказывается до завтра */
 .card.sold-out .card-photo { filter: grayscale(.9); opacity: .75; }
 .sold-tag { color: var(--color-muted); }
