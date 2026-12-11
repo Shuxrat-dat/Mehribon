@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}3D Tort konstruktori | {{ product.name }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@400;700&family=Montserrat:wght@400;700&family=Caveat:wght@400;700&family=Oswald:wght@400;700&family=Dancing+Script:wght@400;700&display=swap">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+
+<div class="wrap-wide">
+  <div class="flex flex-wrap items-end justify-between gap-2">
+    <h1 class="text-2xl md:text-3xl">3D Tort konstruktori</h1>
+    <a class="text-sm text-muted underline" href="/product/{{ product.slug }}">← {{ product.name }}</a>
+  </div>
+
+  <div class="cake-editor" id="editor" data-product="{{ product.id }}">
+    <aside class="cake-tools panel">
+      <div class="cake-tabs" role="tablist" aria-label="Sozlamalar">
+        {% for key, label in [("shape", "Shakl"), ("color", "Rang"), ("candle", "Sham"), ("item", "Bezak"), ("text", "Yozuv")] %}
+        <button type="button" role="tab" data-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+      <div class="cake-options" id="options"></div>
+    </aside>
+
+    <section class="cake-stage" id="stage" aria-label="Tortning 3D ko‘rinishi">
+      <div class="cake-fallback" id="fallback" hidden>
+        {% if product.image_path %}<img src="/media/{{ product.image_path | webp }}" alt="{{ product.name }}">{% endif %}
+        <p>3D ko‘rinish bu qurilmada ishlamadi. Buyurtma uchun qo‘ng‘iroq qiling: <a href="tel:{{ cafe.PHONE }}">{{ cafe.PHONE_TEXT }}</a></p>
+      </div>
+      <div class="cake-bar top-2">
+        <button type="button" data-view="preview">Oldindan ko‘rish</button>
+        <button type="button" data-view="top">Yuqoridan</button>
+        <button type="button" data-view="side">Yon tomondan</button>
+        <button type="button" data-view="spin" aria-pressed="false">360°</button>
+        <button type="button" id="full">To‘liq ekran</button>
+      </div>
+      <div class="cake-bar bottom-2">
+        <button type="button" id="undo">↶ Bekor</button>
+        <button type="button" id="redo">↷ Qaytarish</button>
+        <button type="button" id="reset">Boshidan</button>
+      </div>
+      <div class="cake-selected" id="selected" hidden>
+        <button type="button" data-act="turn">⟳ Burish</button>
+        <button type="button" data-act="bigger" aria-label="Kattalashtirish">＋</button>
+        <button type="button" data-act="smaller" aria-label="Kichraytirish">－</button>
+        <button type="button" data-act="copy">Nusxa</button>
+        <button type="button" data-act="delete">O‘chirish</button>
+      </div>
+    </section>
+
+    <aside class="cake-summary panel">
+      <h2 class="text-lg">Tarkibi</h2>
+      <dl id="summary"></dl>
+      <button type="button" class="btn w-full" id="shot">Rasmini yuklab olish</button>
+      <p class="mt-3 text-sm text-muted">Dizayn shu qurilmada avtomatik saqlanadi. Narx hisobi va savatga qo‘shish hozircha yo‘q: buyurtma uchun <a class="text-accent underline" href="tel:{{ cafe.PHONE }}">qo‘ng‘iroq qiling</a>.</p>
+    </aside>
+  </div>
+</div>
+<script type="module" src="{{ asset('customize.js') }}"></script>
+{% endblock %}

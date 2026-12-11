@@ -30,6 +30,9 @@
       {% endif %}
       <button class="btn">Savatga qo‘shish</button>
     </form>
+    {% if product.allows_inscription %}
+    <a class="btn-quiet mt-3 w-full max-w-sm" href="/catalog/cakes/{{ product.id }}/customize">3D konstruktorda yasash</a>
+    {% endif %}
     {% set url = order_url(product) %}
     {% if url %}
     <a class="btn-quiet mt-3 w-full max-w-sm" href="{{ url }}" rel="noopener">Telegramda buyurtma berish</a>

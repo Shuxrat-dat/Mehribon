@@ -102,6 +102,20 @@ async def test_home_shows_hits_cards_with_webp(client, session_maker, monkeypatc
     assert (await client.get("/static/img/hero.webp")).status_code == 200
 
 
+async def test_3d_constructor_opens_only_for_cakes(client, session_maker):
+    cake = (await seed(session_maker))["cake"]
+    url = f"/catalog/cakes/{cake.id}/customize"
+    assert (await client.get(url)).status_code == 404
+    async with session_maker() as session:
+        (await session.get(Product, cake.id)).allows_inscription = True
+        await session.commit()
+    page = await client.get(url)
+    assert page.status_code == 200 and "3D Tort konstruktori" in page.text
+    assert url in (await client.get(f"/product/{cake.slug}")).text
+    assert (await client.get("/static/customize.js")).status_code == 200
+    assert (await client.get("/catalog/cakes/abc/customize")).status_code == 404
+
+
 async def test_every_card_can_go_to_the_cart(client, session_maker):
     cake = (await seed(session_maker))["cake"]
     async with session_maker() as session:

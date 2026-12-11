@@ -111,7 +111,7 @@
   </ul>
 </dialog>
 {# на самой странице корзины панель и кнопка только мешали бы #}
-{% if path != "/cart" %}
+{% if path != "/cart" and not path.endswith("/customize") %}
 <dialog id="cart-drawer" class="drawer drawer-end" aria-label="Savat">
   <form method="dialog"><button class="drawer-close" aria-label="Yopish">×</button></form>
   <h2 class="section-title">Savat</h2>
@@ -125,6 +125,6 @@
 <script src="{{ asset('cart.js') }}"></script>
 <script src="{{ asset('site.js') }}"></script>
 {# в корзине коробка мешала бы оформлять заказ #}
-{% if path != "/cart" %}{% include "_promo.html" %}{% endif %}
+{% if path != "/cart" and not path.endswith("/customize") %}{% include "_promo.html" %}{% endif %}
 </body>
 </html>

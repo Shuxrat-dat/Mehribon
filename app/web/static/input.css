@@ -312,6 +312,57 @@
 h1, h2, h3, .font-display { font-weight: 700; }
 h1, h2, .section-title { font-family: var(--font-display); }
 
+/* 3D-конструктор: на телефоне торт сверху, настройки снизу; на компьютере три колонки */
+.cake-editor { @apply mt-3 flex flex-col gap-3; }
+.cake-stage { @apply relative order-first overflow-hidden rounded-3xl; height: 52svh; min-height: 20rem; background: radial-gradient(circle at 50% 35%, #fffaf4, #ead9c2); }
+.cake-stage:fullscreen { height: 100vh; border-radius: 0; }
+.cake-stage canvas { @apply block h-full w-full; touch-action: none; }
+.cake-bar { @apply absolute inset-x-2 z-10 flex gap-1 overflow-x-auto whitespace-nowrap; scrollbar-width: none; }
+.cake-bar button, .cake-selected button { @apply min-h-10 shrink-0 rounded-full bg-white/90 px-3 text-sm font-bold text-[#790d27] shadow; }
+.cake-bar button[aria-pressed="true"] { @apply bg-[#790d27] text-white; }
+.cake-bar button:disabled { @apply opacity-40; }
+.cake-selected { @apply absolute inset-x-2 bottom-14 z-10 flex flex-wrap justify-center gap-1; }
+.cake-selected[hidden], .cake-selected button[hidden], .cake-bar button[hidden] { display: none; }
+.cake-fallback { @apply absolute inset-0 z-20 grid content-center justify-items-center gap-3 bg-soft p-6 text-center; }
+.cake-fallback[hidden] { display: none; }
+.cake-fallback img { @apply max-h-64 rounded-2xl; }
+.cake-tools { @apply flex min-w-0 flex-col gap-3 p-3; }
+.cake-tabs { @apply flex gap-1 overflow-x-auto; scrollbar-width: none; }
+.cake-tabs button { @apply min-h-11 flex-1 rounded-full border border-line px-3 text-sm font-bold; }
+.cake-tabs button[aria-selected="true"] { @apply border-accent bg-accent text-white; }
+.cake-options { @apply grid content-start gap-4 overflow-y-auto p-1; max-height: 34svh; }
+.cake-options fieldset { @apply min-w-0; }
+.cake-options legend { @apply mb-2 text-sm font-bold text-muted; }
+.cake-options input[type="range"] { @apply w-full accent-accent; }
+.cake-options input[type="color"] { @apply size-10 cursor-pointer rounded-full border border-line bg-transparent; }
+.cake-choices { @apply flex flex-wrap gap-2; }
+.cake-choices button { @apply min-h-10 rounded-xl border border-line bg-page px-3 text-sm font-semibold hover:border-accent; }
+.cake-choices button[aria-pressed="true"] { @apply border-accent bg-accent text-white; }
+.cake-choices button.cake-swatch { @apply size-10 rounded-full border-2 px-0; }
+.cake-choices button.cake-swatch[aria-pressed="true"] { outline: 3px solid #d9ad55; outline-offset: 1px; }
+.cake-summary dl { @apply my-3 grid gap-2 text-sm; }
+.cake-summary dt { @apply text-muted; }
+.cake-summary dd { @apply break-words font-bold; }
+/* на телефоне и планшете настройки это выезжающая снизу панель */
+@media (max-width: 1023px) {
+  .cake-stage { height: 46svh; }
+  .cake-tools { @apply fixed inset-x-0 z-20 rounded-b-none shadow-[0_-6px_24px_rgb(0_0_0/.15)]; bottom: 0; }
+  .cake-options { max-height: 24svh; }
+  .sheet-closed .cake-options { display: none; }
+  .cake-editor { padding-bottom: 36svh; }
+}
+@media (max-width: 767px) {
+  /* над нижним меню сайта */
+  .cake-tools { bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1024px) {
+  .cake-editor { display: grid; grid-template-columns: 280px minmax(0, 1fr) 300px; align-items: stretch; height: calc(100vh - 13rem); min-height: 34rem; }
+  .cake-stage { order: 0; height: auto; min-height: 0; }
+  .cake-tools, .cake-summary { @apply min-h-0 overflow-y-auto; }
+  .cake-tabs { @apply flex-wrap; }
+  .cake-options { @apply min-h-0 flex-1; max-height: none; }
+}
+
 /* на телефоне внизу меню: подарок и конец страницы поднимаются над ним */
 @media (max-width: 767px) {
   body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }

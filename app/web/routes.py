@@ -162,6 +162,17 @@ async def product_page(request: Request, slug: str):
     return product_response(request, product)
 
 
+@router.get("/catalog/cakes/{product_id}/customize")
+async def customize(request: Request, product_id: str):
+    number = _number(product_id)
+    async with request.app.state.session_maker() as session:
+        product = await get_product(session, product_id=number) if number else None
+    # торт от прочих товаров отличает возможность сделать на нём надпись
+    if product is None or not product.allows_inscription:
+        raise HTTPException(status_code=404)
+    return render(request, "customize.html", product=product)
+
+
 @router.get("/favorites")
 async def favorites(request: Request):
     # отмеченное хранится в браузере: сервер отдаёт все карточки, скрипт прячет лишние
