@@ -9,8 +9,8 @@ NAME = "cart"
 MAX_AGE = 7 * 24 * 3600
 
 
-def _serializer() -> URLSafeSerializer:
-    return URLSafeSerializer(get_settings().secret_key.get_secret_value(), salt="cart")
+def _serializer(salt: str = "cart") -> URLSafeSerializer:
+    return URLSafeSerializer(get_settings().secret_key.get_secret_value(), salt=salt)
 
 
 def read_cart(request: Request) -> dict:
@@ -18,6 +18,25 @@ def read_cart(request: Request) -> dict:
         return _serializer().loads(request.cookies.get(NAME, ""))
     except BadData:
         return {"items": []}
+
+
+def read_orders(request: Request) -> list[int]:
+    """Номера заказов, оформленных из этого браузера."""
+    try:
+        return _serializer("orders").loads(request.cookies.get("orders", ""))
+    except BadData:
+        return []
+
+
+def write_orders(response: Response, numbers: list[int]) -> None:
+    response.set_cookie(
+        "orders",
+        _serializer("orders").dumps(numbers),
+        max_age=90 * 24 * 3600,
+        httponly=True,
+        samesite="lax",
+        secure=get_settings().cookie_secure,
+    )
 
 
 def write_cart(response: Response, data: dict) -> None:

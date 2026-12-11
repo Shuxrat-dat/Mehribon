@@ -94,7 +94,8 @@ def admin_text(order: Order) -> str:
     return (
         f"🆕 Buyurtma №{order.id}{source}\n{order_lines(order)}\n"
         f"Mijoz: {order.customer_name}\nTelefon: {order.phone}\n"
-        f"Jami: {money(order.total_price)}"
+        + (f"Izoh: {order.comment}\n" if order.comment else "")
+        + f"Jami: {money(order.total_price)}"
     )
 
 
@@ -177,6 +178,8 @@ def courier_text(order: Order) -> str:
     if order.status != OrderStatus.DONE:
         lines += _where(order)
         lines += [f"Mijoz: {order.customer_name}", f"Telefon: {order.phone}"]
+        lines += [f"Izoh: {order.comment}"] if order.comment else []
+        lines += [f"Izoh: {order.comment}"] if order.comment else []
         lines += [
             f"• {item.product_name}: {amount_text(item.quantity, item.unit)}"
             for item in order.items

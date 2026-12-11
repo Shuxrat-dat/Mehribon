@@ -123,11 +123,30 @@ async def test_stopped_product_and_new_price_block_the_order(client, sweets, ses
     assert await all_orders(session_maker) == []
 
 
+async def test_plus_minus_drawer_comment_and_my_orders(client, sweets, session_maker):
+    page = await fill_cart(client, *sweets)
+    number = re.findall(r'name="number" value="([0-9a-f]+)"', page)[-1]  # булочки, 3 штуки
+    await client.post("/cart/quantity", data={"number": number, "delta": "1"})
+    drawer = await client.get("/cart/drawer")
+    assert "4 dona" in drawer.text and drawer.headers["X-Cart-Count"] == "5"
+    for _ in range(9):  # ниже одной штуки «−» не опускает
+        await client.post("/cart/quantity", data={"number": number, "delta": "-1"})
+    assert "1 dona" in (await client.get("/cart/drawer")).text
+
+    form = checkout_form((await client.get("/cart")).text, comment="DEMO izoh")
+    assert (await client.post("/checkout", data=form)).status_code == 303
+    (order,) = await all_orders(session_maker)
+    assert order.comment == "DEMO izoh"
+    assert f"№{order.id}" in (await client.get("/account")).text
+    client.cookies.delete("orders")
+    assert f"№{order.id}" not in (await client.get("/account")).text
+
+
 async def test_remove_forged_cookie_and_foreign_site(client, sweets):
     page = await fill_cart(client, *sweets)
     number = re.search(r'name="number" value="([0-9a-f]+)"', page)[1]
     await client.post("/cart/remove", data={"number": number})
-    assert (await client.get("/cart")).text.count('name="number"') == 1
+    assert (await client.get("/cart")).text.count('action="/cart/remove"') == 1
     quick = await client.post(
         "/cart/add",
         data={"product_id": sweets[1], "quantity": "1"},

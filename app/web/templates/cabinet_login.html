@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{{ title }} | Mehribon</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="{{ asset('style.css') }}">
 <script>
   (() => {
     let theme = null;
@@ -16,7 +16,7 @@
 </head>
 <body class="grid min-h-screen place-items-center bg-soft p-5">
 <main class="w-full max-w-sm rounded-3xl bg-page p-8 shadow-xl">
-  <p class="logo text-center">Mehribon<small>boutique cafe</small></p>
+  <p class="text-center"><span class="brand"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543"></span></p>
   <h1 class="mt-6 text-center text-2xl">{{ title }}</h1>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="{{ action }}" class="mt-6 grid gap-4">

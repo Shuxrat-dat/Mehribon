@@ -8,29 +8,8 @@
 <div class="wrap max-w-2xl">
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
-  {% if not lines %}
-  <p class="mt-4 text-muted">Savat bo‘sh.</p>
-  <a class="btn mt-6" href="/menu">Menyuga o‘tish</a>
-  {% else %}
-  <ul class="mt-6 divide-y divide-line border-y border-line">
-    {% for line in lines %}
-    <li class="flex items-start justify-between gap-4 py-4">
-      <div class="min-w-0">
-        <p class="break-words font-display text-xl">{{ line.product.name }}</p>
-        <p class="text-muted">{{ amount(line.quantity, line.product.unit) }} × {{ line.product.price | money }}</p>
-        {% if line.inscription %}<p class="break-words text-muted">Yozuv: {{ line.inscription }}</p>{% endif %}
-      </div>
-      <div class="shrink-0 text-right">
-        <p class="text-accent">{{ line.total | money }}</p>
-        <form method="post" action="/cart/remove">
-          <input type="hidden" name="number" value="{{ line.number }}">
-          <button class="mt-2 text-sm text-muted underline">O‘chirish</button>
-        </form>
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
-  <p class="mt-4 text-right text-2xl">Jami: <span class="text-accent">{{ total | money }}</span></p>
+  {% include "_cart_lines.html" %}
+  {% if lines %}
   <a class="mt-2 inline-block text-sm text-muted underline" href="/menu">Yana qo‘shish</a>
 
   <h2 class="section-title mt-10">Buyurtma berish</h2>
@@ -70,7 +49,16 @@
       <input name="name" required maxlength="150" autocomplete="name" value="{{ values.get('name', '') }}"></label>
     <label class="field">Telefon
       <input type="tel" name="phone" required maxlength="20" autocomplete="tel" placeholder="+998 90 123 45 67" value="{{ values.get('phone', '') }}"></label>
-    <p class="text-sm text-muted">To‘lov buyurtmani olganda. Xaritada nuqta belgilanmasa, yetkazib berish narxini operator aniqlaydi. Buyurtma kamida {{ cafe.MIN_LEAD_HOURS }} soat oldin qabul qilinadi.</p>
+    <label class="field">Izoh (ixtiyoriy)
+      <textarea name="comment" maxlength="300" rows="3">{{ values.get('comment', '') }}</textarea></label>
+    <fieldset class="grid gap-2 sm:grid-cols-2">
+      <legend class="mb-2 text-muted">To‘lov usuli</legend>
+      <label class="choice"><input type="radio" checked><span>Naqd pul (olganda)</span></label>
+      {% for method in ["Click", "Payme", "Bank kartasi"] %}
+      <label class="choice opacity-60"><input type="radio" disabled><span>{{ method }} <span class="text-xs">· hali ulanmagan</span></span></label>
+      {% endfor %}
+    </fieldset>
+    <p class="text-sm text-muted">Xaritada nuqta belgilanmasa, yetkazib berish narxini operator aniqlaydi. Buyurtma kamida {{ cafe.MIN_LEAD_HOURS }} soat oldin qabul qilinadi.</p>
     <button class="btn">Buyurtmani yuborish</button>
   </form>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">

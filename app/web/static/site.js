@@ -8,6 +8,54 @@
     });
   }
 
+  // «+» и «−» на карточках товара
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-qty]");
+    if (!button) return;
+    const input = button.parentElement.querySelector("input");
+    Number(button.dataset.qty) > 0 ? input.stepUp() : input.stepDown();
+  });
+
+  // избранное живёт в браузере: регистрации у клиентов нет
+  let favorites = [];
+  try { favorites = JSON.parse(localStorage.getItem("favorites")) || []; } catch {}
+  const showFavorites = () => {
+    for (const button of document.querySelectorAll("[data-fav]")) {
+      button.setAttribute("aria-pressed", favorites.includes(button.dataset.fav));
+    }
+    const list = document.querySelector("[data-fav-list]");
+    if (!list) return;
+    let shown = 0;
+    for (const card of list.querySelectorAll("[data-product]")) {
+      card.hidden = !favorites.includes(card.dataset.product);
+      if (!card.hidden) shown += 1;
+    }
+    document.querySelector("[data-fav-empty]").hidden = shown > 0;
+  };
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-fav]");
+    if (!button) return;
+    const id = button.dataset.fav;
+    favorites = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
+    try { localStorage.setItem("favorites", JSON.stringify(favorites)); } catch {}
+    showFavorites();
+  });
+  showFavorites();
+
+  // на телефоне «Katalog» открывает список категорий
+  const catalog = document.getElementById("catalog-menu");
+  document.querySelector("[data-catalog-open]")?.addEventListener("click", (event) => {
+    if (!catalog) return;
+    event.preventDefault();
+    catalog.showModal();
+  });
+  // нажатие на затемнение закрывает панель
+  for (const drawer of document.querySelectorAll("#catalog-menu, #cart-drawer")) {
+    drawer.addEventListener("click", (event) => {
+      if (event.target === drawer) drawer.close();
+    });
+  }
+
   // числа в кабинетах «набегают» от нуля до значения
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     for (const el of document.querySelectorAll(".kpi b")) {

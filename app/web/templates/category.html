@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cards, photo %}
+{% block title %}{{ category.name }} | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ category.name }}</h1>
+  <p><a class="underline" href="/menu">Katalog</a></p>
+</header>
+<div class="wrap-wide lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+  <aside class="grid gap-4">
+    <details class="panel"{% if sort or low is not none or high is not none %} open{% endif %}>
+      <summary class="cursor-pointer font-bold">Filtr va saralash</summary>
+      <form class="mt-4 grid gap-3" action="/category/{{ category.slug }}">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="field">Narx, dan
+            <input type="number" name="low" min="0" step="1000" value="{{ low if low is not none }}"></label>
+          <label class="field">gacha
+            <input type="number" name="high" min="0" step="1000" value="{{ high if high is not none }}"></label>
+        </div>
+        <label class="field">Saralash
+          <select name="sort">
+            {% for value, label in [("", "Odatiy"), ("cheap", "Avval arzon"), ("expensive", "Avval qimmat"), ("popular", "Ommabop")] %}
+            <option value="{{ value }}"{% if sort == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select></label>
+        <button class="btn">Qo‘llash</button>
+        <a class="text-center text-sm text-muted underline" href="/category/{{ category.slug }}">Tozalash</a>
+      </form>
+    </details>
+    <nav class="panel max-lg:hidden" aria-label="Kategoriyalar">
+      <p class="font-bold">Kategoriyalar</p>
+      <ul class="mt-3 grid gap-1">
+        {% for item, cover in nav %}
+        <li><a class="side-link" href="/category/{{ item.slug }}"{% if item.id == category.id %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {% if popular %}
+    <div class="panel max-lg:hidden">
+      <p class="font-bold">Ommabop</p>
+      <ul class="mt-3 grid gap-3">
+        {% for product in popular %}
+        <li><a class="flex items-center gap-3 text-sm" href="/product/{{ product.slug }}">
+          {{ photo(product, "size-12 shrink-0 rounded-xl text-[0px]") }}
+          <span class="min-w-0"><span class="block break-words font-bold">{{ product.name }}</span><span class="text-accent">{{ product.price | money }}</span></span>
+        </a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </aside>
+  <div class="min-w-0 max-lg:mt-4">
+    {# на телефоне категории лентой над товарами #}
+    <ul class="mb-4 flex gap-2 overflow-x-auto pb-1 lg:hidden" aria-label="Kategoriyalar">
+      {% for item, cover in nav %}
+      <li><a class="cab-tab block whitespace-nowrap" href="/category/{{ item.slug }}"{% if item.id == category.id %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+      {% endfor %}
+    </ul>
+    {% if products %}
+    {{ cards(products) }}
+    {% else %}
+    <p class="text-muted">{% if low is not none or high is not none %}Bu narxda mahsulot topilmadi.{% else %}Bu bo‘limda mahsulotlar tez orada paydo bo‘ladi.{% endif %}</p>
+    <a class="btn-quiet mt-4" href="/menu">Butun katalog</a>
+    {% endif %}
+    {% if pages > 1 %}
+    <nav class="mt-8 flex flex-wrap justify-center gap-2" aria-label="Sahifalar">
+      {% for number in range(1, pages + 1) %}
+      <a class="cab-tab" href="?sort={{ sort }}&low={{ low if low is not none }}&high={{ high if high is not none }}&page={{ number }}"{% if number == page %} aria-current="page"{% endif %}>{{ number }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

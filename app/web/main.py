@@ -58,6 +58,7 @@ def create_app() -> FastAPI:
         # отдельная фабрика: SQLAdmin меняет настройки переданной фабрики сессий
         session_maker=make_session_maker(engine),
         title="Mehribon",
+        logo_url="/static/img/logo.svg",
         authentication_backend=AdminAuth(settings),
         templates_dir=str(Path(__file__).parent.parent / "admin" / "templates"),
     )

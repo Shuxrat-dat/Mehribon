@@ -17,9 +17,7 @@
     {# компьютер: картинная часть образца без текстов; на телефоне скрыта #}
     <img class="s-art" data-src="/static/img/aksiya-art.webp" alt="Sovg‘a lentali Chevrolet Damas va maishiy texnika" width="2082" height="1042">
     <div class="s-brand">
-      {{ icon("cake") }}
-      <b>Mehribon</b>
-      <span>Konditerlik do‘koni</span>
+      <img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543">
     </div>
     <div class="s-head">
       <p class="s-eyebrow">Yangi Yil {{ icon("gift") }} aksiyasi</p>
@@ -67,4 +65,4 @@
   <a class="btn mt-8 w-full" href="/menu">Buyurtma berish</a>
   <a class="btn-quiet mt-3 w-full" href="tel:{{ cafe.PHONE }}">Qo‘ng‘iroq qilish</a>
 </dialog>
-<script src="/static/promo.js"></script>
+<script src="{{ asset('promo.js') }}"></script>

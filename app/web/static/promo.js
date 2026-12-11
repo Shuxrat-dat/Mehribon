@@ -19,7 +19,7 @@
   if (seen) {
     showGift();
   } else {
-    const images = [...splash.querySelectorAll("img")];
+    const images = [...splash.querySelectorAll("img[data-src]")]; // логотип уже со своим src
     images.forEach((image) => { image.src = image.dataset.src; }); // постер грузится только когда заставка нужна
     splash.showModal();
     // анимация и таймер стартуют, когда картинка уже загрузилась

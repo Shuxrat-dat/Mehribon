@@ -160,6 +160,7 @@ class Draft:
     address: str | None
     phone: str
     point: tuple[float, float] | None = None  # точка доставки на карте
+    comment: str | None = None
 
 
 async def get_order(session: AsyncSession, *where) -> Order | None:
@@ -230,6 +231,7 @@ async def create_order(
         phone=draft.phone,
         delivery_type=draft.delivery_type,
         address=draft.address if draft.delivery_type == DeliveryType.DELIVERY else None,
+        comment=draft.comment,
         due_at=draft.due_at,
         total_price=sum(item.line_total for item in items) + (delivery_fee or 0),
         items=items,

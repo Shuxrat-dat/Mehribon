@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cards %}
+{% block title %}Sevimlilar | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Sevimlilar</h1>
+  <p>Yurakcha bilan belgilangan mahsulotlar shu qurilmada saqlanadi.</p>
+</header>
+<div class="wrap-wide">
+  <p class="text-muted" data-fav-empty>Hozircha sevimli mahsulot yo‘q. <a class="font-semibold text-accent" href="/menu">Katalogga o‘tish</a></p>
+  <div data-fav-list>{{ cards(products) }}</div>
+</div>
+{% endblock %}

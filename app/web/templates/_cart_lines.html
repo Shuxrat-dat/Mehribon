@@ -1,0 +1,35 @@
+{# CartDrawer и страница корзины показывают одни и те же строки #}
+{% from "_macros.html" import photo %}
+{% if not lines %}
+<p class="mt-4 text-muted">Savat bo‘sh.</p>
+<a class="btn mt-6" href="/menu">Katalogga o‘tish</a>
+{% else %}
+<ul class="mt-4 divide-y divide-line border-y border-line">
+  {% for line in lines %}
+  <li class="flex gap-3 py-4">
+    {{ photo(line.product, "size-16 shrink-0 rounded-xl text-[0px]") }}
+    <div class="min-w-0 flex-1">
+      <p class="break-words font-bold">{{ line.product.name }}</p>
+      <p class="text-sm text-muted">{{ line.product.price | money }} / {{ unit_label(line.product.unit) }}</p>
+      {% if line.inscription %}<p class="break-words text-sm text-muted">Yozuv: {{ line.inscription }}</p>{% endif %}
+      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <form method="post" action="/cart/quantity" class="stepper">
+          <input type="hidden" name="number" value="{{ line.number }}">
+          <button name="delta" value="-1" aria-label="Kamaytirish">−</button>
+          <span>{{ amount(line.quantity, line.product.unit) }}</span>
+          <button name="delta" value="1" aria-label="Ko‘paytirish">+</button>
+        </form>
+        <form method="post" action="/cart/remove">
+          <input type="hidden" name="number" value="{{ line.number }}">
+          <button class="text-sm text-muted underline">O‘chirish</button>
+        </form>
+      </div>
+    </div>
+    <p class="shrink-0 font-bold text-accent">{{ line.total | money }}</p>
+  </li>
+  {% endfor %}
+</ul>
+<p class="mt-4 text-right text-xl font-bold">Jami: <span class="text-accent">{{ total | money }}</span></p>
+<p class="text-right text-sm text-muted">Yetkazib berish narxi manzil belgilanganda qo‘shiladi.</p>
+{% if in_drawer %}<a class="btn mt-4 w-full" href="/cart">Buyurtma berish</a>{% endif %}
+{% endif %}

@@ -48,6 +48,7 @@
     <p class="text-sm text-muted">Mijoz</p>
     <p class="text-xl font-bold">{{ order.customer_name }}</p>
     <a class="btn-quiet w-full text-lg" href="tel:{{ order.phone }}">Qo‘ng‘iroq: {{ order.phone }}</a>
+    {% if order.comment %}<p class="break-words">Izoh: {{ order.comment }}</p>{% endif %}
   </section>
 
   <section class="panel">
@@ -94,6 +95,7 @@
   <div class="mt-4 rounded-2xl bg-soft p-4">
     <p>Mijoz: <b>{{ order.customer_name }}</b></p>
     <a class="mt-1 block text-2xl font-bold text-accent" href="tel:{{ order.phone }}">{{ order.phone }}</a>
+    {% if order.comment %}<p class="mt-1 break-words">Izoh: {{ order.comment }}</p>{% endif %}
   </div>
   {% endif %}
   <ul class="mt-4 list-disc pl-5">

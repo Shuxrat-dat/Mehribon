@@ -3,19 +3,22 @@
 import uuid
 from datetime import date, timedelta
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app import business
 from app.db.models import DeliveryType
 from app.services import cart, delivery, orders
 from app.services.menu import get_product
-from app.web.cookie import read_cart, write_cart
-from app.web.routes import product_response, render
+from app.web.cookie import read_cart, read_orders, write_cart, write_orders
+from app.web.routes import load_nav, product_response, render
 
-router = APIRouter(default_response_class=HTMLResponse)
+router = APIRouter(default_response_class=HTMLResponse, dependencies=[Depends(load_nav)])
 
-FIELDS = ("branch_id", "day", "time", "delivery_type", "address", "lat", "lon", "name", "phone")
+FIELDS = (
+    *("branch_id", "day", "time", "delivery_type", "address", "lat", "lon", "name", "phone"),
+    "comment",
+)
 
 
 def _redirect(url: str) -> RedirectResponse:
@@ -94,6 +97,32 @@ async def remove(request: Request):
     return response
 
 
+@router.get("/cart/drawer")
+async def drawer(request: Request):
+    data = read_cart(request)
+    async with request.app.state.session_maker() as session:
+        items, lines = await cart.load(session, data["items"])
+    total = sum(line.total for line in lines)
+    response = render(request, "_cart_lines.html", lines=lines, total=total, in_drawer=True)
+    # число на значке берётся из этого же ответа
+    response.headers["X-Cart-Count"] = str(cart.count(items))
+    write_cart(response, {**data, "items": items})
+    return response
+
+
+@router.post("/cart/quantity")
+async def quantity(request: Request):
+    form = await _form(request)
+    data = read_cart(request)
+    step = {"1": 1, "-1": -1}.get(form.get("delta", ""), 0)
+    async with request.app.state.session_maker() as session:
+        _, lines = await cart.load(session, data["items"])
+    items = cart.change(data["items"], lines, form.get("number", ""), step)
+    response = _redirect("/cart")
+    write_cart(response, {**data, "items": items})
+    return response
+
+
 @router.post("/checkout")
 async def checkout(request: Request):
     form = await _form(request)
@@ -117,6 +146,9 @@ async def checkout(request: Request):
 
     response = _redirect("/order/done")
     write_cart(response, {"items": [], "done": order.id})
+    # номера своих заказов для «Shaxsiy kabinet»: без регистрации, в подписанной cookie
+    mine = [number for number in read_orders(request) if number != order.id]
+    write_orders(response, [order.id, *mine][:20])
     return response
 
 
@@ -139,7 +171,9 @@ async def _draft(request: Request, form: dict, items: list[dict], current) -> or
     if delivery_type == DeliveryType.DELIVERY:
         address = orders.clean_text(form.get("address", ""), 5, 300)
         point = delivery.parse_point(form.get("lat"), form.get("lon"))
+    comment = form.get("comment", "").strip()
     return orders.Draft(
+        comment=orders.clean_text(comment, 1, 300) if comment else None,
         point=point,
         key=key,
         tg_user_id=None,

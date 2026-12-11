@@ -6,6 +6,34 @@
 {% endif %}
 {% endmacro %}
 
+{# фото товара категории; у пустой категории рисунок из static #}
+{% macro category_photo(category, cover, css) %}
+{% set picture = cafe.CATEGORY_PICTURES.get(category.name) %}
+{% if not (cover and cover.image_path) and picture %}
+<img src="/static/img/cat/{{ picture }}.webp" alt="" loading="lazy" class="object-contain {{ css }}">
+{% else %}
+{{ photo(cover, "card-photo " ~ css) }}
+{% endif %}
+{% endmacro %}
+
+{% macro icon(name) %}
+{% set shapes = {
+  "pin": '<path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  "phone": '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  "grid": '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  "cart": '<path d="M2 3h3l2.6 12.4h11L21 7H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',
+  "heart": '<path d="M12 20S3.5 14.8 3.5 8.9A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 8.5 2.1C20.5 14.8 12 20 12 20z"/>',
+  "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  "home": '<path d="m3 11 9-8 9 8M5 10v10h14V10"/>',
+  "cake": '<path d="M4 21h16M5 21v-8h14v8M5 16q3.5 2.5 7 0t7 0M12 13V8M12 5.5v-.5"/>',
+  "truck": '<path d="M2 6h11v10H2zM13 10h5l3 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  "wallet": '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',
+  "percent": '<circle cx="12" cy="12" r="9"/><path d="m9 15 6-6M9 9h.01M15 15h.01"/>',
+} %}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{{ shapes[name] | safe }}</svg>
+{% endmacro %}
+
 {% macro social_icon(name, css="size-5") %}
 <svg viewBox="0 0 24 24" class="{{ css }}" aria-hidden="true">
   {% if name == "instagram" %}
@@ -37,42 +65,50 @@
 </ul>
 {% endmacro %}
 
-{# covers: пары (категория, товар для фото) #}
-{% macro circles(covers, base="/menu") %}
-<ul class="circles mt-6">
+{# CategoryCard. covers: пары (категория, товар для фото) #}
+{% macro category_cards(covers) %}
+<ul class="tiles mt-5">
   {% for category, cover in covers %}
   <li>
-    <a class="circle" href="{{ base }}#{{ category.slug }}">
-      <span class="circle-photo">{{ photo(cover, "card-photo size-full") }}</span>
-      <span class="mt-3 block break-words font-bold">{{ category.name }}</span>
+    <a class="tile" href="/category/{{ category.slug }}">
+      {{ category_photo(category, cover, "mx-auto size-20 rounded-2xl") }}
+      <span class="mt-2 block break-words text-sm font-bold">{{ category.name }}</span>
     </a>
   </li>
   {% endfor %}
 </ul>
 {% endmacro %}
 
+{# ProductCard #}
 {% macro card(product) %}
-<li class="card reveal">
+{% set kg = product.unit == "kg" %}
+{% set first = '%g' | format(cafe.MIN_GRAMS / 1000) if kg else 1 %}
+<li class="card reveal" data-product="{{ product.id }}">
   {% if product.is_hit %}<span class="hit">Xit 🔥</span>{% endif %}
+  <button type="button" class="fav" data-fav="{{ product.id }}" aria-pressed="false" aria-label="Sevimlilarga qo‘shish: {{ product.name }}">{{ icon("heart") }}</button>
   <a class="block min-w-0" href="/product/{{ product.slug }}">
     <span class="block overflow-hidden rounded-2xl">{{ photo(product, "card-photo aspect-square w-full") }}</span>
     <span class="mt-3 block break-words px-1 font-bold">{{ product.name }}</span>
-    {% if product.description %}<span class="mt-1 line-clamp-3 break-words px-1 text-sm text-muted">{{ product.description }}</span>{% endif %}
+    {% if product.description %}<span class="mt-1 line-clamp-2 break-words px-1 text-sm text-muted">{{ product.description }}</span>{% endif %}
   </a>
   <div class="mt-auto px-1 pt-3">
-    <p class="text-lg font-bold">{{ product.price | money }} <span class="whitespace-nowrap text-sm font-normal text-muted">/ {{ unit_label(product.unit) }}</span></p>
-    {# торт на вес кладётся минимальным весом, другой вес и надпись выбирают на странице товара #}
-    <form method="post" action="/cart/add" class="mt-3" data-quick>
+    <p class="text-lg font-bold text-accent">{{ product.price | money }} <span class="whitespace-nowrap text-sm font-normal text-muted">/ {{ unit_label(product.unit) }}</span></p>
+    {# надпись на торте пишут на странице товара #}
+    <form method="post" action="/cart/add" class="mt-2 grid gap-2" data-quick>
       <input type="hidden" name="product_id" value="{{ product.id }}">
-      <input type="hidden" name="quantity" value="{{ '%g' | format(cafe.MIN_GRAMS / 1000) if product.unit == 'kg' else 1 }}">
-      <button class="btn-card">Savatga{% if product.unit == "kg" %} · {{ "%g" | format(cafe.MIN_GRAMS / 1000) }} kg{% endif %}</button>
+      <div class="stepper">
+        <button type="button" data-qty="-1" aria-label="Kamaytirish">−</button>
+        <input type="number" name="quantity" value="{{ first }}" min="{{ first }}" max="{{ cafe.MAX_GRAMS / 1000 if kg else cafe.MAX_PIECES }}" step="{{ cafe.STEP_GRAMS / 1000 if kg else 1 }}" aria-label="Miqdori{% if kg %} (kg){% endif %}">
+        <button type="button" data-qty="1" aria-label="Ko‘paytirish">+</button>
+      </div>
+      <button class="btn-card">Savatga qo‘shish</button>
     </form>
   </div>
 </li>
 {% endmacro %}
 
 {% macro cards(products) %}
-<ul class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+<ul class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">
   {% for product in products %}{{ card(product) }}{% endfor %}
 </ul>
 {% endmacro %}

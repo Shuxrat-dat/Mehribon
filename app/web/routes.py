@@ -1,21 +1,48 @@
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
 
 from app import business
 from app.admin.images import webp_path
 from app.config import get_settings
+from app.db.models import Order, OrderStatus
 from app.services.cart import active_branches
 from app.services.cart import count as cart_count
-from app.services.menu import get_menu, get_product
+from app.services.menu import get_categories, get_menu, get_product, sales
 from app.services.orders import amount_text
-from app.web.cookie import read_cart
+from app.web.cookie import read_cart, read_orders
 
-router = APIRouter(default_response_class=HTMLResponse)
+PER_PAGE = 12
+
+# что видит клиент в «Shaxsiy kabinet»
+STATUS_TEXT = {
+    OrderStatus.NEW: "Yuborildi",
+    OrderStatus.ACCEPTED: "Qabul qilindi",
+    OrderStatus.REJECTED: "Rad etildi",
+    OrderStatus.PREPARING: "Tayyorlanmoqda",
+    OrderStatus.READY: "Tayyor",
+    OrderStatus.DELIVERING: "Yo‘lda",
+    OrderStatus.DONE: "Yetkazildi",
+}
+
+
+async def load_nav(request: Request) -> None:
+    """Категории для шапки и мобильного меню на каждой странице магазина."""
+    async with request.app.state.session_maker() as session:
+        request.state.nav = await get_categories(session)
+
+
+router = APIRouter(default_response_class=HTMLResponse, dependencies=[Depends(load_nav)])
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.globals["cafe"] = business
+STATIC = Path(__file__).parent / "static"
+# после обновления сайта браузер не должен брать старые стили и скрипты из кеша
+templates.env.globals["asset"] = lambda name: (
+    f"/static/{name}?v={int((STATIC / name).stat().st_mtime)}"
+)
 templates.env.globals["unit_label"] = business.unit_label
 templates.env.filters["money"] = business.money
 templates.env.filters["webp"] = webp_path
@@ -37,6 +64,7 @@ templates.env.globals["amount"] = amount_text
 
 def render(request: Request, name: str, status_code: int = 200, **context):
     context.setdefault("count", cart_count(read_cart(request)["items"]))
+    context.setdefault("nav", getattr(request.state, "nav", []))
     return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 
@@ -49,17 +77,20 @@ async def _menu(request: Request):
         return await get_menu(session)
 
 
+def _products(menu) -> list:
+    return [product for _, items in menu for product in items]
+
+
+def _number(text: str) -> int | None:
+    return int(text) if text.isascii() and text.isdigit() and len(text) <= 9 else None
+
+
 @router.api_route("/", methods=["GET", "HEAD"])
 async def index(request: Request):
-    menu = await _menu(request)
-    products = [product for _, items in menu for product in items]
+    products = _products(await _menu(request))
     hits = [product for product in products if product.is_hit]
-    covers = [
-        (category, next((item for item in items if item.image_path), None))
-        for category, items in menu
-    ]
-    newest = sorted(products, key=lambda product: product.id, reverse=True)[:6]
-    return render(request, "index.html", hits=hits, featured=newest, covers=covers)
+    newest = sorted(products, key=lambda product: product.id, reverse=True)[:8]
+    return render(request, "index.html", hits=hits, featured=newest)
 
 
 @router.get("/menu")
@@ -76,6 +107,52 @@ async def menu_page(request: Request, q: str = ""):
     return render(request, "menu.html", menu=menu, q=q)
 
 
+@router.get("/category/{slug}")
+async def category_page(
+    request: Request,
+    slug: str,
+    sort: str = "",
+    low: str = "",
+    high: str = "",
+    page: str = "1",
+):
+    async with request.app.state.session_maker() as session:
+        categories = await get_categories(session)
+        menu = await get_menu(session)
+        sold = await sales(session) if sort == "popular" else {}
+    category = next((item for item, _ in categories if item.slug == slug), None)
+    if category is None:
+        raise HTTPException(status_code=404)
+    # shortcut: фильтры и страницы считаются в Python; в SQL, когда товаров станут сотни
+    products = next((items for item, items in menu if item.id == category.id), [])
+    low_price, high_price = _number(low), _number(high)
+    if low_price is not None:
+        products = [item for item in products if item.price >= low_price]
+    if high_price is not None:
+        products = [item for item in products if item.price <= high_price]
+    order = {
+        "cheap": lambda item: item.price,
+        "expensive": lambda item: -item.price,
+        "popular": lambda item: (-sold.get(item.id, 0), not item.is_hit),
+    }.get(sort)
+    if order:
+        products = sorted(products, key=order)
+    pages = max(1, -(-len(products) // PER_PAGE))
+    current = min(max(_number(page) or 1, 1), pages)
+    return render(
+        request,
+        "category.html",
+        category=category,
+        products=products[(current - 1) * PER_PAGE : current * PER_PAGE],
+        popular=[item for item in _products(menu) if item.is_hit][:4],
+        sort=sort if order else "",
+        low=low_price,
+        high=high_price,
+        page=current,
+        pages=pages,
+    )
+
+
 @router.get("/product/{slug}")
 async def product_page(request: Request, slug: str):
     async with request.app.state.session_maker() as session:
@@ -83,6 +160,50 @@ async def product_page(request: Request, slug: str):
     if product is None:
         raise HTTPException(status_code=404)
     return product_response(request, product)
+
+
+@router.get("/favorites")
+async def favorites(request: Request):
+    # отмеченное хранится в браузере: сервер отдаёт все карточки, скрипт прячет лишние
+    return render(request, "favorites.html", products=_products(await _menu(request)))
+
+
+@router.get("/account")
+async def account(request: Request):
+    numbers = read_orders(request)
+    orders = []
+    if numbers:
+        async with request.app.state.session_maker() as session:
+            result = await session.scalars(
+                select(Order).where(Order.id.in_(numbers)).order_by(Order.id.desc())
+            )
+            orders = list(result)
+    return render(request, "account.html", orders=orders, labels=STATUS_TEXT)
+
+
+@router.get("/about")
+async def about(request: Request):
+    return render(request, "about.html")
+
+
+@router.get("/delivery")
+async def delivery_page(request: Request):
+    return render(request, "delivery.html")
+
+
+@router.get("/payments")
+async def payments(request: Request):
+    return render(request, "payments.html")
+
+
+@router.get("/aksiya")
+async def promo(request: Request):
+    return render(request, "aksiya.html")
+
+
+@router.get("/aksiya/yangi-yil")
+async def new_year(request: Request):
+    return render(request, "aksiya_yangi_yil.html")
 
 
 @router.get("/contacts")

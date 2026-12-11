@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Biz haqimizda | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Biz haqimizda</h1>
+  <p>{{ cafe.ADDRESS }}dagi kafe-qandolatxona.</p>
+</header>
+<div class="wrap max-w-2xl text-lg">
+  {# настоящий рассказ о кафе напишет владелец #}
+  <p>DEMO: Mehribon haqida matn tez orada qo‘shiladi.</p>
+  <p class="mt-4">Har kuni {{ cafe.HOURS_TEXT }} ishlaymiz. Tortlar, pirojniylar va shirinliklarni saytda tanlab buyurtma berishingiz mumkin.</p>
+  <div class="mt-6 flex flex-wrap gap-3">
+    <a class="btn" href="/menu">Katalogni ko‘rish</a>
+    <a class="btn-quiet" href="/contacts">Manzil va aloqa</a>
+  </div>
+</div>
+{% endblock %}

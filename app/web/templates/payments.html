@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}To‘lov usullari | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>To‘lov usullari</h1>
+  <p>Buyurtmani olganda to‘laysiz.</p>
+</header>
+<ul class="wrap grid max-w-2xl gap-3">
+  <li class="panel"><b>Naqd pul</b><span class="block text-muted">Buyurtmani olganda.</span></li>
+  {% for method in ["Click", "Payme", "Bank kartasi"] %}
+  <li class="panel opacity-70"><b>{{ method }}</b><span class="block text-muted">Onlayn to‘lov hali ulanmagan.</span></li>
+  {% endfor %}
+</ul>
+{% endblock %}

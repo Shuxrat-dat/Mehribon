@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app import business
-from app.db.models import Branch, Product
+from app.db.models import Branch, Product, Unit
 from app.services.menu import get_product
 from app.services.orders import InputError, check_quantity, line_total
 
@@ -56,6 +56,21 @@ def count(items: list[dict]) -> int:
     """Число на значке корзины: порции, а торт на вес считается за один."""
     # q это штуки (не больше MAX_PIECES) или граммы (не меньше MIN_GRAMS)
     return sum(1 if item["q"] >= business.MIN_GRAMS else item["q"] for item in items)
+
+
+def change(items: list[dict], lines: list[Line], number: str, step: int) -> list[dict]:
+    """Кнопки «+» и «−». За пределы разрешённого количества не выходит."""
+    units = {line.number: line.product.unit for line in lines}
+    result = [dict(item) for item in items]
+    for item in result:
+        if item["n"] != number or number not in units:
+            continue
+        size = business.STEP_GRAMS if units[number] == Unit.KG else 1
+        try:
+            item["q"] = check_quantity(item["q"] + step * size, units[number])
+        except InputError:
+            pass
+    return result
 
 
 def remove(items: list[dict], number: str) -> list[dict]:

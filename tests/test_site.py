@@ -1,3 +1,5 @@
+import re
+
 import httpx
 import pytest
 
@@ -106,7 +108,12 @@ async def test_every_card_can_go_to_the_cart(client, session_maker):
         (await session.get(Product, cake.id)).unit = Unit.KG
         await session.commit()
     page = (await client.get("/menu")).text
-    assert "Savatga · 1 kg" in page and "Tanlash" not in page
+    assert 'value="1" min="1"' in page and "Tanlash" not in page
+    slug = re.search(r'href="/category/([^"]+)"', page)[1]
+    cheap = await client.get(f"/category/{slug}", params={"high": "1", "sort": "cheap"})
+    assert cheap.status_code == 200 and "Bu narxda mahsulot topilmadi" in cheap.text
+    assert (await client.get(f"/category/{slug}", params={"page": "99"})).status_code == 200
+    assert (await client.get("/category/yoq")).status_code == 404
     response = await client.post(
         "/cart/add",
         data={"product_id": cake.id, "quantity": "1"},

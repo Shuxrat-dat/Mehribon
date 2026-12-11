@@ -47,7 +47,7 @@
         <td>{{ tag(order.status, labels) }}</td>
         <td>{{ order.branch_name or "—" }}</td>
         <td>{{ order.customer_name }}<br><a class="text-accent" href="tel:{{ order.phone }}">{{ order.phone }}</a></td>
-        <td>{{ order.address or "Olib ketish" }}</td>
+        <td>{{ order.address or "Olib ketish" }}{% if order.comment %}<br><span class="text-muted">Izoh: {{ order.comment }}</span>{% endif %}</td>
         <td>{% for item in order.items %}{{ item.product_name }} ({{ amount(item.quantity, item.unit) }}){% if not loop.last %}, {% endif %}{% endfor %}</td>
         <td class="whitespace-nowrap">{{ order.total_price | money }}</td>
         <td>{{ order.courier.name if order.courier else "—" }}</td>

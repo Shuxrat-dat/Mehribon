@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Yetkazib berish | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Yetkazib berish</h1>
+  <p>O‘zingiz olib keting yoki manzilingizga yetkazib beramiz.</p>
+</header>
+<div class="wrap max-w-2xl text-lg">
+  <p><span class="badge">DEMO</span> {{ cafe.DELIVERY_BASE_FEE | money }} dan, {{ cafe.DELIVERY_MAX_M // 1000 }} km gacha.</p>
+  <p class="mt-4">Savatda xaritada manzilingizni belgilang: aniq narx darhol ko‘rinadi. Nuqta belgilanmasa, narxni operator aytadi.</p>
+  <p class="mt-4">Buyurtma kamida {{ cafe.MIN_LEAD_HOURS }} soat oldin qabul qilinadi. Har kuni {{ cafe.HOURS_TEXT }}.</p>
+  <a class="btn mt-6" href="/menu">Buyurtma berish</a>
+</div>
+{% endblock %}

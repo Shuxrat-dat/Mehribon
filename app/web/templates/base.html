@@ -1,14 +1,16 @@
-{% from "_macros.html" import social_icon %}
+{% from "_macros.html" import social_icon, icon, category_photo %}
 {% set path = request.url.path %}
 {% set social = [("instagram", cafe.INSTAGRAM_URL, "Instagram"), ("telegram", cafe.TELEGRAM_CHANNEL_URL, "Telegram kanal")] %}
+{% set links = [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/aksiya", "Aksiyalar"), ("/delivery", "Yetkazib berish"), ("/payments", "To‘lov usullari"), ("/about", "Biz haqimizda"), ("/contacts", "Aloqa")] %}
 <!doctype html>
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#450817">
 <title>{% block title %}Mehribon Boutique Cafe{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ asset('style.css') }}">
 <script>
   // тема и анимации выбираются до отрисовки, чтобы страница не мигала
   (() => {
@@ -22,46 +24,68 @@
 </script>
 </head>
 <body>
-{% set links = [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/#yetkazish", "Yetkazib berish"), ("/contacts", "Aloqa")] %}
+<div class="topbar">
+  <div class="wrap-wide flex items-center justify-between gap-4 py-1.5">
+    <p class="flex items-center gap-1.5">{{ icon("pin") }} {{ cafe.ADDRESS }}</p>
+    <p>Har kuni {{ cafe.HOURS_TEXT }}</p>
+    <div class="flex items-center gap-4">
+      <a class="flex items-center gap-1.5 font-bold" href="tel:{{ cafe.PHONE }}">{{ icon("phone") }} {{ cafe.PHONE_TEXT }}</a>
+      {% for name, url, label in social %}
+      <a href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ label }}">{{ social_icon(name, "size-4") }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
 <header class="site-header">
-  <div class="wrap flex flex-wrap items-center gap-x-3 gap-y-1 py-2 lg:gap-x-6">
-    <a href="/" class="logo mr-auto lg:mr-0">Mehribon<small>boutique cafe</small></a>
-    <nav class="order-last flex w-full justify-between gap-3 text-sm lg:order-none lg:mx-auto lg:w-auto lg:gap-7" aria-label="Bo‘limlar">
+  <div class="wrap-wide flex flex-wrap items-center gap-x-3 py-2 min-[1360px]:max-w-[90rem] min-[1360px]:flex-nowrap min-[1360px]:gap-x-4">
+    <a href="/" class="brand"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543"></a>
+    <nav class="main-nav" aria-label="Bo‘limlar">
       {% for href, label in links %}
+      {% if href == "/menu" %}
+      <div class="mega">
+        <a href="{{ href }}" class="mega-button"{% if path == href or path.startswith("/category/") %} aria-current="page"{% endif %}>{{ icon("grid") }} {{ label }} <span aria-hidden="true">▾</span></a>
+        {% if nav %}
+        <ul class="mega-panel">
+          {% for category, cover in nav %}
+          <li><a href="/category/{{ category.slug }}">{{ category_photo(category, cover, "size-14 rounded-xl") }}<span>{{ category.name }}</span></a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+      {% else %}
       <a href="{{ href }}" class="nav-link"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endif %}
       {% endfor %}
     </nav>
-    <span class="hidden text-xs font-semibold text-muted xl:block">Har kuni<br>{{ cafe.HOURS_TEXT }}</span>
-    {# на телефоне иконки соцсетей только внизу страницы: в шапке не хватает места #}
-    {% for name, url, label in social %}
-    <a class="social-dot social-{{ name }} max-sm:hidden" href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ label }}">{{ social_icon(name) }}</a>
-    {% endfor %}
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Tungi yoki kunduzgi rejim">
-      <svg class="sun size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      <svg class="moon size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-    </button>
-    <a class="icon-link" href="/menu#qidiruv" aria-label="Qidirish">
-      <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-    </a>
-    <a class="call" href="tel:{{ cafe.PHONE }}" aria-label="Qo‘ng‘iroq qilish: {{ cafe.PHONE_TEXT }}">
-      <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1z"/></svg>
+    <form class="header-search" action="/menu" role="search">
+      <input type="search" name="q" maxlength="50" placeholder="Mahsulot qidirish..." aria-label="Mahsulot qidirish">
+      <button aria-label="Qidirish">{{ icon("search") }}</button>
+    </form>
+    <a class="icon-link max-md:hidden" href="/favorites" aria-label="Sevimlilar">{{ icon("heart") }}</a>
+    <a class="icon-link max-md:hidden" href="/account" aria-label="Shaxsiy kabinet">{{ icon("user") }}</a>
+    <a class="header-cart" href="/cart" data-cart-open data-cart-link aria-label="Savat: {{ count }}">
+      {{ icon("cart") }} <span class="max-sm:hidden">Savat</span>
+      <span class="cart-count" data-cart-count{% if not count %} hidden{% endif %}>{{ count }}</span>
     </a>
   </div>
 </header>
 <p class="demo-note">Bu demo-sayt: rasmlar va narxlar taxminiy.</p>
-<main{% if path != "/" %} class="pt-8"{% endif %}>
+<main{% if path != "/" %} class="pt-6"{% endif %}>
 {% block content %}{% endblock %}
 </main>
 <footer class="footer scallop">
-  <div class="wrap">
-    <p class="logo">Mehribon<small>boutique cafe</small></p>
+  <div class="wrap-wide">
+    <a href="/" class="brand brand-plate"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543" loading="lazy"></a>
     <nav class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-semibold" aria-label="Pastki bo‘limlar">
       {% for href, label in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
+      <a href="/favorites">Sevimlilar</a>
+      <a href="/account">Shaxsiy kabinet</a>
     </nav>
-    <div class="mt-6 flex gap-3">
+    <div class="mt-6 flex items-center gap-3">
       {% for name, url, label in social %}
       <a class="social-dot social-{{ name }}" href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ label }}">{{ social_icon(name) }}</a>
       {% endfor %}
+      <button type="button" class="ml-auto underline" data-theme-toggle>Tungi / kunduzgi rejim</button>
     </div>
     <div class="mt-6 border-t border-white/15 pt-6">
       <p>{{ cafe.ADDRESS }}</p>
@@ -69,17 +93,37 @@
     </div>
   </div>
 </footer>
-{# на самой странице корзины кнопка закрывала бы форму #}
+<nav class="bottom-nav" aria-label="Pastki menyu">
+  <a href="/"{% if path == "/" %} aria-current="page"{% endif %}>{{ icon("home") }}Bosh sahifa</a>
+  <a href="/menu" data-catalog-open{% if path == "/menu" or path.startswith("/category/") %} aria-current="page"{% endif %}>{{ icon("grid") }}Katalog</a>
+  <a href="/cart" data-cart-open data-cart-link aria-label="Savat: {{ count }}">{{ icon("cart") }}Savat<span class="cart-count" data-cart-count{% if not count %} hidden{% endif %}>{{ count }}</span></a>
+  <a href="/favorites"{% if path == "/favorites" %} aria-current="page"{% endif %}>{{ icon("heart") }}Sevimlilar</a>
+  <a href="/account"{% if path == "/account" %} aria-current="page"{% endif %}>{{ icon("user") }}Kabinet</a>
+</nav>
+<dialog id="catalog-menu" class="drawer" aria-label="Katalog">
+  <form method="dialog"><button class="drawer-close" aria-label="Yopish">×</button></form>
+  <h2 class="section-title">Katalog</h2>
+  <ul class="mt-4 grid gap-2">
+    <li><a class="menu-row" href="/menu">Butun katalog</a></li>
+    {% for category, cover in nav %}
+    <li><a class="menu-row" href="/category/{{ category.slug }}">{{ category_photo(category, cover, "size-12 rounded-xl") }}{{ category.name }}</a></li>
+    {% endfor %}
+  </ul>
+</dialog>
+{# на самой странице корзины панель и кнопка только мешали бы #}
 {% if path != "/cart" %}
-<a href="/cart" class="cart-button" aria-label="Savat: {{ count }}">
-  <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 3h3l2.6 12.4h11L21 7H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>
-  </svg>
-  <span id="cart-count" class="cart-count"{% if not count %} hidden{% endif %}>{{ count }}</span>
+<dialog id="cart-drawer" class="drawer drawer-end" aria-label="Savat">
+  <form method="dialog"><button class="drawer-close" aria-label="Yopish">×</button></form>
+  <h2 class="section-title">Savat</h2>
+  <div data-cart-body></div>
+</dialog>
+<a href="/cart" class="cart-button" data-cart-open data-cart-link aria-label="Savat: {{ count }}">
+  <span class="text-3xl">{{ icon("cart") }}</span>
+  <span class="cart-count" data-cart-count{% if not count %} hidden{% endif %}>{{ count }}</span>
 </a>
-<script src="/static/cart.js"></script>
 {% endif %}
-<script src="/static/site.js"></script>
+<script src="{{ asset('cart.js') }}"></script>
+<script src="{{ asset('site.js') }}"></script>
 {# в корзине коробка мешала бы оформлять заказ #}
 {% if path != "/cart" %}{% include "_promo.html" %}{% endif %}
 </body>

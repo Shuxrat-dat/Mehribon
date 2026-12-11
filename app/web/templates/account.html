@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Shaxsiy kabinet | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Shaxsiy kabinet</h1>
+  <p>Shu qurilmadan berilgan buyurtmalaringiz. Ro‘yxatdan o‘tish shart emas.</p>
+</header>
+<div class="wrap max-w-2xl">
+  {% for order in orders %}
+  <article class="panel mb-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xl">№{{ order.id }}</h2>
+      <span class="tag tag-hot">{{ labels[order.status] }}</span>
+    </div>
+    <p class="mt-2 text-sm text-muted">{{ order.due_at | local }} · {{ "Yetkazib berish" if order.delivery_type == "delivery" else "Olib ketish" }}</p>
+    <p class="mt-2 font-bold text-accent">{{ order.total_price | money }}</p>
+  </article>
+  {% else %}
+  <p class="text-muted">Hali buyurtma yo‘q.</p>
+  <a class="btn mt-6" href="/menu">Katalogga o‘tish</a>
+  {% endfor %}
+</div>
+{% endblock %}

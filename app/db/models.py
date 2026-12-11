@@ -214,6 +214,7 @@ class Order(Base):
     phone: Mapped[str] = mapped_column(String(20))
     delivery_type: Mapped[DeliveryType] = mapped_column(_enum(DeliveryType, "delivery_type"))
     address: Mapped[str | None] = mapped_column(String(300))
+    comment: Mapped[str | None] = mapped_column(String(300))
     lat: Mapped[float | None]
     lon: Mapped[float | None]
     distance_m: Mapped[int | None]

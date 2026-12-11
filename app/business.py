@@ -32,7 +32,17 @@ DELIVERY_MAX_M = 10_000
 MAX_CART_LINES = 10  # больше не поместится в одно сообщение Telegram
 
 # новогодняя акция: критерии участия напишет владелец, по строке на пункт
-PROMO_RULES = ("DEMO: shartlar tez orada e‘lon qilinadi",)
+# рисунки для категорий, в которых ещё нет товаров с фото (app/web/static/img/cat/)
+CATEGORY_PICTURES = {
+    "Makaronlar": "makaron",
+    "Chizkeyklar": "chizkeyk",
+    "Piroglar": "pirog",
+    "Keklar": "kek",
+    "Pechenyelar": "pechenye",
+    "Shirinliklar": "shirinlik",
+}
+
+PROMO_RULES =("DEMO: shartlar tez orada e‘lon qilinadi",)
 
 
 def money(value: int) -> str:

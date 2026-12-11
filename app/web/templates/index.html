@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import circles, cards, slider, photo, social_cards %}
+{% from "_macros.html" import category_cards, cards, slider, photo, social_cards, icon %}
 {% block content %}
 <section class="hero">
   <div class="hero-grid">
     <div class="text-center md:text-left">
-      <p class="rise inline-block rounded-full bg-white/80 px-4 py-1.5 text-sm font-bold text-[#a4161a]">Juma shahri · har kuni {{ cafe.HOURS_TEXT }}</p>
+      <p class="rise inline-block rounded-full bg-white/80 px-4 py-1.5 text-sm font-bold text-[#790d27]">Juma shahri · har kuni {{ cafe.HOURS_TEXT }}</p>
       <h1 class="rise mt-4" style="animation-delay:.1s">Bayramingizga atab pishiramiz</h1>
       <p class="rise mt-4 max-w-md text-lg md:mx-0" style="animation-delay:.2s">Tortlar, pirojniylar va shirinliklar: saytda tanlang, biz tayyorlab yetkazamiz.</p>
       <div class="rise mt-7 flex flex-wrap justify-center gap-3 md:justify-start" style="animation-delay:.3s">
@@ -16,39 +16,41 @@
       <img src="/static/img/hero.webp" alt="Rezavorlar bilan bezatilgan shokoladli tort" fetchpriority="high" class="size-full rounded-full border-8 border-white/70 object-cover shadow-2xl">
       <span class="hero-chip -right-2 top-6">Yangi pishgan</span>
       <span class="hero-chip -left-3 bottom-24" style="animation-delay:-2s">Yetkazib berish</span>
-      <svg class="stamp" viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="58" fill="#fff"/>
-        <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/>
-        <path id="ring" d="M60 60m-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0" fill="none"/>
-        <text font-size="11" font-weight="700" fill="currentColor"><textPath href="#ring" textLength="248">BOUTIQUE CAFE • JUMA SHAHRI •</textPath></text>
-        <text x="60" y="66" text-anchor="middle" font-size="17" font-style="italic" font-weight="700" fill="currentColor">Mehribon</text>
-      </svg>
+      <span class="stamp"><img src="/static/img/logo.svg" alt="" width="800" height="543"></span>
     </div>
   </div>
 </section>
 
-<div class="marquee" aria-hidden="true">
-  <div class="marquee-track">
-    {% for _ in range(2) %}<span>Tortlar ✦ Pirojniylar ✦ Makaronslar ✦ Chizkeyklar ✦ Pirog ✦ Kofe ✦ Tortlar ✦ Pirojniylar ✦ Makaronslar ✦ Chizkeyklar ✦ Pirog ✦ Kofe ✦</span>{% endfor %}
-  </div>
-</div>
+<ul class="benefits wrap-wide">
+  {% for name, title, text in [
+    ("cake", "Yangi mahsulotlar", "Buyurtmaga tayyorlanadi"),
+    ("truck", "Yetkazib berish", "Narxi xaritada ko‘rinadi"),
+    ("wallet", "Qulay to‘lov", "Olganda naqd pul"),
+    ("percent", "Aksiyalar", "Bosh sovrin Damas"),
+  ] %}
+  <li>{{ icon(name) }}<span><b>{{ title }}</b><small>{{ text }}</small></span></li>
+  {% endfor %}
+</ul>
 
-{% if featured %}
-<section class="band scallop reveal">
-  <div class="wrap">
+{% if nav %}
+<section class="wrap-wide block-gap">
+  <div class="flex items-center justify-between gap-4">
     <h2 class="section-title">Kategoriyalar</h2>
-    {{ circles(covers) }}
+    <a class="font-semibold text-accent" href="/menu">Barchasini ko‘rish →</a>
   </div>
+  {{ category_cards(nav) }}
 </section>
+{% endif %}
 
 {% if hits %}
-<section class="wrap block-gap reveal">
+<section class="wrap-wide block-gap reveal">
   <h2 class="section-title">Xitlar 🔥</h2>
   {{ slider(hits) }}
 </section>
 {% endif %}
 
-<section class="wrap block-gap reveal">
+{% if featured %}
+<section class="wrap-wide block-gap reveal">
   <h2 class="section-title">Yangi mahsulotlar</h2>
   <div class="mt-6">{{ cards(featured) }}</div>
   <div class="mt-8 text-center"><a class="btn-quiet" href="/menu">Butun katalog</a></div>

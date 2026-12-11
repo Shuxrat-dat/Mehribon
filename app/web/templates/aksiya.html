@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Aksiyalar | Mehribon Boutique Cafe{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Aksiyalar</h1>
+  <p>Sovrinlar, chegirmalar va maxsus takliflar.</p>
+</header>
+<div class="wrap max-w-3xl">
+  <a class="panel block overflow-hidden" href="/aksiya/yangi-yil">
+    <img class="w-full rounded-2xl" src="/static/img/aksiya-art-mobile.webp" alt="" width="885" height="592">
+    <h2 class="section-title mt-4">Yangi Yil aksiyasi: bosh sovrin Chevrolet Damas</h2>
+    <span class="btn mt-4">Batafsil</span>
+  </a>
+  <h2 class="section-title mt-10">Chegirmalar va maxsus takliflar</h2>
+  <p class="mt-3 text-muted">Hozircha chegirmali mahsulot yo‘q. Yangiliklar <a class="font-semibold text-accent" href="{{ cafe.TELEGRAM_CHANNEL_URL }}" target="_blank" rel="noopener">Telegram kanalimizda</a>.</p>
+</div>
+{% endblock %}

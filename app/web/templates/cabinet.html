@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{% block title %}{{ title }}{% endblock %} | Mehribon</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="{{ asset('style.css') }}">
 <script>
   (() => {
     const root = document.documentElement;
@@ -20,7 +20,7 @@
 <body class="min-h-screen bg-soft">
 <header class="bg-page shadow-sm">
   <div class="wrap flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 py-3">
-    <a href="/" class="logo">Mehribon<small>boutique cafe</small></a>
+    <a href="/" class="brand"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543"></a>
     <span class="tag tag-hot"><i class="live-dot" aria-hidden="true"></i>{% block role %}{% endblock %}</span>
     <nav class="flex flex-wrap gap-4 text-sm font-semibold" aria-label="Kabinet bo‘limlari">{% block nav %}{% endblock %}</nav>
     <button type="button" class="theme-toggle ml-auto" data-theme-toggle aria-label="Tungi yoki kunduzgi rejim">
