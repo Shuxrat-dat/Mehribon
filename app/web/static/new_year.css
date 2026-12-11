@@ -78,10 +78,13 @@
 
 /* ---------- кнопки ---------- */
 
-.ny .btn, .ny .btn-light, .ny .btn-card { position: relative; }
-.ny .btn::after, .ny .btn-light::after, .ny .header-cart::after {
-  content: "❄"; position: absolute; top: -7px; left: 4px; font-size: .85rem; line-height: 1;
-  color: #d9ad55; pointer-events: none; text-shadow: 0 0 4px rgb(255 255 255 / .8);
+.ny .btn, .ny .btn-light, .ny .btn-card, .ny .btn-quiet, .ny .mega-button, .ny .btn-light + a { position: relative; }
+/* снежная шапка лежит на верхнем краю кнопки, с неё свисают сосульки */
+.ny .btn::after, .ny .btn-light::after, .ny .btn-card::after, .ny .btn-quiet::after,
+.ny .header-cart::after, .ny .mega-button::after, .ny .btn-light + a::after {
+  content: ""; position: absolute; left: 8px; right: 8px; top: -6px; height: 14px; pointer-events: none;
+  background: url("img/ny/snowcap.svg") no-repeat center / 100% 100%;
+  filter: drop-shadow(0 1px 1px rgb(60 80 120 / .35));
 }
 /* золотой блик пробегает по кнопке при наведении */
 .ny .btn, .ny .btn-light, .ny .btn-card, .ny .header-cart {
