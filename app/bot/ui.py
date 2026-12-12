@@ -1,4 +1,8 @@
-"""Тексты (узбекский, латиница) и клавиатуры. Сообщения отправляются без разметки."""
+"""Тексты (узбекский, латиница) и клавиатуры.
+
+Без parse_mode: жирный текст собирается через aiogram.utils.formatting (entities),
+поэтому имя товара или надпись клиента не может сломать сообщение.
+"""
 
 from aiogram.types import (
     InlineKeyboardButton,
@@ -6,6 +10,7 @@ from aiogram.types import (
     KeyboardButton,
     ReplyKeyboardMarkup,
 )
+from aiogram.utils.formatting import Bold, Text
 
 from app import business
 from app.business import TASHKENT, money
@@ -22,16 +27,50 @@ DELIVERY = "🚗 Yetkazib berish"
 SEND_PHONE = "📱 Raqamimni yuborish"
 MENU = "📋 Menyu"
 CART = "🛒 Savat"
+CONTACT = "📞 Aloqa"
 SEND_LOCATION = "📍 Joylashuvni yuborish"
 NO_LOCATION = "Joylashuvsiz davom etish"
 EMPTY_CART = "Savat bo‘sh."
 
-WELCOME = (
-    "Mehribon Boutique Cafe botiga xush kelibsiz!\n"
-    f"{business.ADDRESS}. Har kuni {business.HOURS_TEXT}.\n"
-    f"Telefon: {business.PHONE_TEXT}"
+WELCOME = Text(
+    Bold("🎂 Mehribon Boutique Cafe"),
+    "\nShirinliklar olamiga xush kelibsiz!\n\n",
+    "Tort, pirojniy va sovg‘alarni shu yerdan buyurtma qiling — ",
+    "biz tayyorlab, vaqtida yetkazamiz.\n\n",
+    f"🕗 Har kuni {business.HOURS_TEXT}\n📞 {business.PHONE_TEXT}",
 )
-CHOOSE_CATEGORY = "Kategoriyani tanlang:"
+CONTACTS = Text(
+    Bold("📞 Biz bilan bog‘laning"),
+    f"\n\n📍 {business.ADDRESS}\n🕗 Har kuni {business.HOURS_TEXT}\n",
+    f"☎️ {business.PHONE_TEXT}\n\nSavollar bo‘lsa, qo‘ng‘iroq qiling yoki shu yerga yozing.",
+)
+CHOOSE_CATEGORY = "🍰 Bugun nima tanlaymiz? Kategoriyani tanlang:"
+
+# цвет кнопки (Bot API 9.4): зелёная — главное действие, красная — отказ
+GREEN, RED, BLUE = "success", "danger", "primary"
+
+# эмодзи категории по началу её названия; незнакомая категория получает торт
+CATEGORY_ICONS = {
+    "tort": "🎂",
+    "qulupnay": "🍓",
+    "shokolad": "🍫",
+    "pirojn": "🧁",
+    "chizkeyk": "🍰",
+    "kek": "🧁",
+    "pechen": "🍪",
+    "makaron": "🍬",
+    "pirog": "🥧",
+    "ichimlik": "🥤",
+    "shirinlik": "🍭",
+    "sovg": "🎁",
+}
+
+
+def category_icon(name: str) -> str:
+    lower = name.lower()
+    return next((icon for key, icon in CATEGORY_ICONS.items() if key in lower), "🍰")
+
+
 EMPTY_MENU = "Menyu hozircha bo‘sh. Telefon: " + business.PHONE_TEXT
 GONE = "Bu mahsulot hozir mavjud emas."
 CANCELLED = "Buyurtma bekor qilindi."
@@ -51,15 +90,38 @@ def reply(*rows: list, back: bool = True) -> ReplyKeyboardMarkup:
 
 
 def reply_menu() -> ReplyKeyboardMarkup:
-    keyboard = [[KeyboardButton(text=MENU), KeyboardButton(text=CART)]]
-    return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True)
+    keyboard = [
+        [KeyboardButton(text=MENU, style=BLUE), KeyboardButton(text=CART, style=GREEN)],
+        [KeyboardButton(text=CONTACT)],
+    ]
+    return ReplyKeyboardMarkup(
+        keyboard=keyboard, resize_keyboard=True, input_field_placeholder="Menyudan tanlang 👇"
+    )
 
 
-def inline(rows: list[list[tuple[str, str]]]) -> InlineKeyboardMarkup:
+def inline(rows: list[list[tuple]]) -> InlineKeyboardMarkup:
+    """Кнопка: (текст, callback_data) или (текст, callback_data, цвет)."""
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text=text, callback_data=data) for text, data in row]
+            [
+                InlineKeyboardButton(text=item[0], callback_data=item[1], style=item[2])
+                if len(item) > 2
+                else InlineKeyboardButton(text=item[0], callback_data=item[1])
+                for item in row
+            ]
             for row in rows
+        ]
+    )
+
+
+def links() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="📍 Xaritada ochish", url=business.MAP_URL, style=BLUE)],
+            [
+                InlineKeyboardButton(text="📸 Instagram", url=business.INSTAGRAM_URL),
+                InlineKeyboardButton(text="📣 Kanal", url=business.TELEGRAM_CHANNEL_URL),
+            ],
         ]
     )
 
@@ -124,14 +186,16 @@ def group_text(order: Order) -> str:
 def admin_keyboard(order: Order) -> InlineKeyboardMarkup | None:
     """Только следующий возможный шаг."""
     if order.status == OrderStatus.NEW:
-        return inline([[("✅ Принять", f"o:a:{order.id}"), ("❌ Отклонить", f"o:r:{order.id}")]])
+        return inline(
+            [[("✅ Принять", f"o:a:{order.id}", GREEN), ("❌ Отклонить", f"o:r:{order.id}", RED)]]
+        )
     if order.status == OrderStatus.ACCEPTED:
-        return inline([[("👨‍🍳 Готовится", f"o:p:{order.id}")]])
+        return inline([[("👨‍🍳 Готовится", f"o:p:{order.id}", BLUE)]])
     if order.status == OrderStatus.PREPARING:
-        return inline([[("📦 Готов", f"o:g:{order.id}")]])
+        return inline([[("📦 Готов", f"o:g:{order.id}", BLUE)]])
     if order.status in (OrderStatus.READY, OrderStatus.DELIVERING):
         pickup = order.delivery_type == DeliveryType.PICKUP
-        return inline([[("🏁 Выдан" if pickup else "🏁 Доставлен", f"o:d:{order.id}")]])
+        return inline([[("🏁 Выдан" if pickup else "🏁 Доставлен", f"o:d:{order.id}", GREEN)]])
     return None
 
 
@@ -183,7 +247,6 @@ def courier_text(order: Order) -> str:
     if order.status != OrderStatus.DONE:
         lines += _where(order)
         lines += [f"Mijoz: {order.customer_name}", f"Telefon: {order.phone}"]
-        lines += [f"Izoh: {order.comment}"] if order.comment else []
         lines += [f"Izoh: {order.comment}"] if order.comment else []
         lines += [
             f"• {item.product_name}: {amount_text(item.quantity, item.unit)}"

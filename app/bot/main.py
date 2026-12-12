@@ -7,6 +7,7 @@ from datetime import timedelta
 from aiogram import Bot, Dispatcher
 from aiogram.filters import ExceptionTypeFilter
 from aiogram.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
+from aiogram.types import BotCommand
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm import selectinload
@@ -87,6 +88,15 @@ async def main() -> None:
     retry = asyncio.create_task(retry_loop(bot, session_maker, settings.admin_group_id))
     try:
         await bot.delete_webhook()
+        # кнопка «Menu» слева от поля ввода в Telegram
+        await bot.set_my_commands(
+            [
+                BotCommand(command="start", description="🏠 Bosh sahifa"),
+                BotCommand(command="menu", description="📋 Menyu"),
+                BotCommand(command="savat", description="🛒 Savat"),
+                BotCommand(command="aloqa", description="📞 Aloqa"),
+            ]
+        )
         await dispatcher.start_polling(bot)
     finally:
         retry.cancel()

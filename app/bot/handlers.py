@@ -13,7 +13,7 @@ from pathlib import Path
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
-from aiogram.filters import CommandObject, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
@@ -22,12 +22,13 @@ from aiogram.types import (
     KeyboardButton,
     Message,
 )
+from aiogram.utils.formatting import Bold, Text
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app import business
 from app.bot import courier, ui
-from app.bot.cards import show_categories, show_category, show_product
+from app.bot.cards import send_welcome, show_categories, show_category, show_product
 from app.business import money
 from app.db.models import Branch, DeliveryType, Order, OrderStatus, Unit
 from app.services import cart, delivery, orders, status
@@ -89,11 +90,13 @@ async def start(
     media_dir: Path,
 ) -> None:
     await reset(state)
-    await message.answer(ui.WELCOME, reply_markup=ui.reply_menu())
     deep_link = re.fullmatch(r"p_([0-9]{1,9})", command.args or "")
     if deep_link:
+        # по ссылке на товар — сразу карточка, без большого фото приветствия
+        await message.answer(**ui.WELCOME.as_kwargs(), reply_markup=ui.reply_menu())
         await show_product(message, int(deep_link[1]), session_maker, media_dir)
     else:
+        await send_welcome(message, session_maker, media_dir)
         await show_categories(message, session_maker)
 
 
@@ -104,7 +107,14 @@ async def cancel(message: Message, state: FSMContext, session_maker: async_sessi
     await show_categories(message, session_maker)
 
 
+@customer.message(F.text == ui.CONTACT)
+@customer.message(Command("aloqa"))
+async def contact_button(message: Message) -> None:
+    await message.answer(**ui.CONTACTS.as_kwargs(), reply_markup=ui.links())
+
+
 @customer.message(F.text == ui.MENU)
+@customer.message(Command("menu"))
 async def menu_button(
     message: Message, state: FSMContext, session_maker: async_sessionmaker
 ) -> None:
@@ -183,17 +193,23 @@ async def show_cart(message: Message, state: FSMContext, session_maker: async_se
         items, lines = await cart.load(session, (await state.get_data()).get("cart", []))
     await state.update_data(cart=items)
     if not lines:
-        await message.answer(ui.EMPTY_CART, reply_markup=ui.inline([[(ui.MENU, "m")]]))
+        text = f"🛒 {ui.EMPTY_CART} Menyudan biror shirinlik tanlang 🍰"
+        await message.answer(text, reply_markup=ui.inline([[(ui.MENU, "m", ui.BLUE)]]))
         return
     rows = [
-        [(f"❌ {index}. {line.name}", f"x:{line.number}")] for index, line in enumerate(lines, 1)
+        [(f"✖️ {index}. {line.name}", f"x:{line.number}")] for index, line in enumerate(lines, 1)
     ]
-    rows += [[("✅ Buyurtmani rasmiylashtirish", "co")], [(ui.MENU, "m")]]
-    text = "\n".join(["Savatingiz:", *cart_text(lines)])
-    await message.answer(text, reply_markup=ui.inline(rows))
+    rows += [
+        [("✅ Buyurtmani rasmiylashtirish", "co", ui.GREEN)],
+        [("➕ Yana qo‘shish", "m")],
+    ]
+    *items, total = cart_text(lines)
+    text = Text(Bold("🛒 Savatingiz"), "\n\n", "\n".join(items), "\n\n", Bold(total))
+    await message.answer(**text.as_kwargs(), reply_markup=ui.inline(rows))
 
 
 @customer.message(F.text == ui.CART)
+@customer.message(Command("savat"))
 async def cart_button(
     message: Message, state: FSMContext, session_maker: async_sessionmaker
 ) -> None:
@@ -312,7 +328,7 @@ async def ask(message: Message, state: FSMContext, step: State) -> None:
         keyboard = ui.reply([ui.NO_PROMO])
     else:
         text = summary(data)
-        keyboard = ui.reply([ui.CONFIRM])
+        keyboard = ui.reply([KeyboardButton(text=ui.CONFIRM, style=ui.GREEN)])
         await state.update_data(key=str(uuid.uuid4()))
     await message.answer(text, reply_markup=keyboard)
 

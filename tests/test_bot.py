@@ -418,3 +418,27 @@ async def test_variant_step_in_bot(chat, cake, session_maker):
     await chat.say("2")
     await chat.say(ui.SKIP)
     assert "DEMO tort (DEMO katta): 2 kg = 300 000 so‘m" in "\n".join(chat.telegram.texts(CLIENT))
+
+
+async def test_pretty_menu_card_and_contacts(chat, session_maker):
+    category_id, (first, *_) = await menu_of_three(session_maker, chat.data["media_dir"])
+    async with session_maker() as session:
+        session.add(Category(name="DEMO Tortlar", sort_order=1))
+        (await session.get(Product, first)).is_hit = True
+        await session.commit()
+
+    await chat.say("/start")
+    welcome = next(call for call in chat.telegram.calls if isinstance(call, SendPhoto))
+    assert "Mehribon Boutique Cafe" in welcome.caption and welcome.caption_entities
+    menu = chat.telegram.calls[-1]
+    rows = menu.reply_markup.inline_keyboard
+    assert rows[0][0].text == "🍰 DEMO · 3"  # пустая категория в меню не попадает
+
+    await chat.press(f"p:{first}", on_photo=True)
+    card = chat.telegram.calls[-1].media
+    assert card.caption.startswith("DEMO 0  🔥 Xit") and card.caption_entities[0].type == "bold"
+    add = chat.telegram.calls[-1].reply_markup.inline_keyboard[1][0]
+    assert add.callback_data == f"b:{first}" and add.style == "success"
+
+    await chat.say(ui.CONTACT)
+    assert "Biz bilan bog‘laning" in chat.last()
