@@ -65,16 +65,14 @@
 .ny .band { position: relative; }
 .ny .band::after { right: 0; bottom: 0; transform: scale(-1); }
 
-/* ---------- звёзды вокруг первого экрана и в подвале ---------- */
+/* ---------- звёзды в подвале ---------- */
 
-.ny .hero-grid::before, .ny .hero-grid::after, .ny .footer .wrap-wide::before {
+.ny .footer .wrap-wide { position: relative; }
+.ny .footer .wrap-wide::before {
   position: absolute; pointer-events: none; color: #f5d58a; white-space: pre; letter-spacing: 1.4em;
   animation: ny-twinkle 2.6s ease-in-out infinite alternate;
+  content: "★ ✦ ✧"; top: 0; right: 1rem;
 }
-.ny .hero-grid::before { content: "✦ ❄ ✧"; top: 14px; left: 8%; }
-.ny .hero-grid::after { content: "❄ ✦ ❄"; bottom: 12px; right: 6%; animation-delay: -1.3s; }
-.ny .footer .wrap-wide { position: relative; }
-.ny .footer .wrap-wide::before { content: "★ ✦ ✧"; top: 0; right: 1rem; }
 
 /* ---------- кнопки ---------- */
 
@@ -129,7 +127,7 @@
 @media (max-width: 767px) {
   .ny-snow i:nth-of-type(n + 13), .ny-snow b { display: none; }
   .ny-snow i { filter: none !important; box-shadow: none; }
-  .ny .site-header::after, .ny .band::after, .ny .hero-grid::after, .ny .footer .wrap-wide::before { display: none; }
+  .ny .site-header::after, .ny .band::after, .ny .footer .wrap-wide::before { display: none; }
   .ny .footer::after { width: 80px; height: 52px; }
 }
 

@@ -7,20 +7,15 @@
       <p class="rise eyebrow">Mehribon Boutique Cafe</p>
       {# каждое слово в своей «маске»: заголовок выезжает по словам #}
       <h1>{% for word in "Yaqinlaringizni shirinlik bilan xursand qiling".split() %}<span class="w"><span style="--i:{{ loop.index0 }}">{{ word }}</span></span> {% endfor %}</h1>
-      <p class="rise mt-6 max-w-md text-lg text-[#fff6e8]/90 md:mx-0" style="animation-delay:.55s">Bayram dasturxoni yoki yaqinlaringizga sovg‘a uchun tort, pirojniy va shirinliklarni tanlang. Buyurtmangizni yetkazib beramiz.</p>
+      <p class="rise mx-auto mt-6 max-w-md text-lg text-[#fff6e8]/95 md:mx-0" style="animation-delay:.55s">Bayram dasturxoni yoki yaqinlaringizga sovg‘a uchun tort, pirojniy va shirinliklarni tanlang. Buyurtmangizni yetkazib beramiz.</p>
       <div class="rise mt-8 flex flex-wrap justify-center gap-3 md:justify-start" style="animation-delay:.7s">
         {% set cake = ((hits or []) | list + (featured or []) | list) | selectattr("allows_inscription") | first %}
         <a class="btn-light" href="/menu">{{ icon("grid") }} Katalog</a>
         <a class="btn-gold" href="{{ '/catalog/cakes/%s/customize' | format(cake.id) if cake else '/menu' }}">{{ icon("cake") }} 3D konstruktor</a>
       </div>
-      <p class="rise mt-8 inline-flex items-center gap-2 rounded-full border border-[#f5cf7a]/50 bg-white/10 px-5 py-2 text-sm font-semibold text-[#fff6e8] backdrop-blur" style="animation-delay:.85s">🕗 Har kuni <b class="text-[#f5d58a]">{{ "%02d"|format(cafe.OPEN_HOUR) }}:00</b> dan <b class="text-[#f5d58a]">{{ cafe.CLOSE_HOUR }}:00</b> gacha</p>
+      <p class="rise mt-8 inline-flex items-center gap-2 rounded-full border border-[#f5cf7a]/50 bg-[#24060d]/55 px-5 py-2 text-sm font-semibold text-[#fff6e8] backdrop-blur" style="animation-delay:.85s">🕗 Har kuni <b class="text-[#f5d58a]">{{ "%02d"|format(cafe.OPEN_HOUR) }}:00</b> dan <b class="text-[#f5d58a]">{{ cafe.CLOSE_HOUR }}:00</b> gacha</p>
     </div>
-    <div class="hero-photo">
-      <img src="/static/img/hero.webp" alt="Rezavorlar bilan bezatilgan shokoladli tort" fetchpriority="high" class="size-full rounded-full border-8 border-white/70 object-cover shadow-2xl">
-      <span class="hero-chip -right-2 top-6">Yangi tayyorlangan</span>
-      <span class="hero-chip -left-3 bottom-24" style="animation-delay:-2s">Yetkazib berish</span>
-      <span class="stamp"><img src="/static/img/logo.svg" alt="" width="800" height="543"></span>
-    </div>
+    <div class="hidden md:block" aria-hidden="true"></div>
   </div>
 </section>
 
@@ -28,7 +23,7 @@
   {% for name, title, text in [
     ("cake", "Yangi mahsulotlar", "Buyurtmaga tayyorlanadi"),
     ("truck", "Yetkazib berish", "Narxi xaritada ko‘rinadi"),
-    ("wallet", "Qulay to‘lov", "Olganda naqd pul"),
+    ("wallet", "Qulay to‘lov", "Click, Payme, karta yoki naqd"),
     ("percent", "Aksiyalar", "Bosh sovrin Damas"),
   ] %}
   <li>{{ icon(name) }}<span><b>{{ title }}</b><small>{{ text }}</small></span></li>
@@ -152,10 +147,7 @@
 </section>
 {% endif %}
 
-<section class="wrap block-gap reveal">
-  <h2 class="section-title">Bizni kuzatib boring</h2>
-  {{ social_cards() }}
-</section>
+{% include "_instagram_carousel.html" %}
 
 <section class="wrap block-gap reveal">
   <div class="panel text-center">

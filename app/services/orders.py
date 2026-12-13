@@ -20,6 +20,7 @@ from app.db.models import (
     Order,
     OrderItem,
     OrderStatus,
+    PaymentState,
     Product,
     PromoCode,
     SiteSettings,
@@ -255,6 +256,7 @@ class Draft:
     point: tuple[float, float] | None = None  # точка доставки на карте
     comment: str | None = None
     promo: str | None = None  # код уже очищен clean_promo
+    payment_method: str = "cash"  # онлайн-способ проверен в services/payments
 
 
 async def get_order(session: AsyncSession, *where) -> Order | None:
@@ -341,6 +343,10 @@ async def create_order(
     delivering = draft.delivery_type == DeliveryType.DELIVERY
     point = draft.point if delivering else None
     meters, delivery_fee = delivery.quote(branch, point) or (None, None)
+    online = draft.payment_method != "cash"
+    if online and delivering and delivery_fee is None:
+        # без точки на карте цену доставки называет оператор, а онлайн платят точную сумму
+        raise InputError("Onlayn to‘lov uchun manzilni xaritada belgilang")
 
     goods_total = sum(item.line_total for item in items)
     promo, discount = None, None
@@ -378,6 +384,8 @@ async def create_order(
         due_at=draft.due_at,
         total_price=goods_total - (discount or 0) + (delivery_fee or 0),
         items=items,
+        payment_method=draft.payment_method,
+        payment_state=PaymentState.PENDING if online else PaymentState.CASH,
     )
     session.add(order)
     try:

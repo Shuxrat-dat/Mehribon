@@ -7,6 +7,7 @@ from sqladmin import Admin
 
 from app.admin.auth import AdminAuth
 from app.admin.daywork import CustomersView, DayView
+from app.admin.payments import PaymentsView
 from app.admin.security import AdminGuardMiddleware, LoginLimiter
 from app.admin.stats import StatsView
 from app.admin.views import (
@@ -28,6 +29,8 @@ from app.db.base import make_engine, make_session_maker
 from app.web.cart import router as cart_router
 from app.web.courier import router as courier_router
 from app.web.owner import router as owner_router
+from app.web.pay import api as payments_api
+from app.web.pay import pages as payment_pages
 from app.web.routes import load_nav, render, router
 
 
@@ -48,12 +51,16 @@ def create_app() -> FastAPI:
     app.include_router(cart_router)
     app.include_router(courier_router)
     app.include_router(owner_router)
+    app.include_router(payments_api)
+    app.include_router(payment_pages)
     # перебор паролей в кабинетах курьера и владельца
     app.state.cabinet_limiter = LoginLimiter()
     # защита группы админов от потока ложных заказов с одного адреса
     app.state.order_limiter = LoginLimiter(max_attempts=10, window=60 * 60)
 
     app.state.design_limiter = LoginLimiter(max_attempts=30, window=60 * 60)
+    # запуск оплаты и callback без подписи (Uzum): не больше 60 запросов в минуту с адреса
+    app.state.callback_limiter = LoginLimiter(max_attempts=60, window=60)
 
     @app.exception_handler(404)
     async def not_found(request: Request, _: Exception):
@@ -75,8 +82,9 @@ def create_app() -> FastAPI:
     )
     StatsView.sessions = app.state.session_maker
     DayView.sessions = CustomersView.sessions = app.state.session_maker
+    PaymentsView.sessions = app.state.session_maker
     for view in (
-        *(DayView, StatsView, CustomersView),
+        *(DayView, StatsView, CustomersView, PaymentsView),
         *(CategoryAdmin, ProductAdmin, BranchAdmin, CourierAdmin, OrderAdmin),
         *(CakeOptionAdmin, CakeDesignAdmin),
         *(PromoCodeAdmin, BannerAdmin, ReviewAdmin, ClosedDayAdmin, SiteSettingsAdmin),

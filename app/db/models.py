@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     MetaData,
     String,
     Table,
@@ -19,6 +20,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
@@ -42,6 +44,25 @@ class OrderStatus(StrEnum):
     READY = "ready"
     DELIVERING = "delivering"
     DONE = "done"
+
+
+class PaymentState(StrEnum):
+    """Оплата заказа. Ход выполнения (принят, готовится, выдан) остаётся в OrderStatus."""
+
+    CASH = "cash"  # наличными при получении
+    PENDING = "pending"  # ждём онлайн-оплату; группа админов о заказе ещё не знает
+    AWAITING_MANUAL = "manual"  # клиент сказал, что оплатил по QR: админ проверяет поступление
+    PAID = "paid"
+    REFUNDED = "refunded"
+
+
+class PaymentStatus(StrEnum):
+    CREATED = "created"  # ссылка выдана, провайдер ещё не обращался
+    PENDING = "pending"  # провайдер создал транзакцию и списывает деньги
+    SUCCESS = "success"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    REFUNDED = "refunded"
 
 
 def _enum(cls: type[StrEnum], name: str) -> Enum:
@@ -366,6 +387,14 @@ class Order(Base):
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # что сделал курьер на сайте; бот сообщает об этом группе и клиенту и очищает поле
     web_event: Mapped[str | None] = mapped_column(String(16))
+    # cash, click, payme, paynet, uzum, visa, mastercard
+    payment_method: Mapped[str] = mapped_column(String(16), default="cash", server_default="cash")
+    payment_state: Mapped[PaymentState] = mapped_column(
+        _enum(PaymentState, "payment_state"),
+        default=PaymentState.CASH,
+        server_default=PaymentState.CASH.value,
+        index=True,
+    )
     courier: Mapped[Courier | None] = relationship(lazy="selectin")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -452,3 +481,104 @@ class OrderItem(Base):
         amount = f"{self.quantity / 1000:g} kg" if self.unit == Unit.KG else f"{self.quantity} dona"
         design = f" ({self.design_summary})" if self.design_summary else ""
         return f"{self.product_name}, {amount}, {self.line_total} so‘m{design}"
+
+
+class Payment(Base):
+    """Одна попытка онлайн-оплаты заказа. Попыток может быть несколько, успешная — одна."""
+
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        UniqueConstraint("provider", "provider_txn_id"),
+        # защита от двойной оплаты на уровне базы: успешная попытка у заказа одна
+        Index(
+            "uq_payments_one_success",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status IN ('success', 'refunded')"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    provider: Mapped[str] = mapped_column(String(16))  # click, payme, paynet, uzum, qr
+    method: Mapped[str] = mapped_column(String(16))  # что выбрал клиент: visa, mastercard, ...
+    status: Mapped[PaymentStatus] = mapped_column(
+        _enum(PaymentStatus, "payment_status"), default=PaymentStatus.CREATED, index=True
+    )
+    amount: Mapped[int] = mapped_column(BigInteger)  # в тийинах: 1 so‘m = 100 tiyin
+    currency: Mapped[str] = mapped_column(String(3), default="UZS")
+    provider_txn_id: Mapped[str | None] = mapped_column(String(64))
+    provider_time: Mapped[int | None] = mapped_column(BigInteger)  # мс, время транзакции Payme
+    cancel_reason: Mapped[int | None]
+    pay_url: Mapped[str | None] = mapped_column(String(2083))
+    error: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    order: Mapped[Order] = relationship(lazy="joined", innerjoin=True)
+
+    def __str__(self) -> str:
+        return f"#{self.id}"
+
+
+class PaymentProvider(Base):
+    """Включён ли способ оплаты и статический QR для ручной оплаты. Ключи — только в .env."""
+
+    __tablename__ = "payment_providers"
+
+    code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    is_enabled: Mapped[bool] = mapped_column(default=True)
+    qr_image: Mapped[str | None] = mapped_column(String(200))
+
+
+class PaymentWebhookLog(Base):
+    """Каждое обращение провайдера: без подписи, ключей и персональных данных."""
+
+    __tablename__ = "payment_webhook_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(16), index=True)
+    action: Mapped[str] = mapped_column(String(40))
+    payment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("payments.id", ondelete="SET NULL"), index=True
+    )
+    error_code: Mapped[str | None] = mapped_column(String(20))  # пусто — ответили успехом
+    body: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Refund(Base):
+    __tablename__ = "refunds"
+    __table_args__ = (CheckConstraint("amount > 0", name="amount_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payment_id: Mapped[int] = mapped_column(ForeignKey("payments.id"), index=True)
+    amount: Mapped[int] = mapped_column(BigInteger)  # тийины
+    status: Mapped[str] = mapped_column(String(16))  # pending, success, failed
+    provider_refund_id: Mapped[str | None] = mapped_column(String(64))
+    admin: Mapped[str] = mapped_column(String(50))
+    error: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PaymentAuditLog(Base):
+    """Кто и что сделал с оплатой: провайдер, система или админ."""
+
+    __tablename__ = "payment_audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("payments.id", ondelete="SET NULL"), index=True
+    )
+    order_id: Mapped[int] = mapped_column(index=True)
+    actor: Mapped[str] = mapped_column(String(50))  # click, payme, …, system или логин админа
+    action: Mapped[str] = mapped_column(String(40))
+    detail: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

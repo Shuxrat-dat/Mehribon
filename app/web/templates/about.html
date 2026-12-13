@@ -1,50 +1,194 @@
 {% extends "base.html" %}
-{% block title %}Biz haqimizda | Mehribon Boutique Cafe{% endblock %}
+{% from "_macros.html" import icon %}
+{% block title %}Biz haqimizda | Mehribon Shirinliklari{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>Biz haqimizda</h1>
-  <p>{{ cafe.ADDRESS }}dagi kafe-qandolatxona.</p>
-</header>
-<div class="wrap grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-start">
-  {# настоящий рассказ о кафе напишет владелец #}
-  <div class="story reveal text-lg leading-relaxed">
-    <p class="eyebrow">Bizning tariximiz</p>
-    <p class="mt-4">DEMO: Mehribon haqida matn tez orada qo‘shiladi.</p>
-    <p class="mt-4">Har kuni {{ cafe.HOURS_TEXT }} ishlaymiz. Tortlar, pirojniylar va shirinliklarni saytda tanlab buyurtma berishingiz mumkin.</p>
-    <div class="mt-8 flex flex-wrap gap-3">
-      <a class="btn" href="/menu">Katalogni ko‘rish</a>
-      <a class="btn-quiet" href="/contacts">Manzil va aloqa</a>
-    </div>
-  </div>
-  <blockquote class="story-quote reveal">DEMO: kafe egasining so‘zlari shu yerda bo‘ladi.</blockquote>
-</div>
 
-<section class="wrap reels reveal" aria-labelledby="reels-title">
-  <div class="reels-head">
-    <div>
-      <p class="eyebrow">Instagram</p>
-      <h2 id="reels-title" class="section-title mt-2">Instagram’dagi roliklarimiz</h2>
+{# ================= Блок 1: Hero — знакомство с брендом ================= #}
+<section class="about-hero" aria-labelledby="about-hero-title">
+  <div class="about-hero-grid">
+    <div class="text-center md:text-left">
+      <p class="rise eyebrow" style="color:#f5d58a">Mehribon Shirinliklari</p>
+      <h1 id="about-hero-title" class="rise mt-4 font-display text-4xl leading-[1.02] font-semibold text-[#f5cf7a] sm:text-5xl lg:text-6xl" style="animation-delay:.12s">Mehribon — shirinlikdan ham ortiq mehr</h1>
+      <p class="rise mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#fff6e8]/90 md:mx-0 md:text-lg" style="animation-delay:.25s">Har bir tort va shirinlikda uy harorati, halol mehnat va yaqinlaringizga atalgan samimiy g‘amxo‘rlik mujassam. Shinam do‘konimiz eshiklari siz uchun har kuni ochiq.</p>
+      <div class="rise mt-7 flex flex-wrap justify-center gap-3 md:justify-start" style="animation-delay:.38s">
+        <a class="btn-light" href="/menu">{{ icon("grid") }} Katalogni ko‘rish</a>
+        <a class="btn-gold" href="/contacts">Manzil va aloqa</a>
+      </div>
     </div>
-    <div class="reels-arrows">
-      <button type="button" data-step="-1" aria-label="Oldingi roliklar">←</button>
-      <button type="button" data-step="1" aria-label="Keyingi roliklar">→</button>
+    <figure class="about-hero-card rise" style="animation-delay:.22s">
+      <div class="about-photo photo-frame aspect-[4/5]">
+        <img src="/static/img/mehribon/Sequence%2002.00_21_25_15.Still011.webp" alt="Mehribon Shirinliklari do‘konining tashqi ko‘rinishi" width="576" height="1024" fetchpriority="high">
+      </div>
+      <figcaption class="about-hero-caption">«Mehribon Shirinliklari» do‘koni</figcaption>
+    </figure>
+  </div>
+</section>
+
+{# ================= Блок 2: Biz haqimizda — наша история ================= #}
+<section class="wrap-wide mt-14 md:mt-20" aria-labelledby="history-title">
+  <div class="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+    <div class="reveal">
+      <p class="eyebrow">Biz haqimizda</p>
+      <h2 id="history-title" class="section-title mt-3">Oilaviy mehrdan boshlangan qandolat uyi</h2>
+      <div class="story mt-6 space-y-4 text-base leading-relaxed text-ink/90 md:text-lg">
+        <p>«Mehribon Shirinliklari»ning tarixi oilaviy qadriyatlar, samimiyat va shirinlik tayyorlashga bo‘lgan chin dildan mehr bilan boshlangan. Avval uyda yaqinlar va qo‘shnilar dasturxoni uchun tayyorlangan shirinliklar tez orada ko‘plab mijozlarning ishonchini qozondi.</p>
+        <p>2021-yilda «OPPORTUNITY» oilaviy korxonasi negizida «Mehribon shirinliklari» brendi tashkil etildi. Bugun do‘konimiz va qandolat seximizda mahoratli ustalar jamoasi har kuni yangi tortlar, pirojniylar va shirinliklarni mehr bilan tayyorlaydi.</p>
+        <p>Biz uchun har bir buyurtma — shunchaki shirinlik emas, balki bayram dasturxoningizdagi quvonch, yaqinlaringiz tabassumi va birgalikdagi iliq lahzalarning bir qismidir.</p>
+      </div>
+      <dl class="about-facts mt-8">
+        <div>
+          <dt>2021-yil</dt>
+          <dd>«Mehribon shirinliklari» brendi tashkil etildi</dd>
+        </div>
+        <div>
+          <dt>Oilaviy korxona</dt>
+          <dd>«OPPORTUNITY» korxonasi negizida faoliyat</dd>
+        </div>
+        <div>
+          <dt>Har kuni yangi</dt>
+          <dd>Sifatli va mehr bilan tayyorlangan mahsulotlar</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="about-story-grid reveal">
+      <figure class="about-photo photo-frame col-span-2 aspect-[3/2] rounded-3xl">
+        <img src="/static/img/mehribon/team-storefront.webp" alt="Mehribon Shirinliklari jamoasi do‘kon oldida" width="1024" height="682" loading="lazy" class="object-top">
+      </figure>
+      <figure class="about-photo photo-frame aspect-[3/4] rounded-3xl">
+        <img src="/static/img/mehribon/Sequence%2002.00_21_25_15.Still010.webp" alt="Mehribon do‘konining ichki ko‘rinishi va shirinliklar javoni" width="576" height="1024" loading="lazy">
+      </figure>
+      <figure class="about-photo photo-frame aspect-[3/4] rounded-3xl">
+        <img src="/static/img/mehribon/Sequence%2002.00_18_21_24.Still014.webp" alt="Mehribon Shirinliklari katta bayramona shokoladli torti" width="576" height="1024" loading="lazy">
+      </figure>
     </div>
   </div>
-  <ul class="reels-track">
-    {% for code in cafe.INSTAGRAM_REELS %}
-    <li class="reel">
-      <div class="reel-card">
-        <iframe src="https://www.instagram.com/reel/{{ code }}/embed/" title="Instagram rolik {{ loop.index }}" loading="lazy" scrolling="no" tabindex="-1"></iframe>
-        <button type="button" class="reel-open" data-code="{{ code }}" aria-label="{{ loop.index }}-rolikni ochish"></button>
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
-  <a class="btn-quiet" href="{{ cafe.INSTAGRAM_URL }}" target="_blank" rel="noopener">Barchasi Instagram’da →</a>
-  <dialog class="reel-dialog" aria-label="Instagram rolik">
-    <form method="dialog"><button aria-label="Yopish">✕</button></form>
-    <iframe title="Instagram rolik" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
-  </dialog>
 </section>
-<script src="{{ asset('reels.js') }}" defer></script>
+
+{# ================= Блок 3: Asoschimiz — основатель бренда ================= #}
+<section class="about-founder-band mt-16 md:mt-24" aria-labelledby="founder-title">
+  <div class="wrap-wide grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
+    <div class="about-founder-media reveal">
+      <figure class="about-founder-main photo-frame">
+        <img src="/static/img/mehribon/Sequence%2002.00_30_47_03.Still021.webp" alt="Ergasheva O‘g‘iloy — Mehribon Shirinliklari asoschisi" width="576" height="1024" loading="lazy" class="object-top">
+      </figure>
+      <figure class="about-founder-sub photo-frame">
+        <img src="/static/img/mehribon/Sequence%2002.00_56_52_06.Still009.webp" alt="Ergasheva O‘g‘iloy do‘kon ochilish marosimida mehmonlar qarshisida" width="576" height="1024" loading="lazy" class="object-top">
+        <figcaption>Ochilish marosimidan lahza</figcaption>
+      </figure>
+    </div>
+    <div class="reveal">
+      <p class="eyebrow">Asoschimiz</p>
+      <h2 id="founder-title" class="section-title mt-3">Ergasheva O‘g‘iloy</h2>
+      <p class="about-role mt-4">Mehribon Shirinliklari asoschisi</p>
+      <div class="mt-6 space-y-4 text-base leading-relaxed text-ink/90 md:text-lg">
+        <p>«Mehribon Shirinliklari»ning ta’mi, fayzi va uy harorati asoschimiz <strong>Ergasheva O‘g‘iloy</strong>ning qo‘l mehnati hamda shirinlikka bo‘lgan samimiy mehridan boshlangan. Uyda yaqinlar va qo‘shnilar uchun tayyorlangan ilk shirinliklar keyinchalik oilaviy tadbirkorlik va sevimli brendga asos soldi.</p>
+        <p>Halollik, sifatga bo‘lgan yuksak talabchanlik va har bir mehmonga ochiq ko‘ngil bilan yondashish — uning brendga singdirgan asosiy qadriyatlaridir. Bugun ham butun jamoamiz har bir tort va pishiriqni ana shu an’ana va mas’uliyat bilan tayyorlaydi.</p>
+      </div>
+      <blockquote class="story-quote mt-7">Har bir shirinlikda uy harorati, halollik va yaqinlarga bo‘lgan samimiy mehr mujassam.</blockquote>
+    </div>
+  </div>
+</section>
+
+{# ================= Блок 4: Bizning mahsulotlarimiz ================= #}
+<section class="wrap-wide mt-16 md:mt-24" aria-labelledby="products-gallery-title">
+  <div class="reveal flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="eyebrow">Assortiment va sifat</p>
+      <h2 id="products-gallery-title" class="section-title mt-3">Bizning mahsulotlarimiz</h2>
+      <p class="mt-4 max-w-2xl text-base text-muted md:text-lg">Bayramona tortlar, turli pishiriqlar, mevali siroplar, salqin ichimliklar va mehmonlarimiz uchun maxsus chegirma sertifikatlari.</p>
+    </div>
+    <a class="btn-quiet" href="/menu">Butun katalog →</a>
+  </div>
+  <div class="about-gallery mt-8">
+    {% for src, title, desc, pos in [
+      ("Sequence%2002.00_18_21_24.Still014.webp", "Bayramona shokoladli tort", "Mevalar bilan bezatilgan va «Mehribon Shirinliklari» yozuvi tushirilgan maxsus bayram torti.", "center"),
+      ("Sequence%2002.00_17_34_28.Still012.webp", "Siroplar assortimenti", "Salqin ichimliklar va desertlarga boy ta’m beruvchi rang-barang mevali siroplar.", "center"),
+      ("Sequence%2002.00_21_25_15.Still010.webp", "Do‘kon assortimenti", "Issiq pishiriqlar, qadoqlangan shirinliklar va sovg‘abop to‘plamlar javoni.", "center"),
+      ("Sequence%2002.00_18_59_14.Still015.webp", "Ichimliklar va xizmat", "Mehmonlarimiz uchun joyida tayyorlanadigan salqin ichimliklar va samimiy xizmat.", "top"),
+      ("Sequence%2002.00_17_57_29.Still013.webp", "Chegirma sertifikatlari", "Mehribon do‘koni mehmonlari uchun 50% va 100% chegirma beruvchi firmenny sertifikatlar.", "center"),
+      ("showcase-cakes.webp", "Yangi tortlar vitrinasi", "Har kuni yangilanib turadigan bezakli tortlar va shirinliklar vitrinasi.", "top"),
+    ] %}
+    <article class="about-card reveal">
+      <div class="about-card-media photo-frame">
+        <img src="/static/img/mehribon/{{ src }}" alt="{{ title }}" loading="lazy" class="{% if pos == 'top' %}object-top{% endif %}">
+      </div>
+      <div class="about-card-body">
+        <h3>{{ title }}</h3>
+        <p>{{ desc }}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+{# ================= Блок 5: Ochilish marosimi (Masonry Grid) ================= #}
+<section class="wrap-wide mt-16 md:mt-24" aria-labelledby="opening-title">
+  <div class="reveal max-w-2xl">
+    <p class="eyebrow">Bayramona kun</p>
+    <h2 id="opening-title" class="section-title mt-3">Ochilish marosimi</h2>
+    <p class="mt-4 text-base text-muted md:text-lg">Do‘konimiz tantanali ochilgan unutilmas kun — qizil lentani kesish marosimi, asoschimizning tabrik so‘zlari, mehmonlar va bolajonlarning quvonchi hamda konfetti yog‘dulari.</p>
+  </div>
+  <div class="about-masonry mt-8">
+    {% for src, caption, alt, ratio, pos in [
+      ("Sequence%2002.01_04_59_04.Still033.webp", "Tantanali qizil lenta kesish marosimi", "Ergasheva O‘g‘iloy do‘kon ochilishida qizil lentani kesmoqda", "aspect-[3/4]", "top"),
+      ("team-storefront.webp", "Do‘kon oldidagi bayramona jamoa", "Mehribon Shirinliklari jamoasi do‘kon tashqarisida", "aspect-[3/2]", "top"),
+      ("Sequence%2002.01_05_01_05.Still034.webp", "Konfetti va ochilish quvonchi", "Ochilish marosimidan keyingi konfetti va quvonchli lahzalar", "aspect-[9/14]", "top"),
+      ("Sequence%2002.00_56_52_06.Still009.webp", "Asoschi mehmonlar qarshisida", "Ergasheva O‘g‘iloy do‘kon oldida mehmonlar bilan uchrashuvda", "aspect-[4/5]", "top"),
+      ("Sequence%2002.00_26_09_07.Still017.webp", "Mehmonlar va bolajonlar", "Tantanali ochilish marosimida qatnashgan mehmonlar va bolalar", "aspect-[3/4]", "top"),
+      ("Sequence%2002.00_30_47_03.Still020.webp", "Tadbir ishtirokchilari", "Bayramona tadbir mehmonlari va asoschi Ergasheva O‘g‘iloy do‘kon ichida", "aspect-[9/14]", "top"),
+    ] %}
+    <figure class="about-masonry-item reveal">
+      <div class="about-photo photo-frame {{ ratio }}">
+        <img src="/static/img/mehribon/{{ src }}" alt="{{ alt }}" loading="lazy" class="{% if pos == 'top' %}object-top{% endif %}">
+      </div>
+      <figcaption class="about-masonry-cap">{{ caption }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+
+{# ================= Jamoamiz, ishlab chiqarish va OAV e’tirofi ================= #}
+<section class="wrap-wide mt-16 md:mt-24" aria-labelledby="team-press-title">
+  <div class="reveal max-w-3xl">
+    <p class="eyebrow">Jamoa va OAV nigohida</p>
+    <h2 id="team-press-title" class="section-title mt-3">Ishlab chiqarish va jamoamiz</h2>
+    <p class="mt-4 text-base text-muted md:text-lg">«OPPORTUNITY» oilaviy korxonasi rahbari <strong>Mustafo Abduvohidov</strong> boshchiligida mahoratli qandolatchilar jamoasi ishlab chiqarish sexida har kuni yangi tortlar va pishiriqlar tayyorlaydi. Faoliyatimiz <em>«Yoshlar — kelajagimiz»</em> press-turi, <em>Samarqand MTRK</em> reportajlari hamda <em>«Past Darg‘om haqiqati»</em> nashrida ham yoritilgan.</p>
+  </div>
+  <div class="about-gallery mt-8">
+    {% for src, title, desc, ratio in [
+      ("team-workshop.webp", "Qandolatchilar jamoasi", "Mustafo Abduvohidov va ishlab chiqarish sexining ahil jamoasi.", "aspect-[3/2]"),
+      ("workshop-decorating.webp", "Qo‘l mehnati va bezak", "Har bir tort qandolatchilarimiz tomonidan alohida did bilan bezatiladi.", "aspect-[3/2]"),
+      ("workshop-process.webp", "Ishlab chiqarish sexi", "Buyurtmalar va do‘kon vitrinalari uchun kundalik tayyorgarlik jarayoni.", "aspect-[3/2]"),
+      ("workshop-quality.webp", "Sifat va tartib", "Har bir bosqichda tozalik, halollik va sifat nazorati.", "aspect-[3/2]"),
+      ("press-interview.webp", "O‘zbekiston MTRK bilan suhbat", "«Yoshlar — kelajagimiz» press-turi doirasida do‘kondagi intervyu.", "aspect-[3/2]"),
+      ("showcase-interview.webp", "Samarqand MTRK reportaji", "Tortlar vitrinasi oldida televizion tasvirga olish jarayoni.", "aspect-[4/5]"),
+    ] %}
+    <article class="about-card reveal">
+      <div class="about-card-media photo-frame {{ ratio }}">
+        <img src="/static/img/mehribon/{{ src }}" alt="{{ title }}" loading="lazy" class="object-top">
+      </div>
+      <div class="about-card-body">
+        <h3>{{ title }}</h3>
+        <p>{{ desc }}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+{# ================= Mavjud Instagram Reels bo‘limi ================= #}
+{% include "_instagram_carousel.html" %}
+
+{# ================= Блок 6: Mehribon — это больше, чем сладости ================= #}
+<section class="wrap-wide mt-16 md:mt-24" aria-labelledby="finale-title">
+  <div class="about-finale reveal">
+    <p class="eyebrow" style="color:#f5d58a">Mehribon Shirinliklari</p>
+    <h2 id="finale-title" class="mt-4 font-display text-3xl leading-[1.08] font-semibold text-[#f5cf7a] sm:text-5xl md:text-6xl">Mehribon — har bir shirinlikda mehr, har bir lahzada baxt!</h2>
+    <p class="mx-auto mt-5 max-w-2xl text-base text-[#fff6e8]/90 md:text-lg">Yaqinlaringizni quvontirish va dasturxoningizga fayz kiritish uchun katalogimizdan sevimli tort va shirinliklaringizni tanlang.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a class="btn-light" href="/menu">{{ icon("grid") }} Katalogga o‘tish</a>
+      <a class="btn-gold" href="/contacts">Do‘kon manzili</a>
+    </div>
+  </div>
+</section>
 {% endblock %}

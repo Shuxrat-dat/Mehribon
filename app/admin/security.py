@@ -20,7 +20,9 @@ class AdminGuardMiddleware:
             await self.app(scope, receive, send)
             return
 
-        if scope["method"] not in SAFE_METHODS:
+        # провайдеры оплаты шлют callback без Origin; их запросы проверяются подписью или ключом
+        callback = scope["path"].startswith("/api/payments/")
+        if scope["method"] not in SAFE_METHODS and not callback:
             headers = Headers(scope=scope)
             source = headers.get("origin") or headers.get("referer") or ""
             if not source or urlsplit(source).netloc != headers.get("host"):

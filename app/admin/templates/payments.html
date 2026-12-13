@@ -1,0 +1,77 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<div class="col-12">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h2 class="page-title me-auto">To‘lovlar</h2>
+    <a class="btn" href="{{ url_for('admin:view-payment_settings') }}"><i class="fa-solid fa-gear me-2"></i>Sozlamalar</a>
+    <a class="btn btn-primary" href="{{ export_url }}"><i class="fa-solid fa-file-csv me-2"></i>CSV (Excel)</a>
+  </div>
+  <div class="row row-cards mb-3">
+    {% for label, value, hint in [
+      ("Jami to‘langan", money(stats.total), stats.success ~ " ta to‘lov"),
+      ("Bugun", money(stats.today), "tushum"),
+      ("Shu hafta", money(stats.week), "dushanbadan"),
+      ("Shu oy", money(stats.month), "1-sanadan"),
+      ("Muvaffaqiyatsiz", stats.failed, "bekor qilingan va xato"),
+      ("Kutilmoqda", stats.pending, "qaytarilgan: " ~ stats.refunded),
+    ] %}
+    <div class="col-6 col-lg-2"><div class="card card-sm"><div class="card-body">
+      <div class="text-secondary">{{ label }}</div><div class="h2 mb-0">{{ value }}</div><div class="small text-secondary">{{ hint }}</div>
+    </div></div></div>
+    {% endfor %}
+  </div>
+  {% if stats.by_provider %}
+  <div class="card mb-3"><div class="card-body">
+    <div class="text-secondary mb-2">To‘lov usullari bo‘yicha (muvaffaqiyatli)</div>
+    {% for method, count, amount in stats.by_provider %}
+    {% set share = (amount * 100 / stats.total) if stats.total else 0 %}
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="w-25">{{ methods[method].title if method in methods else method }}</span>
+      <div class="progress flex-fill"><div class="progress-bar" style="width: {{ share | round(1) }}%"></div></div>
+      <span class="text-nowrap">{{ count }} ta · {{ money(amount) }}</span>
+    </div>
+    {% endfor %}
+  </div></div>
+  {% endif %}
+  <div class="card">
+    <form method="get" class="card-header flex-wrap gap-2">
+      <input class="form-control w-auto" type="search" name="q" value="{{ filters.q }}" maxlength="64" placeholder="Buyurtma yoki tranzaksiya №" aria-label="Qidiruv">
+      <select class="form-select w-auto" name="provider" aria-label="Provayder">
+        <option value="">Barcha provayderlar</option>
+        {% for code, title in providers.items() %}<option value="{{ code }}"{% if filters.provider == code %} selected{% endif %}>{{ title }}</option>{% endfor %}
+      </select>
+      <select class="form-select w-auto" name="status" aria-label="Holat">
+        <option value="">Barcha holatlar</option>
+        {% for status, (title, _) in statuses.items() %}<option value="{{ status.value }}"{% if filters.status == status.value %} selected{% endif %}>{{ title }}</option>{% endfor %}
+      </select>
+      <input class="form-control w-auto" type="date" name="start" value="{{ filters.start or '' }}" aria-label="Sanadan">
+      <input class="form-control w-auto" type="date" name="end" value="{{ filters.end or '' }}" aria-label="Sanagacha">
+      <button class="btn btn-primary">Ko‘rsatish</button>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table">
+        <thead><tr><th>ID</th><th>Buyurtma</th><th>Mijoz</th><th>Telefon</th><th>Summa</th><th>Usul</th><th>Holat</th><th>Sana</th><th>Tashqi ID</th></tr></thead>
+        <tbody>
+          {% for payment in rows %}
+          {% set label, color = statuses[payment.status] %}
+          <tr>
+            <td><a href="{{ url_for('admin:view-payment_detail', payment_id=payment.id) }}">#{{ payment.id }}</a></td>
+            <td><a href="{{ url_for('admin:details', identity='order', pk=payment.order_id) }}">№{{ payment.order_id }}</a></td>
+            <td>{{ payment.order.customer_name }}</td>
+            <td class="text-nowrap">{{ payment.order.phone }}</td>
+            <td class="text-nowrap">{{ money(payment.amount // 100) }}</td>
+            <td>{{ methods[payment.method].title if payment.method in methods else payment.method }}{% if payment.provider == 'qr' %} <span class="badge bg-orange-lt">QR</span>{% endif %}</td>
+            <td><span class="badge bg-{{ color }}-lt">{{ label }}</span></td>
+            <td class="text-nowrap">{{ payment.created_at.astimezone(tz).strftime("%d.%m.%Y %H:%M") }}</td>
+            <td class="text-secondary small">{{ payment.provider_txn_id or "—" }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" class="text-secondary">To‘lov topilmadi</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if rows | length >= limit %}<div class="card-footer text-secondary">Oxirgi {{ limit }} tasi ko‘rsatilgan. Filtrlardan foydalaning, to‘liq ro‘yxat — CSV da.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

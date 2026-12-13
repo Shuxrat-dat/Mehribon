@@ -63,5 +63,6 @@
     if (event.target.name === "delivery_type") show();
     if (event.target.name === "branch_id") quote();
   });
+  document.addEventListener("mehribon:cart-updated", quote);
   show();
 })();

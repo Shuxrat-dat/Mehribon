@@ -13,7 +13,10 @@
     const button = event.target.closest("[data-qty]");
     if (!button) return;
     const input = button.parentElement.querySelector("input");
+    if (!input) return;
     Number(button.dataset.qty) > 0 ? input.stepUp() : input.stepDown();
+    window.MehribonPrice?.clampInputValue(input, true);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
   // избранное живёт в браузере: регистрации у клиентов нет
@@ -91,6 +94,7 @@
   for (const slider of document.querySelectorAll("[data-slider]")) {
     const row = slider.querySelector("ul");
     const arrows = slider.querySelectorAll("[data-step]");
+    if (row.classList.contains("showcase")) row.scrollLeft = 0;
     const update = () => {
       const max = row.scrollWidth - row.clientWidth - 2;
       arrows[0].hidden = row.scrollLeft <= 2;

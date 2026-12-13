@@ -1,0 +1,44 @@
+<section class="ig-section wrap-wide block-gap reveal" aria-labelledby="ig-reels-title">
+  <div class="ig-head">
+    <div>
+      <p class="eyebrow">INSTAGRAM</p>
+      <h2 id="ig-reels-title" class="section-title mt-2">Instagram’dagi roliklarimiz</h2>
+      <p class="mt-3 max-w-xl text-base text-muted md:text-lg">Mehribon olamidan eng samimiy lahzalar va shirin taassurotlar.</p>
+    </div>
+    <div class="ig-arrows">
+      <button type="button" class="ig-arrow" data-ig-step="-1" aria-label="Oldingi video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="ig-arrow" data-ig-step="1" aria-label="Keyingi video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="ig-viewport">
+    <div class="ig-track" role="region" aria-label="Instagram Reels karuseli">
+      {% for copy in range(3) %}
+      {% set cloned = copy != 1 %}
+      {% for code in cafe.INSTAGRAM_REELS %}
+      <article class="ig-card" data-code="{{ code }}" data-copy="{{ copy }}"{% if cloned %} aria-hidden="true"{% endif %}>
+        <video class="ig-video" data-src="/static/media/reels/{{ code }}.mp4" poster="/static/media/reels/{{ code }}.webp" preload="none" playsinline muted loop></video>
+        <img class="ig-poster" src="/static/media/reels/{{ code }}.webp" alt="{% if not cloned %}Mehribon Instagram rolik {{ loop.index }}{% endif %}" loading="lazy" width="540" height="960">
+        <div class="ig-scrim" aria-hidden="true"></div>
+        <span class="ig-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8.5 6.2v11.6c0 .7.8 1.2 1.4.8l9-5.8a1 1 0 0 0 0-1.6l-9-5.8c-.6-.4-1.4.1-1.4.8z"/></svg>
+        </span>
+        <button type="button" class="ig-sound" aria-label="Ovozni yoqish" aria-pressed="false"{% if cloned %} tabindex="-1"{% endif %}>
+          <svg class="ig-vol-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+          <svg class="ig-vol-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
+        </button>
+      </article>
+      {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="mt-4 flex justify-center sm:justify-start">
+    <a class="btn-quiet" href="{{ cafe.INSTAGRAM_URL }}" target="_blank" rel="noopener">Barchasi Instagram’da →</a>
+  </div>
+</section>
+<script src="{{ asset('reels.js') }}" defer></script>

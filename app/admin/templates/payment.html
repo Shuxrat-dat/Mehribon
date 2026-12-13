@@ -1,0 +1,67 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+{% set label, color = statuses[payment.status] %}
+<div class="col-12">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a class="btn" href="{{ url_for('admin:view-payments') }}">← To‘lovlar</a>
+    <h2 class="page-title me-auto">To‘lov #{{ payment.id }} <span class="badge bg-{{ color }}-lt">{{ label }}</span></h2>
+  </div>
+  {% if message %}<div class="alert alert-info" role="status">{{ message }}</div>{% endif %}
+  <div class="row row-cards">
+    <div class="col-lg-6"><div class="card"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-5">Buyurtma</dt><dd class="col-7"><a href="{{ url_for('admin:details', identity='order', pk=payment.order_id) }}">№{{ payment.order_id }}</a></dd>
+        <dt class="col-5">Mijoz</dt><dd class="col-7">{{ payment.order.customer_name }}, {{ payment.order.phone }}</dd>
+        <dt class="col-5">Summa</dt><dd class="col-7">{{ money(payment.amount // 100) }} ({{ payment.amount }} tiyin, {{ payment.currency }})</dd>
+        <dt class="col-5">Usul / provayder</dt><dd class="col-7">{{ methods[payment.method].title if payment.method in methods else payment.method }} · {{ providers.get(payment.provider, payment.provider) }}</dd>
+        <dt class="col-5">Tashqi ID</dt><dd class="col-7">{{ payment.provider_txn_id or "—" }}</dd>
+        <dt class="col-5">Yaratilgan</dt><dd class="col-7">{{ payment.created_at.astimezone(tz).strftime("%d.%m.%Y %H:%M:%S") }}</dd>
+        <dt class="col-5">To‘langan</dt><dd class="col-7">{{ payment.paid_at.astimezone(tz).strftime("%d.%m.%Y %H:%M:%S") if payment.paid_at else "—" }}</dd>
+        <dt class="col-5">Bekor qilingan</dt><dd class="col-7">{{ payment.cancelled_at.astimezone(tz).strftime("%d.%m.%Y %H:%M:%S") if payment.cancelled_at else "—" }}{% if payment.cancel_reason is not none %} (sabab {{ payment.cancel_reason }}){% endif %}</dd>
+        {% if payment.error %}<dt class="col-5">Xato</dt><dd class="col-7 text-danger">{{ payment.error }}</dd>{% endif %}
+      </dl>
+    </div></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-body">
+      <h3 class="card-title">Amallar</h3>
+      {% if payment.provider == 'qr' and payment.status.value == 'pending' %}
+      <p>Mijoz statik QR orqali to‘laganini aytdi. Bank ilovasida {{ money(payment.amount // 100) }} tushganini tekshiring (izohda №{{ payment.order_id }}).</p>
+      <form method="post" action="{{ url_for('admin:view-payment_action', payment_id=payment.id) }}" class="d-flex gap-2">
+        <button class="btn btn-success" name="action" value="approve" onclick="return confirm('Pul tushganini tekshirdingizmi?')">Pul tushdi — tasdiqlash</button>
+        <button class="btn btn-outline-danger" name="action" value="reject">Pul tushmadi</button>
+      </form>
+      {% elif payment.status.value == 'success' %}
+      <p class="text-secondary">{{ refund_note }}</p>
+      <form method="post" action="{{ url_for('admin:view-payment_action', payment_id=payment.id) }}">
+        <button class="btn btn-outline-danger" name="action" value="refund" onclick="return confirm('{{ money(payment.amount // 100) }} mijozga qaytarilsinmi?')">Pulni qaytarish</button>
+      </form>
+      {% else %}
+      <p class="text-secondary">Bu holatda amal yo‘q.</p>
+      {% endif %}
+      {% if can_check %}
+      <form method="post" action="{{ url_for('admin:view-payment_action', payment_id=payment.id) }}" class="mt-2"><button class="btn" name="action" value="check">Holatni provayderdan tekshirish</button></form>
+      {% endif %}
+    </div></div></div>
+    <div class="col-12"><div class="card">
+      <div class="card-header"><h3 class="card-title">Qaytarishlar</h3></div>
+      <table class="table card-table"><thead><tr><th>ID</th><th>Summa</th><th>Holat</th><th>Provayder ID</th><th>Admin</th><th>Sana</th><th>Xato</th></tr></thead><tbody>
+        {% for refund in refunds %}<tr><td>{{ refund.id }}</td><td>{{ money(refund.amount // 100) }}</td><td>{{ refund.status }}</td><td class="small">{{ refund.provider_refund_id or "—" }}</td><td>{{ refund.admin }}</td><td>{{ refund.created_at.astimezone(tz).strftime("%d.%m.%Y %H:%M") }}{% if refund.confirmed_at %} → {{ refund.confirmed_at.astimezone(tz).strftime("%d.%m %H:%M") }}{% endif %}</td><td class="text-danger small">{{ refund.error or "" }}</td></tr>
+        {% else %}<tr><td colspan="7" class="text-secondary">Yo‘q</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+    <div class="col-lg-6"><div class="card">
+      <div class="card-header"><h3 class="card-title">Buyurtma bo‘yicha jurnal</h3></div>
+      <table class="table card-table"><tbody>
+        {% for row in audit %}<tr><td class="text-nowrap small">{{ row.created_at.astimezone(tz).strftime("%d.%m %H:%M:%S") }}</td><td>{{ row.actor }}</td><td>{{ row.action }}{% if row.payment_id %} #{{ row.payment_id }}{% endif %}</td><td class="small text-secondary">{{ row.detail or "" }}</td></tr>
+        {% else %}<tr><td class="text-secondary">Bo‘sh</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+    <div class="col-lg-6"><div class="card">
+      <div class="card-header"><h3 class="card-title">Provayder so‘rovlari (callback)</h3></div>
+      <table class="table card-table"><tbody>
+        {% for hook in hooks %}<tr><td class="text-nowrap small">{{ hook.created_at.astimezone(tz).strftime("%d.%m %H:%M:%S") }}</td><td>{{ hook.provider }}</td><td>{{ hook.action }}</td><td>{% if hook.error_code %}<span class="badge bg-red-lt">{{ hook.error_code }}</span>{% else %}<span class="badge bg-green-lt">OK</span>{% endif %}</td></tr>
+        {% else %}<tr><td class="text-secondary">Bo‘sh</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

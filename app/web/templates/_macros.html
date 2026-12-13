@@ -83,8 +83,9 @@
 {% macro card(product) %}
 {% set kg = product.unit == "kg" %}
 {% set first = '%g' | format(cafe.MIN_GRAMS / 1000) if kg else 1 %}
+{% set init_qty = cafe.MIN_GRAMS if kg else 1 %}
 {% set gone = sold_out(product) %}
-<li class="card reveal{% if gone %} sold-out{% endif %}" data-product="{{ product.id }}">
+<li class="card reveal{% if gone %} sold-out{% endif %}" data-product="{{ product.id }}" data-price-root data-unit-price="{{ product.price }}" data-unit="{{ product.unit }}" data-product-name="{{ product.name }}">
   {% if gone %}<span class="hit sold-tag">Bugun tugadi</span>{% elif product.is_hit %}<span class="hit">Xit 🔥</span>{% endif %}
   <button type="button" class="fav" data-fav="{{ product.id }}" aria-pressed="false" aria-label="Sevimlilarga qo‘shish: {{ product.name }}">{{ icon("heart") }}</button>
   <a class="block min-w-0" href="/product/{{ product.slug }}">
@@ -98,6 +99,9 @@
     {% if product.variants %}
     <a class="btn-card mt-2 block text-center" href="/product/{{ product.slug }}">{{ product.variants | length }} xil · Tanlash</a>
     {% else %}
+    <p class="mt-1 text-xs font-semibold text-muted tabular-nums" data-line-summary>
+      Jami: <span class="font-bold text-accent" data-line-total>{{ line_total(product.price, init_qty, product.unit) | money }}</span>
+    </p>
     <form method="post" action="/cart/add" class="mt-2 grid gap-2" data-quick>
       <input type="hidden" name="product_id" value="{{ product.id }}">
       <div class="stepper">
@@ -124,7 +128,7 @@
   <ul class="showcase">
     {% for product in products %}
     {% set first = '%g' | format(cafe.MIN_GRAMS / 1000) if product.unit == "kg" else 1 %}
-    <li class="showcase-item">
+    <li class="showcase-item" data-price-root data-unit-price="{{ product.price }}" data-unit="{{ product.unit }}" data-product-name="{{ product.name }}">
       <a class="photo-frame block overflow-hidden rounded-[2rem]" href="/product/{{ product.slug }}">{{ photo(product, "card-photo aspect-[4/5] w-full") }}</a>
       <div class="mt-4 text-center">
         <a class="block break-words font-display text-2xl font-semibold" href="/product/{{ product.slug }}">{{ product.name }}</a>

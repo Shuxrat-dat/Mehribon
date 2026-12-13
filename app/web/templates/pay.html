@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Buyurtma №{{ order.id }} to‘lovi | Mehribon Boutique Cafe{% endblock %}
+{% block head %}{% if order.payment_state == states.PENDING and payment and payment.status in (statuses.CREATED, statuses.PENDING) and payment.provider != 'qr' and payment.provider != 'paynet' %}<meta http-equiv="refresh" content="6">{% endif %}{% endblock %}
+{% block content %}
+{% set method = methods.get(order.payment_method) %}
+<div class="wrap max-w-2xl py-10">
+  {% if order.payment_state == states.PAID %}
+  <section class="pay-result" aria-live="polite">
+    <svg class="mx-auto size-20" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#790d27"/><circle cx="40" cy="40" r="31" fill="none" stroke="#d9ad55" stroke-width="2"/><path d="m26 41 9 9 19-20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1 class="mt-5 font-display text-4xl">To‘lov muvaffaqiyatli amalga oshirildi!</h1>
+    <dl class="pay-facts">
+      <dt>Buyurtma</dt><dd>№{{ order.id }}</dd>
+      <dt>Summa</dt><dd>{{ cafe.money(order.total_price) }}</dd>
+      <dt>To‘lov usuli</dt><dd>{% if method %}<img src="/static/img/pay/{{ method.logo }}" alt="{{ method.title }}" class="inline h-5 w-auto">{% endif %}</dd>
+      <dt>Sana</dt><dd>{{ (payment.paid_at or order.created_at).astimezone(cafe.TASHKENT).strftime("%d.%m.%Y %H:%M") }}</dd>
+    </dl>
+    <p class="mt-4 text-sm text-muted">Buyurtmangiz oshxonaga yuborildi. Operator siz bilan bog‘lanadi.</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a class="btn" href="/account">Buyurtmalarim</a>
+      <a class="btn-quiet" href="/">Bosh sahifa</a>
+    </div>
+  </section>
+  {% elif order.payment_state == states.AWAITING_MANUAL %}
+  <section class="pay-result">
+    <h1 class="font-display text-3xl">To‘lovingiz tekshirilmoqda</h1>
+    <p class="mt-3 text-muted">Administrator pul tushganini tekshiradi va buyurtma №{{ order.id }} ni tasdiqlaydi. Odatda bu bir necha daqiqa oladi.</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3"><a class="btn" href="/account">Buyurtmalarim</a><a class="btn-quiet" href="/">Bosh sahifa</a></div>
+  </section>
+  {% elif order.payment_state == states.REFUNDED %}
+  <section class="pay-result"><h1 class="font-display text-3xl">To‘lov qaytarildi</h1><p class="mt-3 text-muted">Buyurtma №{{ order.id }} uchun pul kartangizga qaytarildi.</p></section>
+  {% elif order.payment_state == states.CASH %}
+  <section class="pay-result"><h1 class="font-display text-3xl">Buyurtma №{{ order.id }}</h1><p class="mt-3 text-muted">To‘lov buyurtmani olganda naqd pulda.</p><a class="btn mt-6" href="/account">Buyurtmalarim</a></section>
+  {% else %}
+  <header class="text-center">
+    <h1 class="font-display text-4xl">Buyurtma №{{ order.id }} to‘lovi</h1>
+    <p class="mt-2 text-lg">To‘lanadigan summa: <b>{{ cafe.money(order.total_price) }}</b></p>
+  </header>
+
+  {% if error %}<p class="mt-6 rounded-xl border border-accent/40 bg-white p-4 text-accent" role="alert">To‘lov amalga oshmadi: {{ error }}. Qaytadan urinib ko‘ring yoki boshqa usulni tanlang.</p>{% endif %}
+
+  {% if payment and payment.provider == 'qr' and payment.status == statuses.CREATED %}
+  {% set qr = (options | selectattr('method.code', 'equalto', payment.method) | first) %}
+  <section class="pay-result mt-6">
+    <p class="font-semibold">QR kodni {{ methods[payment.method].title }} ilovasida skanerlang</p>
+    {% if qr and qr.qr_image %}<img class="mx-auto mt-4 w-60 rounded-xl border border-line bg-white p-2" src="/media/{{ qr.qr_image }}" alt="{{ methods[payment.method].title }} QR kod">{% endif %}
+    <p class="mt-4">Summa: <b>{{ cafe.money(order.total_price) }}</b>. Izohga buyurtma raqamini yozing: <b>№{{ order.id }}</b></p>
+    <p class="mt-2 text-sm text-muted">Bu statik QR: to‘lovni administrator qo‘lda tekshiradi. «To‘ladim» tugmasi to‘lovni tasdiqlamaydi, faqat tekshiruvga yuboradi.</p>
+    <form method="post" action="/pay/{{ order.id }}/manual" class="mt-5"><button class="btn">To‘ladim</button></form>
+  </section>
+  {% elif payment and payment.provider == 'paynet' and payment.status in (statuses.CREATED, statuses.PENDING) %}
+  <section class="pay-result mt-6">
+    <img src="/static/img/pay/paynet.svg" alt="Paynet" class="mx-auto h-8 w-auto">
+    <p class="mt-4">Paynet ilovasida yoki Paynet kassasida «Mehribon» xizmatini toping va buyurtma raqamini kiriting: <b>{{ order.id }}</b></p>
+    <p class="mt-2 text-sm text-muted">To‘lov o‘tgach, bu sahifa holatni ko‘rsatadi.</p>
+    <a class="btn-quiet mt-4 inline-block" href="/pay/{{ order.id }}">Holatni yangilash</a>
+  </section>
+  {% elif payment and payment.status in (statuses.CREATED, statuses.PENDING) and payment.pay_url %}
+  <section class="pay-result mt-6">
+    <p class="font-semibold">To‘lov tasdiqlanishini kutyapmiz…</p>
+    <p class="mt-2 text-sm text-muted">Sahifa o‘zi yangilanadi. To‘lov sahifasi yopilgan bo‘lsa, qaytadan oching.</p>
+    <a class="btn mt-4 inline-block" href="{{ payment.pay_url }}" rel="noopener">To‘lov sahifasini ochish</a>
+  </section>
+  {% endif %}
+
+  <form method="post" action="/pay/{{ order.id }}" class="pay-box mt-8">
+    <p class="font-display text-2xl">Boshqa usul bilan to‘lash</p>
+    <div class="pay-grid mt-4">
+      {% for option in options %}
+      <label class="pay-card">
+        <input type="radio" name="payment" value="{{ option.method.code }}" required{% if option.method.code == order.payment_method %} checked{% endif %}>
+        <svg class="pay-tick" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="m6 10.5 2.5 2.5L14 7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <img src="/static/img/pay/{{ option.method.logo }}" alt="{{ option.method.title }}" width="120" height="32">
+        <span class="pay-note">{% if option.mode == 'manual' %}QR orqali{% else %}Onlayn{% endif %}</span>
+      </label>
+      {% else %}
+      <p class="col-span-full text-muted">Onlayn to‘lov hozir ishlamayapti. Qo‘ng‘iroq qiling: {{ cafe.PHONE_TEXT }}</p>
+      {% endfor %}
+    </div>
+    {% if options %}<button class="btn btn-pay mt-5 w-full">To‘lash</button>{% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

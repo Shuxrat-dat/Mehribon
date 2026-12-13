@@ -14,7 +14,7 @@ from aiogram.utils.formatting import Bold, Text
 
 from app import business
 from app.business import TASHKENT, money
-from app.db.models import DeliveryType, Order, OrderStatus
+from app.db.models import DeliveryType, Order, OrderStatus, PaymentState
 from app.services.orders import amount_text
 
 BACK = "⬅️ Orqaga"
@@ -162,8 +162,23 @@ def admin_text(order: Order) -> str:
         f"Mijoz: {order.customer_name}\nTelefon: {order.phone}\n"
         + (f"Izoh: {order.comment}\n" if order.comment else "")
         + (f"Promokod {order.promo_code}: −{money(order.discount)}\n" if order.discount else "")
-        + f"Jami: {money(order.total_price)}"
+        + f"Jami: {money(order.total_price)}\n"
+        + payment_line(order)
     )
+
+
+PAYMENT_LABELS = {
+    PaymentState.CASH: "naqd, olganda",
+    PaymentState.PENDING: "onlayn, kutilmoqda",
+    PaymentState.AWAITING_MANUAL: "⏳ QR, pul tushganini admin tekshirsin",
+    PaymentState.PAID: "✅ to‘langan",
+    PaymentState.REFUNDED: "↩️ qaytarilgan",
+}
+
+
+def payment_line(order: Order) -> str:
+    method = "" if order.payment_method == "cash" else f"{order.payment_method.title()}, "
+    return f"To‘lov: {method}{PAYMENT_LABELS[order.payment_state]}"
 
 
 STATUS_LABELS = {
@@ -228,6 +243,10 @@ def _where(order: Order) -> list[str]:
 
 
 def _cash(order: Order) -> str:
+    if order.payment_state == PaymentState.PAID:
+        return "To‘langan onlayn: pul olinmaydi"
+    if order.payment_state == PaymentState.AWAITING_MANUAL:
+        return "To‘lov tekshirilmoqda: pul olishdan oldin admin bilan aniqlang"
     extra = " + yetkazish narxi (operatordan so‘rang)" if order.delivery_fee is None else ""
     return f"Olinadigan pul: {money(order.total_price)}{extra}"
 

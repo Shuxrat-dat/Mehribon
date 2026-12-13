@@ -22,34 +22,41 @@
       Buyurtma kamida {{ cafe.MIN_LEAD_HOURS }} soat oldin qabul qilinadi.
     </p>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
-    <form method="post" action="/cart/add" class="mt-6 grid max-w-sm gap-4" id="buy">
-      <input type="hidden" name="product_id" value="{{ product.id }}">
-      {% if product.variants %}
-      <fieldset class="grid gap-2">
-        <legend class="mb-2">Qaysi biri?</legend>
-        {% for variant in product.variants %}
-        <label class="choice"><input type="radio" name="variant" value="{{ variant.id }}" required{% if loop.first %} checked{% endif %}><span>{{ variant.name }} — <b>{{ variant.price | money }}</b> / {{ unit_label(product.unit) }}</span></label>
-        {% endfor %}
-      </fieldset>
-      {% endif %}
-      {% if product.unit == "kg" %}
-      <label class="field">Og‘irligi (kg)
-        <input type="number" name="quantity" required min="{{ cafe.MIN_GRAMS / 1000 }}" max="{{ cafe.MAX_GRAMS / 1000 }}" step="{{ cafe.STEP_GRAMS / 1000 }}" value="{{ '%g' | format(cafe.MIN_GRAMS / 1000) }}"></label>
-      {% else %}
-      <label class="field">Soni
-        <input type="number" name="quantity" required min="1" max="{{ cafe.MAX_PIECES }}" value="1"></label>
-      {% endif %}
-      {% if product.allows_inscription %}
-      <label class="field">Yozuv (ixtiyoriy)
-        <input name="inscription" maxlength="{{ cafe.MAX_INSCRIPTION }}"></label>
-      {% endif %}
-      {% if sold_out(product) %}<p class="sold-note" role="status">Bugun tugadi. Ertaga yana buyurtma berishingiz mumkin.</p>{% endif %}
-      <button class="btn" data-buy-main{% if sold_out(product) %} disabled{% endif %}>Savatga qo‘shish</button>
-    </form>
-    {# телефон: цена и кнопка остаются под пальцем, когда основная кнопка уехала с экрана #}
-    <div class="buy-bar" data-buy-bar aria-hidden="true">
-      <p class="min-w-0"><span class="price text-2xl">{{ product.price | money }}{% if product.variants %} dan{% endif %}</span> <span class="text-sm text-muted">/ {{ unit_label(product.unit) }}</span></p>
-      <button class="btn shrink-0 px-5" form="buy" tabindex="-1"{% if sold_out(product) %} disabled{% endif %}>Savatga</button>
+    {% set init_price = product.variants[0].price if product.variants else product.price %}
+    {% set init_qty = cafe.MIN_GRAMS if product.unit == "kg" else 1 %}
+    <div data-price-root data-unit-price="{{ init_price }}" data-unit="{{ product.unit }}" data-product-name="{{ product.name }}">
+      <form method="post" action="/cart/add" class="mt-6 grid max-w-sm gap-4" id="buy">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        {% if product.variants %}
+        <fieldset class="grid gap-2">
+          <legend class="mb-2">Qaysi biri?</legend>
+          {% for variant in product.variants %}
+          <label class="choice"><input type="radio" name="variant" value="{{ variant.id }}" data-variant-price="{{ variant.price }}" required{% if loop.first %} checked{% endif %}><span>{{ variant.name }} — <b>{{ variant.price | money }}</b> / {{ unit_label(product.unit) }}</span></label>
+          {% endfor %}
+        </fieldset>
+        {% endif %}
+        {% if product.unit == "kg" %}
+        <label class="field">Og‘irligi (kg)
+          <input type="number" name="quantity" required min="{{ cafe.MIN_GRAMS / 1000 }}" max="{{ cafe.MAX_GRAMS / 1000 }}" step="{{ cafe.STEP_GRAMS / 1000 }}" value="{{ '%g' | format(cafe.MIN_GRAMS / 1000) }}"></label>
+        {% else %}
+        <label class="field">Soni
+          <input type="number" name="quantity" required min="1" max="{{ cafe.MAX_PIECES }}" value="1"></label>
+        {% endif %}
+        {% if product.allows_inscription %}
+        <label class="field">Yozuv (ixtiyoriy)
+          <input name="inscription" maxlength="{{ cafe.MAX_INSCRIPTION }}"></label>
+        {% endif %}
+        <p class="text-base font-semibold text-muted tabular-nums" data-line-summary>
+          Tanlangan miqdor: <span class="font-bold text-accent" data-line-total>{{ line_total(init_price, init_qty, product.unit) | money }}</span>
+        </p>
+        {% if sold_out(product) %}<p class="sold-note" role="status">Bugun tugadi. Ertaga yana buyurtma berishingiz mumkin.</p>{% endif %}
+        <button class="btn" data-buy-main{% if sold_out(product) %} disabled{% endif %}>Savatga qo‘shish</button>
+      </form>
+      {# телефон: цена и кнопка остаются под пальцем, когда основная кнопка уехала с экрана #}
+      <div class="buy-bar" data-buy-bar aria-hidden="true">
+        <p class="min-w-0"><span class="price text-2xl tabular-nums" data-buy-bar-total>{{ line_total(init_price, init_qty, product.unit) | money }}</span> <span class="text-sm text-muted">({{ amount(init_qty, product.unit) }})</span></p>
+        <button class="btn shrink-0 px-5" form="buy" tabindex="-1"{% if sold_out(product) %} disabled{% endif %}>Savatga</button>
+      </div>
     </div>
     {% if product.allows_inscription %}
     <a class="btn-quiet mt-3 w-full max-w-sm" href="/catalog/cakes/{{ product.id }}/customize">3D konstruktorda yasash</a>

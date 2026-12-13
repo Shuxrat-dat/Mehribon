@@ -204,3 +204,41 @@ async def test_search_filters_catalog(client, session_maker):
     assert link in found
     empty = (await client.get("/menu", params={"q": "<yo'q>"})).text
     assert "hech narsa topilmadi" in empty and "<yo'q>" not in empty and link not in empty
+
+
+async def test_about_page_and_photos(client):
+    resp = await client.get("/about")
+    assert resp.status_code == 200
+    page = resp.text
+    for expected in (
+        "Mehribon — shirinlikdan ham ortiq mehr",
+        "Ergasheva O‘g‘iloy",
+        "Mehribon Shirinliklari asoschisi",
+        "Bizning mahsulotlarimiz",
+        "Ochilish marosimi",
+        "Mehribon — har bir shirinlikda mehr, har bir lahzada baxt!",
+    ):
+        assert expected in page
+
+    srcs = set(re.findall(r'/static/img/mehribon/[^"\s]+', page))
+    assert len(srcs) >= 12
+    for src in srcs:
+        assert (await client.get(src)).status_code == 200, src
+
+    for other in ("/", "/menu", "/contacts", "/delivery", "/aksiya"):
+        assert "/static/img/mehribon/" not in (await client.get(other)).text
+
+
+async def test_instagram_video_carousel_on_home(client):
+    page = (await client.get("/")).text
+    assert "Instagram’dagi roliklarimiz" in page
+    assert "Mehribon olamidan eng samimiy lahzalar va shirin taassurotlar." in page
+    assert "Barchasi Instagram’da" in page
+    assert f'href="{business.INSTAGRAM_URL}"' in page
+    for code in business.INSTAGRAM_REELS:
+        assert f"/static/media/reels/{code}.mp4" in page
+        assert f"/static/media/reels/{code}.webp" in page
+        assert (await client.get(f"/static/media/reels/{code}.webp")).status_code == 200
+    first_mp4 = f"/static/media/reels/{business.INSTAGRAM_REELS[0]}.mp4"
+    assert (await client.get(first_mp4)).status_code == 200
+    assert (await client.get("/static/reels.js")).status_code == 200

@@ -15,7 +15,7 @@ from app.services import cakes
 from app.services.cart import active_branches
 from app.services.cart import count as cart_count
 from app.services.menu import get_categories, get_menu, get_product, sales
-from app.services.orders import amount_text, now, site_settings
+from app.services.orders import amount_text, line_total, now, site_settings
 from app.web.cookie import read_cart, read_orders
 
 PER_PAGE = 12
@@ -69,6 +69,7 @@ templates.env.globals["order_url"] = order_url
 
 
 templates.env.globals["amount"] = amount_text
+templates.env.globals["line_total"] = line_total
 
 
 def render(request: Request, name: str, status_code: int = 200, **context):
@@ -262,11 +263,6 @@ async def about(request: Request):
 @router.get("/delivery")
 async def delivery_page(request: Request):
     return render(request, "delivery.html")
-
-
-@router.get("/payments")
-async def payments(request: Request):
-    return render(request, "payments.html")
 
 
 @router.get("/aksiya")

@@ -13,17 +13,18 @@ from starlette.datastructures import UploadFile
 from app import business
 from app.admin.images import MAX_BYTES, save_product_image
 from app.config import get_settings
-from app.db.models import CakeDesign, DeliveryType, Order
-from app.services import cakes, cart, delivery, orders
+from app.db.models import CakeDesign, DeliveryType, Order, PaymentState
+from app.services import cakes, cart, delivery, orders, payments
 from app.services.menu import get_product
 from app.web.cookie import read_cart, read_orders, write_cart, write_orders
+from app.web.pay import start_payment
 from app.web.routes import _number, load_nav, product_response, render
 
 router = APIRouter(default_response_class=HTMLResponse, dependencies=[Depends(load_nav)])
 
 FIELDS = (
     *("branch_id", "day", "time", "delivery_type", "address", "lat", "lon", "name", "phone"),
-    "comment",
+    *("comment", "payment"),
 )
 
 
@@ -42,6 +43,7 @@ async def _cart_page(request: Request, values: dict, error: str = "", status_cod
         items, lines = await cart.load(session, data["items"])
         branches = await cart.active_branches(session)
         free = await orders.open_dates(session, orders.now(), count=1)
+        options = await payments.options(session, get_settings())
     today = orders.now().date()
     response = render(
         request,
@@ -56,6 +58,7 @@ async def _cart_page(request: Request, values: dict, error: str = "", status_cod
         min_day=free[0] if free else today,
         max_day=today + timedelta(days=business.MAX_DAYS_AHEAD),
         count=cart.count(items),
+        payment_options=options,
     )
     # новые цены и пропавшие товары запоминаются: клиент их уже увидел
     write_cart(response, {**data, "items": items})
@@ -79,6 +82,7 @@ async def add(request: Request):
         raise HTTPException(status_code=404)
 
     data = read_cart(request)
+    wants_json = request.headers.get("accept") == "application/json"
     try:
         quantity = orders.parse_quantity(form.get("quantity", ""), product.unit)
         text = form.get("inscription", "").strip()
@@ -86,10 +90,21 @@ async def add(request: Request):
         variant = _number(form.get("variant", ""))
         items = cart.add(data["items"], product, quantity, inscription, variant)
     except orders.InputError as error:
+        if wants_json:
+            return JSONResponse({"error": str(error)}, status_code=400)
         return product_response(request, product, str(error), status_code=400)
     # скрипту карточек нужно только новое число; без JavaScript открывается корзина
-    if request.headers.get("accept") == "application/json":
-        response = JSONResponse({"count": cart.count(items)})
+    if wants_json:
+        async with request.app.state.session_maker() as session:
+            items, lines = await cart.load(session, items)
+        total = sum(line.total for line in lines)
+        response = JSONResponse(
+            {"count": cart.count(items)},
+            headers={
+                "X-Cart-Count": str(cart.count(items)),
+                "X-Cart-Total": str(total),
+            },
+        )
     else:
         response = _redirect("/cart")
     write_cart(response, {"items": items})
@@ -162,26 +177,33 @@ async def add_cake(request: Request):
     return response
 
 
+async def _partial_lines(request: Request, data: dict, items: list[dict], in_drawer: bool):
+    async with request.app.state.session_maker() as session:
+        items, lines = await cart.load(session, items)
+    total = sum(line.total for line in lines)
+    response = render(request, "_cart_lines.html", lines=lines, total=total, in_drawer=in_drawer)
+    response.headers["X-Cart-Count"] = str(cart.count(items))
+    response.headers["X-Cart-Total"] = str(total)
+    write_cart(response, {**data, "items": items})
+    return response
+
+
 @router.post("/cart/remove")
 async def remove(request: Request):
     form = await _form(request)
     data = read_cart(request)
+    items = cart.remove(data["items"], form.get("number", ""))
+    if request.headers.get("x-cart-partial") == "1":
+        return await _partial_lines(request, data, items, form.get("in_drawer") == "1")
     response = _redirect("/cart")
-    write_cart(response, {**data, "items": cart.remove(data["items"], form.get("number", ""))})
+    write_cart(response, {**data, "items": items})
     return response
 
 
 @router.get("/cart/drawer")
 async def drawer(request: Request):
     data = read_cart(request)
-    async with request.app.state.session_maker() as session:
-        items, lines = await cart.load(session, data["items"])
-    total = sum(line.total for line in lines)
-    response = render(request, "_cart_lines.html", lines=lines, total=total, in_drawer=True)
-    # число на значке берётся из этого же ответа
-    response.headers["X-Cart-Count"] = str(cart.count(items))
-    write_cart(response, {**data, "items": items})
-    return response
+    return await _partial_lines(request, data, data["items"], True)
 
 
 @router.post("/cart/quantity")
@@ -192,6 +214,8 @@ async def quantity(request: Request):
     async with request.app.state.session_maker() as session:
         _, lines = await cart.load(session, data["items"])
     items = cart.change(data["items"], lines, form.get("number", ""), step)
+    if request.headers.get("x-cart-partial") == "1":
+        return await _partial_lines(request, data, items, form.get("in_drawer") == "1")
     response = _redirect("/cart")
     write_cart(response, {**data, "items": items})
     return response
@@ -209,7 +233,7 @@ async def checkout(request: Request):
         if not request.app.state.order_limiter.try_acquire(client):
             raise orders.InputError(f"Juda ko‘p urinish. Qo‘ng‘iroq qiling: {business.PHONE_TEXT}")
         async with request.app.state.session_maker() as session:
-            order, _ = await orders.create_order(session, draft, current)
+            order, created = await orders.create_order(session, draft, current)
     except orders.InputError as error:
         return await _cart_page(request, values, str(error), 400)
     except orders.PriceChanged:
@@ -218,7 +242,15 @@ async def checkout(request: Request):
         message = f"{gone.name or 'Mahsulot'} hozir mavjud emas. Savatni tekshiring."
         return await _cart_page(request, values, message, 409)
 
-    response = _redirect("/order/done")
+    target = "/order/done"
+    if order.payment_state == PaymentState.PENDING:
+        target = f"/pay/{order.id}"
+        if created:
+            try:
+                target = await start_payment(request, order.id, order.payment_method)
+            except payments.PaymentError:
+                pass  # страница оплаты покажет ошибку и даст выбрать способ ещё раз
+    response = _redirect(target)
     write_cart(response, {"items": [], "done": order.id})
     # номера своих заказов для «Shaxsiy kabinet»: без регистрации, в подписанной cookie
     mine = [number for number in read_orders(request) if number != order.id]
@@ -247,7 +279,14 @@ async def _draft(request: Request, form: dict, items: list[dict], current) -> or
         point = delivery.parse_point(form.get("lat"), form.get("lon"))
     comment = form.get("comment", "").strip()
     promo = form.get("promo", "").strip()
+    method = form.get("payment") or "cash"
+    if method != "cash":
+        async with request.app.state.session_maker() as session:
+            usable = await payments.options(session, get_settings())
+        if method not in {option.method.code for option in usable if option.mode != "off"}:
+            raise orders.InputError("Bu to‘lov usuli hozir ishlamayapti. Boshqasini tanlang.")
     return orders.Draft(
+        payment_method=method,
         promo=orders.clean_promo(promo) if promo else None,
         comment=orders.clean_text(comment, 1, 300) if comment else None,
         point=point,

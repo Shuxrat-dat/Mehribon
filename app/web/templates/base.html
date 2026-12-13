@@ -1,7 +1,7 @@
 {% from "_macros.html" import social_icon, icon, category_photo %}
 {% set path = request.url.path %}
 {% set social = [("instagram", cafe.INSTAGRAM_URL, "Instagram"), ("telegram", cafe.TELEGRAM_CHANNEL_URL, "Telegram kanal")] %}
-{% set links = [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/aksiya", "Aksiyalar"), ("/delivery", "Yetkazib berish"), ("/payments", "To‘lov usullari"), ("/about", "Biz haqimizda"), ("/contacts", "Aloqa")] %}
+{% set links = [("/", "Bosh sahifa"), ("/menu", "Katalog"), ("/aksiya", "Aksiyalar"), ("/delivery", "Yetkazib berish"), ("/about", "Biz haqimizda"), ("/contacts", "Aloqa")] %}
 {% set season = theme if theme in ("navruz", "ramazon", "8mart") else "" %}
 {% set new_year = theme == "new_year" %}
 <!doctype html>
@@ -11,6 +11,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#450817">
 <title>{% block title %}Mehribon Boutique Cafe{% endblock %}</title>
+{% block head %}{% endblock %}
 <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

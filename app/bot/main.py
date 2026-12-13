@@ -15,7 +15,7 @@ from sqlalchemy.orm import selectinload
 from app.bot import courier, handlers
 from app.config import get_settings
 from app.db.base import make_engine, make_session_maker
-from app.db.models import Order, OrderStatus
+from app.db.models import Order, OrderStatus, PaymentState
 from app.logs import setup_logging
 from app.services.orders import InputError
 
@@ -44,6 +44,8 @@ async def resend_pending(bot: Bot, session_maker: async_sessionmaker, admin_grou
             .where(
                 Order.status == OrderStatus.NEW,
                 Order.admin_message_id.is_(None),
+                # заказ с онлайн-оплатой уходит в группу только после оплаты
+                Order.payment_state != PaymentState.PENDING,
                 # свежие заказы из бота ещё отправляет обычный обработчик,
                 # заказы с сайта кроме этого цикла отправить некому
                 or_(

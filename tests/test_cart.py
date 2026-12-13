@@ -340,3 +340,81 @@ async def test_variants_on_site_and_in_order(client, sweets, session_maker):
     items = {item.product_name: item for item in order.items}
     assert items["DEMO tort (DEMO katta)"].unit_price == 150_000
     assert items["DEMO tort (DEMO kichik)"].variant_id == small
+
+
+async def test_dynamic_price_and_cart_totals_scenario(client, session_maker):
+    category = Category(name="Pirojniylar")
+    cheesecake = Product(name="Chizkeyk", price=25_000, category=category)
+    medovik = Product(name="Medovik", price=30_000, category=category)
+    tiramisu = Product(name="Tiramisu", price=35_000, category=category)
+    async with session_maker() as session:
+        session.add_all([cheesecake, medovik, tiramisu])
+        await session.commit()
+        cid, mid, tid = cheesecake.id, medovik.id, tiramisu.id
+        c_slug, cat_slug = cheesecake.slug, category.slug
+
+    # Карточки на всех страницах используют единые атрибуты расчёта стоимости
+    for url in ("/", "/menu", f"/category/{cat_slug}", "/favorites", f"/product/{c_slug}"):
+        html = (await client.get(url)).text
+        assert "data-price-root" in html and "data-line-total" in html, url
+
+    # 1) 2 чизкейка по 25 000 = 50 000
+    r1 = await client.post(
+        "/cart/add",
+        data={"product_id": cid, "quantity": "2"},
+        headers={"Accept": "application/json"},
+    )
+    assert r1.status_code == 200 and r1.json() == {"count": 2}
+    assert r1.headers["X-Cart-Total"] == "50000"
+
+    # 2) +1 чизкейк -> 3 чизкейка на 75 000 без дубликата строки
+    r2 = await client.post(
+        "/cart/add",
+        data={"product_id": cid, "quantity": "1"},
+        headers={"Accept": "application/json"},
+    )
+    assert r2.status_code == 200 and r2.json() == {"count": 3}
+    assert r2.headers["X-Cart-Total"] == "75000"
+
+    drawer_html = (await client.get("/cart/drawer")).text
+    assert drawer_html.count('action="/cart/remove"') == 1
+    assert "3 dona" in drawer_html and "75 000 so‘m" in drawer_html
+
+    # 3) + Медовик (1 × 30 000) и Тирамису (3 × 35 000 = 105 000) -> 210 000
+    await client.post(
+        "/cart/add",
+        data={"product_id": mid, "quantity": "1"},
+        headers={"Accept": "application/json"},
+    )
+    r3 = await client.post(
+        "/cart/add",
+        data={"product_id": tid, "quantity": "3"},
+        headers={"Accept": "application/json"},
+    )
+    assert r3.json() == {"count": 7} and r3.headers["X-Cart-Total"] == "210000"
+
+    # 4) Уменьшаем Chizkeyk с 3 до 2 -> 50 000 + 30 000 + 105 000 = 185 000 (count=6)
+    cart_html = (await client.get("/cart")).text
+    numbers = re.findall(r'name="number" value="([0-9a-f]+)"', cart_html)
+    # каждое блюдо в форме quantity и remove -> первые два вхождения относятся к Chizkeyk и Medovik
+    ch_num = numbers[0]
+    med_num = numbers[2]
+
+    dec = await client.post(
+        "/cart/quantity",
+        data={"number": ch_num, "delta": "-1", "in_drawer": "0"},
+        headers={"X-Cart-Partial": "1"},
+    )
+    assert dec.status_code == 200
+    assert dec.headers["X-Cart-Count"] == "6" and dec.headers["X-Cart-Total"] == "185000"
+    assert "2 dona" in dec.text and "50 000 so‘m" in dec.text and "185 000 so‘m" in dec.text
+
+    # 5) Удаляем Medovik -> 50 000 + 105 000 = 155 000 (count=5)
+    rem = await client.post(
+        "/cart/remove",
+        data={"number": med_num, "in_drawer": "0"},
+        headers={"X-Cart-Partial": "1"},
+    )
+    assert rem.status_code == 200
+    assert rem.headers["X-Cart-Count"] == "5" and rem.headers["X-Cart-Total"] == "155000"
+    assert "Medovik" not in rem.text and "155 000 so‘m" in rem.text

@@ -27,6 +27,25 @@ class Settings(BaseSettings):
     vapid_public_key: str = Field("", pattern=r"^[A-Za-z0-9_-]*$")
     vapid_private_key: SecretStr = SecretStr("")
 
+    # онлайн-оплата: без ключей способ оплаты остаётся «не подключён» (NOT_CONFIGURED)
+    site_url: str = Field("", pattern=r"^(https?://[^/\s]+)?$")  # для адресов возврата
+    # провайдеры в рабочем режиме через запятую; остальные показываются как тестовые
+    payments_live: str = Field("", pattern=r"^[a-z, ]*$")
+    click_service_id: int = 0
+    click_merchant_id: int = 0
+    click_merchant_user_id: int = 0
+    click_secret_key: SecretStr = SecretStr("")
+    payme_merchant_id: str = Field("", pattern=r"^[A-Za-z0-9]*$")
+    payme_login: str = ""
+    payme_key: SecretStr = SecretStr("")
+    payme_checkout_url: str = "https://checkout.paycom.uz"
+    paynet_service_id: int = 0
+    paynet_login: str = ""
+    paynet_password: SecretStr = SecretStr("")
+    uzum_base_url: str = Field("", pattern=r"^(https://[^\s]+)?$")  # выдаёт Uzum: тест или прод
+    uzum_terminal_id: str = ""
+    uzum_api_key: SecretStr = SecretStr("")
+
     @property
     def push_enabled(self) -> bool:
         return bool(self.vapid_public_key and self.vapid_private_key.get_secret_value())
