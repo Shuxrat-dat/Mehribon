@@ -59,7 +59,7 @@
 </div>
 <header class="site-header">
   <div class="wrap-wide flex flex-wrap items-center gap-x-3 py-2 min-[1360px]:max-w-[90rem] min-[1360px]:flex-nowrap min-[1360px]:gap-x-4">
-    <a href="/" class="brand"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543"></a>
+    <a href="/" class="brand"><picture><source media="(hover: none)" srcset="/static/img/logo-static.svg"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543"></picture></a>
     <nav class="main-nav" aria-label="Bo‘limlar">
       {% for href, label in links %}
       {% if href == "/menu" %}
@@ -96,7 +96,7 @@
 </main>
 <footer class="footer scallop">
   <div class="wrap-wide">
-    <a href="/" class="brand brand-plate"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543" loading="lazy"></a>
+    <a href="/" class="brand brand-plate"><picture><source media="(hover: none)" srcset="/static/img/logo-static.svg"><img src="/static/img/logo.svg" alt="Mehribon Cake" width="800" height="543" loading="lazy"></picture></a>
     <nav class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-semibold" aria-label="Pastki bo‘limlar">
       {% for href, label in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
       <a href="/favorites">Sevimlilar</a>
