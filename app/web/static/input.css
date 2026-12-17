@@ -155,8 +155,8 @@
   .search { @apply min-h-12 min-w-0 flex-1 rounded-full border border-line bg-page px-5 text-base text-ink focus:border-accent focus:outline-none; }
   /* категории: на телефоне лента сверху, на компьютере колонка слева */
   .catalog { @apply mt-4 lg:mt-8 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8; }
-  .chips { @apply sticky z-[15] -mx-5 border-y border-line bg-page lg:mx-0 lg:border-0; top: 6rem; }
-  .chips ul { @apply flex gap-2 overflow-x-auto px-5 py-2 lg:max-h-[calc(100vh-6rem)] lg:flex-col lg:overflow-y-auto lg:p-0; scrollbar-width: none; }
+  .chips { @apply sticky z-[15] -mx-5 border-y border-line bg-page lg:mx-0 lg:border-0; top: 4.5rem; } /* = высота шапки: телефон 72px, планшет 128px, широкий экран 88px */
+  .chips ul { @apply flex gap-2 overflow-x-auto px-5 py-2 lg:max-h-[calc(100vh-9.5rem)] lg:flex-col lg:overflow-y-auto lg:p-0; scrollbar-width: none; }
   .chip { @apply flex items-center gap-2 whitespace-nowrap rounded-full border border-line py-1 pl-1 pr-4 text-sm font-bold lg:gap-4 lg:whitespace-normal lg:rounded-2xl lg:border-transparent lg:p-3 lg:text-base; }
   .chip[aria-current] { @apply border-accent bg-accent/5 text-accent; }
   .chip-photo { @apply size-9 shrink-0 rounded-full text-[0px] lg:size-12; }
@@ -511,8 +511,10 @@ h1, h2, .section-title { font-family: var(--font-display); }
 
 html { scroll-behavior: smooth; }
 
+@media (min-width: 48rem) { .chips { top: 8rem; } }
+@media (min-width: 1360px) { .chips { top: 6rem; } }
+
 @media (min-width: 64rem) {
-  .chips { top: 5rem; }
   /* в колонке слева полоса прокрутки нужна: категорий может быть много */
   .chips ul { scrollbar-width: thin; }
 }

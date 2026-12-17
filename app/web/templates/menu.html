@@ -35,7 +35,7 @@
     </nav>
     <div class="min-w-0">
       {% for category, products in menu %}
-      <section id="{{ category.slug }}" class="mt-8 scroll-mt-48 lg:scroll-mt-24 lg:first:mt-0">
+      <section id="{{ category.slug }}" class="mt-8 scroll-mt-48 lg:scroll-mt-36 min-[1360px]:scroll-mt-24 lg:first:mt-0">
         <h2 class="section-title">{{ category.name }}</h2>
         <div class="mt-5">{{ cards(products) }}</div>
       </section>
