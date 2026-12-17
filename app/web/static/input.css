@@ -59,7 +59,7 @@
   .header-search:focus-within { @apply border-accent; }
   .header-search button { @apply flex size-9 shrink-0 items-center justify-center text-muted; }
   .header-cart { @apply relative flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-accent px-3 font-bold text-white md:px-5; }
-  .bottom-nav { @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 text-[0.68rem] font-semibold text-muted md:hidden; padding-bottom: env(safe-area-inset-bottom); background: color-mix(in srgb, var(--color-page) 96%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); box-shadow: 0 -1px 0 rgb(217 173 85 / .35), 0 -8px 24px rgb(69 8 23 / .06); view-transition-name: bottom-nav; }
+  .bottom-nav { @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 text-[0.68rem] font-semibold text-muted md:hidden; padding-bottom: env(safe-area-inset-bottom); background: var(--color-page);box-shadow: 0 -1px 0 rgb(217 173 85 / .35), 0 -8px 24px rgb(69 8 23 / .06); view-transition-name: bottom-nav; }
   .bottom-nav a { @apply relative grid min-h-16 justify-items-center content-center gap-1; -webkit-tap-highlight-color: transparent; transition: transform .2s var(--ease-out); }
   .bottom-nav a:active { transform: scale(.92); }
   /* выбранный раздел: иконка на бордовой «таблетке», сверху золотая черта */
