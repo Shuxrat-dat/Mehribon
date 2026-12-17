@@ -36,7 +36,7 @@
 @layer components {
   .wrap { @apply mx-auto w-full max-w-5xl px-5; }
   /* стеклянная шапка с золотым волоском снизу */
-  .site-header { @apply sticky top-0 z-20; background: color-mix(in srgb, var(--color-page) 95%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); box-shadow: 0 1px 0 rgb(217 173 85 / .35); view-transition-name: site-header; }
+  .site-header { @apply sticky top-0 z-20; background: var(--color-page);box-shadow: 0 1px 0 rgb(217 173 85 / .35); view-transition-name: site-header; }
   /* фирменный логотип: только высота, пропорции берутся из самого SVG */
   .brand { @apply inline-flex shrink-0 items-center rounded-2xl; }
   .brand img { @apply h-12 w-auto md:h-16; }
